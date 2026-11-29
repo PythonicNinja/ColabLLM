@@ -351,7 +351,7 @@ try {
     background: var(--raise); box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
   }
   .hero-chart .pareto { margin: 0; padding: 0; border: 0; background: transparent; }
-  .hero-chart .pareto svg { max-height: 242px; }
+  .hero-chart .pareto > svg { max-height: 242px; }
   .hero-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .hero-pick {
     display: flex; flex-direction: column; gap: 7px; padding: 11px 13px; text-align: left;
@@ -502,19 +502,42 @@ try {
     --vrb-accent: var(--accent);
     border-color: color-mix(in srgb, var(--accent) 32%, var(--line-strong));
   }
-  .vm-req-banner .vrb-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+  .vm-req-banner .vrb-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .vm-req-banner .vrb-ico {
-    width: 22px; height: 22px; flex: none; border-radius: 7px; margin-top: 1px;
+    width: 20px; height: 20px; flex: none; border-radius: 6px;
     display: inline-flex; align-items: center; justify-content: center;
     color: var(--vrb-accent);
     background: color-mix(in srgb, var(--vrb-accent) 14%, transparent);
   }
-  .vm-req-banner .vrb-ico svg { width: 13px; height: 13px; }
-  .vm-req-banner .vrb-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; flex-wrap: wrap; }
-  .vm-req-banner .vrb-top b { font-size: 12px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+  .vm-req-banner .vrb-ico svg { width: 12px; height: 12px; }
+  .vm-req-banner .vrb-hw {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1;
+    overflow: hidden; white-space: nowrap;
+  }
+  .vm-req-banner .vrb-hw b {
+    font-size: 12.5px; font-weight: 650; color: var(--fg);
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .vm-req-banner .vrb-hw .vrb-sh {
+    font-size: 11.5px; font-weight: 500; color: var(--muted);
+  }
+  .vm-req-banner .vrb-dot-live {
+    width: 8px; height: 8px; border-radius: 50%; flex: none;
+    animation: breathe 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vm-req-banner .vrb-dot-live { animation: none; }
+  }
+  .vm-req-banner .vrb-pill {
+    flex: none; margin-left: auto; padding: 2px 8px; border-radius: 999px;
+    font: 600 10.5px/1.3 var(--mono); white-space: nowrap;
+    color: var(--fg); background: var(--soft); border: 1px solid var(--line-strong);
+  }
+  .vm-req-banner .vrb-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .vm-req-banner .vrb-top b { font-size: 12px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
   .vm-req-banner .vrb-code {
     display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
-    font: 600 10px/1.4 var(--mono); letter-spacing: .02em; white-space: nowrap;
+    font: 600 10px/1.4 var(--mono); letter-spacing: .02em; white-space: nowrap; flex: none;
     color: var(--vrb-accent);
     background: color-mix(in srgb, var(--vrb-accent) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--vrb-accent) 28%, transparent);
@@ -527,35 +550,36 @@ try {
   }
   :root[data-theme="light"] .vm-req-banner[data-state="running"] .vrb-code { --vrb-code-c: #b45309; }
   .vm-req-banner .vrb-close {
-    margin-left: auto; flex: none; width: 24px; height: 24px; padding: 0;
+    margin-left: auto; flex: none; width: 22px; height: 22px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid transparent; border-radius: 7px; background: transparent;
+    border: 1px solid transparent; border-radius: 6px; background: transparent;
     color: var(--muted); cursor: pointer; transition: color .12s, background-color .12s, border-color .12s;
   }
   .vm-req-banner .vrb-close:hover { color: var(--fg); background: var(--soft); border-color: var(--line); }
   .vm-req-banner .vrb-close svg { width: 13px; height: 13px; }
   .vm-req-banner .vrb-summary {
-    margin: 6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45;
+    margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45;
   }
   .vm-req-banner .vrb-loop {
-    margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    font-size: 11px; color: var(--muted);
+    margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11px; color: var(--muted); min-width: 0;
   }
-  .vm-req-banner .vrb-loop-pill {
-    display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px;
-    font-size: 10.5px; font-weight: 600; color: var(--fg);
-    background: var(--soft); border: 1px solid var(--line-strong); white-space: nowrap;
+  .vm-req-banner .vrb-loop-left {
+    display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 500 11px/1.3 var(--mono); color: var(--muted);
   }
-  .vm-req-banner .vrb-loop-pill svg { width: 11px; height: 11px; color: var(--vrb-accent); }
-  .vm-req-banner[data-state="running"] .vrb-loop-pill svg {
+  .vm-req-banner .vrb-loop-left svg { width: 11px; height: 11px; flex: none; color: var(--vrb-accent); }
+  .vm-req-banner[data-state="running"] .vrb-loop-left svg {
     animation: vrb-spin 2.4s linear infinite;
   }
   @media (prefers-reduced-motion: reduce) {
-    .vm-req-banner[data-state="running"] .vrb-loop-pill svg { animation: none; }
+    .vm-req-banner[data-state="running"] .vrb-loop-left svg { animation: none; }
   }
   @keyframes vrb-spin { to { rotate: 360deg; } }
+  .vm-req-banner .vrb-loop-left b { color: var(--fg); font-weight: 600; }
   .vm-req-banner .vrb-policy {
-    font: 500 10.5px/1.3 var(--mono); color: var(--faint); margin-left: auto; white-space: nowrap;
+    font: 500 10.5px/1.3 var(--mono); color: var(--faint); margin-left: auto; white-space: nowrap; flex: none;
   }
   .vm-req-banner .vrb-siblings {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 550;
@@ -899,8 +923,65 @@ try {
   .pareto-top { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
   .pareto-top .seg { padding: 2px; border-radius: 8px; }
   .pareto-top .seg button { height: 22px; min-width: 0; padding: 0 7px; font-size: 11px; }
-  .pareto-top .spacer { flex: 1; }
+  .pareto-top .spacer { flex: 1; min-width: 4px; }
   .pareto-top .icon-btn { width: 26px; height: 26px; border-radius: 7px; }
+  .p-omni {
+    position: relative; display: inline-flex; align-items: center;
+    flex: 1 1 160px; max-width: 260px; min-width: 130px;
+  }
+  .pareto.is-rail .p-omni { flex: 1 1 100%; max-width: none; order: 10; }
+  .p-omni > svg {
+    position: absolute; left: 8px; width: 12px; height: 12px;
+    color: var(--faint); pointer-events: none;
+  }
+  .p-omni input {
+    width: 100%; height: 26px; padding: 0 24px 0 26px;
+    border: 1px solid var(--line-strong); border-radius: 8px;
+    background: var(--bg); color: var(--fg); font-size: 11px; outline: none;
+    transition: border-color .14s;
+  }
+  .p-omni input::placeholder { color: var(--faint); }
+  .p-omni input:focus { border-color: var(--fg); }
+  .p-omni-x {
+    position: absolute; right: 4px; width: 18px; height: 18px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .p-omni-x:hover { color: var(--fg); background: var(--soft); }
+  .p-omni-x svg { width: 11px; height: 11px; }
+  .p-fbar {
+    display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px;
+  }
+  .p-frow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  }
+  .p-flbl {
+    font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--faint); margin-right: 3px; white-space: nowrap;
+  }
+  .p-chip {
+    display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 7px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    background: var(--bg); color: var(--muted); font-size: 10.5px; font-weight: 500;
+    white-space: nowrap; cursor: pointer;
+    transition: opacity .14s, border-color .14s, background-color .14s, color .14s;
+  }
+  .p-chip:hover { color: var(--fg); border-color: var(--fg); opacity: 1; }
+  .p-chip[aria-pressed="true"] {
+    background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg);
+    font-weight: 600; opacity: 1;
+  }
+  .p-chip.is-dim { opacity: .44; }
+  .p-chip.is-dim:hover { opacity: .88; }
+  .p-chip.p-reset {
+    border-style: dashed; color: var(--fg); background: transparent;
+  }
+  .pareto-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    min-height: 140px; padding: 20px; border: 1px dashed var(--line-strong); border-radius: 10px;
+    background: var(--bg); color: var(--muted); font-size: 12px; text-align: center;
+  }
+  .pareto-empty .btn { width: auto; height: 28px; margin: 0; padding: 0 12px; font-size: 11.5px; }
   .pareto-leg {
     display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px;
     margin-bottom: 6px; font-size: 10.5px; color: var(--muted);
@@ -910,7 +991,7 @@ try {
     border: 1px solid rgba(74, 222, 128, .5); }
   .p-line-sw { width: 14px; border-top: 2px dotted var(--fg); }
   .p-dot-sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .pareto svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pareto > svg { display: block; width: 100%; height: auto; overflow: visible; }
   .pareto .p-pt { cursor: pointer; transition: opacity .15s; }
   .pareto .p-pt:hover, .pareto .p-pt:focus-visible { opacity: 1; outline: none; }
   .pareto .p-pt:focus-visible circle.p-dot { stroke: var(--fg); stroke-width: 2.2; }
@@ -5194,6 +5275,9 @@ let logQuery = '';
 let logFollow = true;
 let logHasErr = false;
 let paretoMode = 'ic';  // 'ic' (Intel vs CU/h) | 'it' (Intel vs t/s) | 'tc' (t/s vs CU/h)
+const paretoGpuFilter = new Set();
+const paretoModelFilter = new Set();
+let paretoQuery = '';
 let stageParetoOpen = (() => {
   try {
     const v = localStorage.getItem('colabllm.stagePareto');
@@ -5748,6 +5832,7 @@ function vmReqBannerHTML() {
       + '<button type="button" class="sub-act" data-act="cancel-all-vm-req">'
       + ico('x') + esc(t('live.req.cancel_all')) + '</button></div>';
   }
+  const modeShort = (m) => m === 'waterfall' ? 'Waterfall' : m === 'independent' ? 'Keep all' : 'Race';
   const modeTag = (m) => m === 'waterfall' ? t('live.req.m.waterfall') : m === 'independent' ? t('live.req.m.independent') : t('live.req.m.race');
   const allReqs = vmReqList().filter(Boolean);
   const groupStats = (req) => {
@@ -5777,7 +5862,7 @@ function vmReqBannerHTML() {
     const grp = groupStats(req);
     const maxAtt = req.max_attempts ?? req.retries;
     const curAtt = req.attempt || 1;
-    const attLabel = maxAtt === 0 ? (curAtt + '/∞') : (curAtt + '/' + maxAtt);
+    const attLabel = maxAtt === 0 ? (curAtt + '/\u2060∞') : (curAtt + '/' + maxAtt);
     const chain = isWf
       ? '<div class="vrb-chain">' + req.targets.map((tg, i) =>
           '<span class="vrb-step' + (req.status === 'running' && i === (req.active_target_idx || 0) ? ' now' : '') + '">'
@@ -5786,25 +5871,25 @@ function vmReqBannerHTML() {
       : '';
     const errInfo = req.last_error ? parseVmReqError(req.last_error, req.accelerator) : null;
     if (req.status === 'running') {
-      const stratDetail = isWf
-        ? modeTag(req.mode) + ' · step ' + ((req.active_target_idx || 0) + 1) + '/' + req.targets.length
-        : (grp.total > 1 ? modeTag(req.mode) + ' · ' + grp.active + '/' + grp.total + ' active' : modeTag(req.mode));
-      const loopLabel = maxAtt === 0 ? 'Looping (' + attLabel + ')' : 'Retry loop ' + attLabel;
+      const stratMeta = isWf
+        ? modeShort(req.mode) + ' ' + ((req.active_target_idx || 0) + 1) + '/' + req.targets.length
+        : (grp.total > 1 ? modeShort(req.mode) + ' ' + grp.active + '/' + grp.total : modeShort(req.mode));
+      const statusBadge = req.delay_s ? ('Retry in ' + req.delay_s + 's') : 'Assigning…';
       const progHTML = maxAtt > 0
-        ? '<progress class="vrb-prog" value="' + Math.min(curAtt, maxAtt) + '" max="' + maxAtt + '" aria-label="' + esc(stratDetail + ' ' + loopLabel) + '"></progress>'
-        : '<progress class="vrb-prog" aria-label="' + esc(stratDetail + ' ' + loopLabel) + '"></progress>';
+        ? '<progress class="vrb-prog" value="' + Math.min(curAtt, maxAtt) + '" max="' + maxAtt + '" aria-label="' + esc(stratMeta + ' ' + attLabel) + '"></progress>'
+        : '<progress class="vrb-prog" aria-label="' + esc(stratMeta + ' ' + attLabel) + '"></progress>';
       out += '<div class="vm-req-banner" data-state="running">'
-        + '<div class="vrb-top"><i class="dot busy"></i>'
-        + '<i class="p-dot-sw" style="background:' + col + ';flex:none"></i>'
-        + '<div class="vrb-title-wrap">'
-        + '<b>' + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: curAtt, max: maxAtt === 0 ? '\u2060∞' : maxAtt })) + '</b>'
-        + (errInfo && errInfo.code ? '<span class="vrb-code">' + esc(errInfo.code) + '</span>' : '')
+        + '<div class="vrb-top">'
+        + '<div class="vrb-hw">'
+        + '<i class="vrb-dot-live" style="background:' + col + '" aria-hidden="true"></i>'
+        + '<b>' + esc(req.accelerator) + '</b><span class="vrb-sh">· ' + esc(shapeLabel) + '</span>'
         + '</div>'
-        + (req.delay_s ? '<span class="tag" style="margin-left:auto">' + esc(t('live.req.waiting', { s: req.delay_s })) + '</span>' : '')
+        + '<span class="vrb-pill">' + esc(statusBadge) + '</span>'
         + '</div>'
         + '<div class="vrb-loop">'
-        + '<span class="vrb-loop-pill">' + ico('refresh') + esc(stratDetail) + '</span>'
-        + '<span class="vrb-policy">' + esc(policyText(req)) + '</span>'
+        + '<span class="vrb-loop-left">' + ico('refresh')
+        + '<b>' + esc(stratMeta) + '</b> · #' + esc(attLabel) + ' · ' + esc(policyText(req)) + '</span>'
+        + (errInfo && errInfo.code ? '<span class="vrb-code">' + esc(errInfo.code) + '</span>' : '')
         + '</div>'
         + progHTML
         + chain
@@ -5821,7 +5906,7 @@ function vmReqBannerHTML() {
           ? t('live.req.cancelled', { acc: req.accelerator })
           : t('live.req.fail', { acc: req.accelerator });
       const showRaw = errInfo && errInfo.raw && errInfo.raw !== errInfo.summary;
-      const metaStrat = modeTag(req.mode)
+      const metaStrat = modeShort(req.mode)
         + (req.attempt ? ' · ' + (maxAtt > 0 ? (req.attempt + '/' + maxAtt + ' attempts') : (req.attempt + ' attempts')) : '');
       const sibHTML = grp.otherActive > 0
         ? '<div class="vrb-siblings"><i class="dot busy"></i><span>'
@@ -5831,14 +5916,12 @@ function vmReqBannerHTML() {
       out += '<div class="vm-req-banner" data-state="' + stKey + '">'
         + '<div class="vrb-top">'
         + '<span class="vrb-ico">' + ico(stKey === 'succeeded' ? 'okc' : 'alert') + '</span>'
-        + '<div class="vrb-title-wrap">'
-        + '<b>' + esc(msg) + '</b>'
+        + '<div class="vrb-title-wrap"><b>' + esc(msg) + '</b></div>'
         + (errInfo && errInfo.code ? '<span class="vrb-code">' + esc(errInfo.code) + '</span>' : '')
-        + '</div>'
         + '<button type="button" class="vrb-close" data-act="dismiss-vm-req" data-req-id="' + esc(rid) + '" aria-label="Dismiss">' + ico('x') + '</button>'
         + '</div>'
         + '<div class="vrb-loop">'
-        + '<span class="vrb-loop-pill">' + esc(metaStrat) + '</span>'
+        + '<span class="vrb-loop-left"><b>' + esc(metaStrat) + '</b></span>'
         + (stKey === 'failed' ? '<span class="vrb-policy">' + esc(policyText(req)) + '</span>' : '')
         + '</div>'
         + (stKey === 'succeeded' && req.endpoint ? '<span class="vrb-ep">' + esc(req.endpoint) + '</span>' : '')
@@ -6040,8 +6123,55 @@ function gpuHTML(g, locked) {
   return h + '</article>';
 }
 
-function paretoPoints(mode) {
+function paretoModelFamily(name) {
+  const s = String(name || '').trim();
+  if (!s) return 'Other';
+  if (/^Qwen3\.8\b/i.test(s)) return 'Qwen3.8';
+  if (/^Qwen3\.5\b/i.test(s)) return 'Qwen3.5';
+  if (/^Qwen3\b/i.test(s)) return 'Qwen3';
+  if (/^Gemma\s+4\b/i.test(s)) return 'Gemma 4';
+  if (/^Nemotron\s+3\.5\b/i.test(s)) return 'Nemotron 3.5';
+  if (/^GLM-5\.3\b/i.test(s)) return 'GLM-5.3';
+  return s.split(/[\s-]+/).slice(0, 2).join(' ');
+}
+
+function paretoModelFamilies() {
+  const seen = new Set();
+  const out = [];
+  for (const r of recipes()) {
+    if (!r.runnable) continue;
+    const f = paretoModelFamily(r.model);
+    if (!seen.has(f)) { seen.add(f); out.push(f); }
+  }
+  return out;
+}
+
+function paretoHasFilter() {
+  return paretoGpuFilter.size > 0 || paretoModelFilter.size > 0 || paretoQuery.trim().length > 0;
+}
+
+function paretoFilteredRecipes() {
   const list = recipes().filter((r) => r.runnable);
+  const terms = paretoQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return list.filter((r) => {
+    if (paretoGpuFilter.size > 0 && !paretoGpuFilter.has(r.gpu)) return false;
+    const fam = paretoModelFamily(r.model);
+    if (paretoModelFilter.size > 0 && !paretoModelFilter.has(fam)) return false;
+    if (terms.length) {
+      const hay = [
+        r.id, r.model, fam, r.short, r.quant, r.engine, r.card, r.gpu,
+        r.accelerator, (r.gpu || '').startsWith('tpu') ? 'tpu' : 'gpu',
+      ].filter(Boolean).join(' ').toLowerCase();
+      for (const tok of terms) {
+        if (!hay.includes(tok)) return false;
+      }
+    }
+    return true;
+  });
+}
+
+function paretoPoints(mode) {
+  const list = paretoFilteredRecipes();
   const pts = [];
   let omitted = 0;
   for (const r of list) {
@@ -6062,7 +6192,7 @@ function paretoPoints(mode) {
       pts.push({ r, x: cu, y: dec, z: hasIntel ? intel : 18, cu, dec, intel });
     }
   }
-  return { pts, omitted };
+  return { pts, omitted, matched: list.length, total: recipes().filter((r) => r.runnable).length };
 }
 
 function paretoFrontier(pts, maximizeX) {
@@ -6087,206 +6217,249 @@ function paretoFrontier(pts, maximizeX) {
 function paretoHTML(layout) {
   const isStage = layout === 'stage';
   const wide = layout === true || isStage;
-  const { pts, omitted } = paretoPoints(paretoMode);
-  if (!pts.length) return '';
-  const maxXBetter = paretoMode === 'it';
-  const front = paretoFrontier(pts, maxXBetter);
-  const frontIds = new Set(front.map((p) => p.r.id));
-
-  const W = isStage ? 880 : wide ? 920 : 316;
-  const H = isStage ? 248 : wide ? 440 : 210;
-  const pad = isStage ? { l: 46, r: 22, t: 14, b: 34 } : wide ? { l: 48, r: 24, t: 18, b: 38 } : { l: 34, r: 12, t: 12, b: 28 };
-  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-
-  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), zs = pts.map((p) => p.z);
-  const logMin = Math.log10(Math.min(...xs)) - 0.12;
-  const logMax = Math.log10(Math.max(...xs)) + 0.12;
-  const yMaxRaw = Math.max(...ys);
-  const yMin = 0;
-  const yMax = paretoMode === 'tc' ? Math.ceil(yMaxRaw / 20) * 20 + 20 : Math.max(32, Math.ceil(yMaxRaw / 5) * 5 + 4);
-  const zMin = Math.min(...zs), zMax = Math.max(...zs);
-
-  const sx = (v) => pad.l + ((Math.log10(v) - logMin) / Math.max(1e-6, logMax - logMin)) * pw;
-  const sy = (v) => pad.t + ph - ((v - yMin) / Math.max(1e-6, yMax - yMin)) * ph;
-  const sr = (z) => {
-    const lo = wide ? 5.5 : 4, hi = wide ? 11.5 : 8;
-    return zMax > zMin ? lo + ((z - zMin) / (zMax - zMin)) * (hi - lo) : (lo + hi) / 2;
-  };
-
-  // Compute pixel coordinates and gently separate coincident (x, y) points
-  const plotted = pts.map((p) => Object.assign({}, p, { px: sx(p.x), py: sy(p.y), pr: sr(p.z) }));
-  const buckets = new Map();
-  for (const p of plotted) {
-    const k = Math.round(p.px) + ':' + Math.round(p.py);
-    if (!buckets.has(k)) buckets.set(k, []);
-    buckets.get(k).push(p);
-  }
-  const spread = wide ? 14 : 9;
-  for (const grp of buckets.values()) {
-    if (grp.length < 2) continue;
-    grp.sort((a, b) => b.z - a.z);
-    grp.forEach((p, idx) => {
-      const off = (idx - (grp.length - 1) / 2) * spread;
-      p.px = Math.max(pad.l + 6, Math.min(W - pad.r - 6, p.px + off));
-    });
-  }
-
-  // Axis ticks
-  const xTicks = (paretoMode === 'it' ? [15, 25, 40, 60, 100, 150, 200] : [1.8, 3, 5, 7, 10, 18])
-    .filter((v) => Math.log10(v) >= logMin && Math.log10(v) <= logMax);
-  const yStep = paretoMode === 'tc' ? 40 : 10;
-  const yTicks = [];
-  for (let y = 0; y <= yMax; y += yStep) yTicks.push(y);
-
-  // "Most attractive quadrant" highlight (top-left for cost charts, top-right for speed chart)
-  const qx = maxXBetter ? pad.l + pw * 0.45 : pad.l;
-  const qw = maxXBetter ? pw * 0.55 : pw * 0.55;
-  const qh = ph * 0.55;
-
-  // Build Pareto polyline through frontier vertices (using plotted positions for alignment)
-  const byId = new Map(plotted.map((p) => [p.r.id, p]));
-  const fPts = front.map((p) => byId.get(p.r.id)).filter(Boolean);
-  const poly = fPts.map((p) => p.px.toFixed(1) + ',' + p.py.toFixed(1)).join(' ');
-
-  const activeIds = new Set((st.gpus || []).map((g) => (chosenRecipe(g) || {}).id).filter(Boolean));
+  const scope = isStage ? 'stage' : layout === true ? 'dlg' : 'rail';
+  const { pts, omitted, matched, total } = paretoPoints(paretoMode);
+  if (!total) return '';
   const gpuColor = (gid) => GPU_COLORS[gid] || 'var(--fg)';
 
-  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t('pareto.title')) + '">'
-    + '<rect x="' + qx.toFixed(1) + '" y="' + pad.t + '" width="' + qw.toFixed(1) + '" height="' + qh.toFixed(1)
-    + '" fill="rgba(74,222,128,0.13)" rx="4"/>';
+  let chartBody = '';
+  if (!pts.length) {
+    const switchHint = (matched > 0 && omitted > 0 && paretoMode !== 'tc')
+      ? '<button type="button" class="btn" data-act="pareto-mode" data-mode="tc">Switch to t/s / CU (' + matched + ')</button>'
+      : '';
+    chartBody = '<div class="pareto-empty">'
+      + '<div>' + esc(matched > 0
+          ? 'Filtered recipes (' + matched + ') do not have an AA v5 intelligence score in this view.'
+          : 'No recipes match the current Pareto filters.') + '</div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">'
+      + switchHint
+      + '<button type="button" class="btn" data-act="pareto-reset">Reset filters</button>'
+      + '</div></div>';
+  } else {
+    const maxXBetter = paretoMode === 'it';
+    const front = paretoFrontier(pts, maxXBetter);
+    const frontIds = new Set(front.map((p) => p.r.id));
 
-  // Grid & Y ticks
-  for (const y of yTicks) {
-    const py = sy(y);
-    svg += '<line x1="' + pad.l + '" y1="' + py.toFixed(1) + '" x2="' + (W - pad.r) + '" y2="' + py.toFixed(1)
-      + '" stroke="var(--line)" stroke-width="1"/>'
-      + '<text x="' + (pad.l - 6) + '" y="' + (py + 3.5).toFixed(1)
-      + '" text-anchor="end" fill="var(--faint)" font-size="' + (wide ? 11 : 9.5) + '">' + y + '</text>';
-  }
-  // X ticks
-  for (const x of xTicks) {
-    const px = sx(x);
-    svg += '<line x1="' + px.toFixed(1) + '" y1="' + pad.t + '" x2="' + px.toFixed(1) + '" y2="' + (pad.t + ph)
-      + '" stroke="var(--line)" stroke-width="1"/>'
-      + '<text x="' + px.toFixed(1) + '" y="' + (pad.t + ph + (wide ? 15 : 12))
-      + '" text-anchor="middle" fill="var(--faint)" font-size="' + (wide ? 11 : 9.5) + '">'
-      + (paretoMode === 'it' ? x : (x < 3 ? x.toFixed(1) : Math.round(x))) + '</text>';
-  }
-  // Axis titles
-  const xTitle = t(paretoMode === 'it' ? 'pareto.x.tps' : 'pareto.x.cu');
-  const yTitle = t(paretoMode === 'tc' ? 'pareto.y.tps' : 'pareto.y.intel');
-  svg += '<text x="' + (pad.l + pw / 2).toFixed(1) + '" y="' + (H - 3)
-    + '" text-anchor="middle" fill="var(--muted)" font-size="' + (wide ? 11.5 : 9.5) + '">' + esc(xTitle) + '</text>';
-  if (wide) {
-    svg += '<text transform="translate(13,' + (pad.t + ph / 2).toFixed(1) + ') rotate(-90)" '
-      + 'text-anchor="middle" fill="var(--muted)" font-size="11.5">' + esc(yTitle) + '</text>';
-  }
+    const W = isStage ? 880 : wide ? 920 : 316;
+    const H = isStage ? 248 : wide ? 440 : 210;
+    const pad = isStage ? { l: 46, r: 22, t: 14, b: 34 } : wide ? { l: 48, r: 24, t: 18, b: 38 } : { l: 34, r: 12, t: 12, b: 28 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
 
-  // Dotted Pareto frontier line
-  if (fPts.length >= 2) {
-    svg += '<polyline points="' + poly + '" fill="none" stroke="var(--fg)" stroke-width="' + (wide ? 2 : 1.6)
-      + '" stroke-dasharray="2 4" stroke-linecap="round" opacity="0.82"/>';
-  }
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), zs = pts.map((p) => p.z);
+    const logMin = Math.log10(Math.min(...xs)) - 0.12;
+    const logMax = Math.log10(Math.max(...xs)) + 0.12;
+    const yMaxRaw = Math.max(...ys);
+    const yMin = 0;
+    const yMax = paretoMode === 'tc' ? Math.ceil(yMaxRaw / 20) * 20 + 20 : Math.max(32, Math.ceil(yMaxRaw / 5) * 5 + 4);
+    const zMin = Math.min(...zs), zMax = Math.max(...zs);
 
-  // Points + collision-free label placement
-  const placedBoxes = plotted.map((p) => ({
-    x0: p.px - p.pr - 3, y0: p.py - p.pr - 3, x1: p.px + p.pr + 3, y1: p.py + p.pr + 3,
-  }));
-  const overlaps = (b) => placedBoxes.some((a) => !(b.x1 < a.x0 || b.x0 > a.x1 || b.y1 < a.y0 || b.y0 > a.y1));
-  const labelNodes = [];
-  const labelOrder = plotted.slice().sort((a, b) => Number(frontIds.has(b.r.id)) - Number(frontIds.has(a.r.id)) || b.z - a.z);
+    const sx = (v) => pad.l + ((Math.log10(v) - logMin) / Math.max(1e-6, logMax - logMin)) * pw;
+    const sy = (v) => pad.t + ph - ((v - yMin) / Math.max(1e-6, yMax - yMin)) * ph;
+    const sr = (z) => {
+      const lo = wide ? 5.5 : 4, hi = wide ? 11.5 : 8;
+      return zMax > zMin ? lo + ((z - zMin) / (zMax - zMin)) * (hi - lo) : (lo + hi) / 2;
+    };
 
-  for (const p of plotted) {
-    const onFront = frontIds.has(p.r.id);
-    const isSel = activeIds.has(p.r.id);
-    const col = gpuColor(p.r.gpu);
-    const tip = p.r.model + ' · ' + (p.r.short || '') + ' (' + p.r.card + ')';
-    svg += '<g class="p-pt" data-act="pareto-pick" data-pareto-id="' + esc(p.r.id)
-      + '" data-pareto-front="' + (onFront ? '1' : '0') + '" data-gpu="' + esc(p.r.gpu) + '" data-r="' + esc(p.r.id)
-      + '" tabindex="0" role="button" aria-label="' + esc(tip) + '">';
-    if (isSel) {
-      svg += '<circle cx="' + p.px.toFixed(1) + '" cy="' + p.py.toFixed(1) + '" r="' + (p.pr + 3.2).toFixed(1)
-        + '" fill="none" stroke="var(--fg)" stroke-width="1.5" opacity="0.85"/>';
+    const plotted = pts.map((p) => Object.assign({}, p, { px: sx(p.x), py: sy(p.y), pr: sr(p.z) }));
+    const buckets = new Map();
+    for (const p of plotted) {
+      const k = Math.round(p.px) + ':' + Math.round(p.py);
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(p);
     }
-    svg += '<circle class="p-dot" cx="' + p.px.toFixed(1) + '" cy="' + p.py.toFixed(1) + '" r="' + p.pr.toFixed(1)
-      + '" fill="' + col + '" fill-opacity="' + (onFront ? '0.95' : '0.74')
-      + '" stroke="' + (onFront ? 'var(--bg)' : 'none') + '" stroke-width="1.2"/></g>';
-  }
+    const spread = wide ? 14 : 9;
+    for (const grp of buckets.values()) {
+      if (grp.length < 2) continue;
+      grp.sort((a, b) => b.z - a.z);
+      grp.forEach((p, idx) => {
+        const off = (idx - (grp.length - 1) / 2) * spread;
+        p.px = Math.max(pad.l + 6, Math.min(W - pad.r - 6, p.px + off));
+      });
+    }
 
-  const fs = wide ? 11 : 9;
-  const charW = wide ? 6.2 : 5.1;
-  const lh = wide ? 14 : 11;
-  for (const p of labelOrder) {
-    const onFront = frontIds.has(p.r.id);
-    if (!wide && !onFront) continue;
-    const baseName = p.r.model.replace('Nemotron 3.5 ', 'Nem3.5 ').replace('Qwen3.8-', 'Q3.8-');
-    const shortName = wide ? (baseName + (onFront ? ' · ' + p.r.card.split(' ')[0] : '')) : baseName;
-    const tw = shortName.length * charW + 4;
-    const gap = p.pr + 6;
-    const candidates = [
-      { x: p.px + gap, y: p.py + 3.5, anchor: 'start' },
-      { x: p.px, y: p.py - p.pr - 7, anchor: 'middle' },
-      { x: p.px, y: p.py + p.pr + lh + 2, anchor: 'middle' },
-      { x: p.px - gap, y: p.py + 3.5, anchor: 'end' },
-      { x: p.px + gap, y: p.py - p.pr - 6, anchor: 'start' },
-      { x: p.px - gap, y: p.py - p.pr - 6, anchor: 'end' },
-      { x: p.px + gap, y: p.py + p.pr + lh + 2, anchor: 'start' },
-      { x: p.px - gap, y: p.py + p.pr + lh + 2, anchor: 'end' },
-    ];
-    let chosen = null;
-    for (const c of candidates) {
-      const x0 = c.anchor === 'start' ? c.x : c.anchor === 'end' ? c.x - tw : c.x - tw / 2;
-      const x1 = x0 + tw;
-      const y0 = c.y - lh + 2, y1 = c.y + 3;
-      if (x0 < pad.l + 2 || x1 > W - pad.r - 2 || y0 < pad.t + 1 || y1 > pad.t + ph - 2) continue;
-      if (!overlaps({ x0, y0, x1, y1 })) {
-        chosen = { x: c.x, y: c.y, anchor: c.anchor, box: { x0, y0, x1, y1 } };
-        break;
+    const xTicks = (paretoMode === 'it' ? [15, 25, 40, 60, 100, 150, 200] : [1.8, 3, 5, 7, 10, 18])
+      .filter((v) => Math.log10(v) >= logMin && Math.log10(v) <= logMax);
+    const yStep = paretoMode === 'tc' ? 40 : 10;
+    const yTicks = [];
+    for (let y = 0; y <= yMax; y += yStep) yTicks.push(y);
+
+    const qx = maxXBetter ? pad.l + pw * 0.45 : pad.l;
+    const qw = pw * 0.55;
+    const qh = ph * 0.55;
+
+    const byId = new Map(plotted.map((p) => [p.r.id, p]));
+    const fPts = front.map((p) => byId.get(p.r.id)).filter(Boolean);
+    const poly = fPts.map((p) => p.px.toFixed(1) + ',' + p.py.toFixed(1)).join(' ');
+    const activeIds = new Set((st.gpus || []).map((g) => (chosenRecipe(g) || {}).id).filter(Boolean));
+
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t('pareto.title')) + '">'
+      + '<rect x="' + qx.toFixed(1) + '" y="' + pad.t + '" width="' + qw.toFixed(1) + '" height="' + qh.toFixed(1)
+      + '" fill="rgba(74,222,128,0.13)" rx="4"/>';
+
+    for (const y of yTicks) {
+      const py = sy(y);
+      svg += '<line x1="' + pad.l + '" y1="' + py.toFixed(1) + '" x2="' + (W - pad.r) + '" y2="' + py.toFixed(1)
+        + '" stroke="var(--line)" stroke-width="1"/>'
+        + '<text x="' + (pad.l - 6) + '" y="' + (py + 3.5).toFixed(1)
+        + '" text-anchor="end" fill="var(--faint)" font-size="' + (wide ? 11 : 9.5) + '">' + y + '</text>';
+    }
+    for (const x of xTicks) {
+      const px = sx(x);
+      svg += '<line x1="' + px.toFixed(1) + '" y1="' + pad.t + '" x2="' + px.toFixed(1) + '" y2="' + (pad.t + ph)
+        + '" stroke="var(--line)" stroke-width="1"/>'
+        + '<text x="' + px.toFixed(1) + '" y="' + (pad.t + ph + (wide ? 15 : 12))
+        + '" text-anchor="middle" fill="var(--faint)" font-size="' + (wide ? 11 : 9.5) + '">'
+        + (paretoMode === 'it' ? x : (x < 3 ? x.toFixed(1) : Math.round(x))) + '</text>';
+    }
+    const xTitle = t(paretoMode === 'it' ? 'pareto.x.tps' : 'pareto.x.cu');
+    const yTitle = t(paretoMode === 'tc' ? 'pareto.y.tps' : 'pareto.y.intel');
+    svg += '<text x="' + (pad.l + pw / 2).toFixed(1) + '" y="' + (H - 3)
+      + '" text-anchor="middle" fill="var(--muted)" font-size="' + (wide ? 11.5 : 9.5) + '">' + esc(xTitle) + '</text>';
+    if (wide) {
+      svg += '<text transform="translate(13,' + (pad.t + ph / 2).toFixed(1) + ') rotate(-90)" '
+        + 'text-anchor="middle" fill="var(--muted)" font-size="11.5">' + esc(yTitle) + '</text>';
+    }
+
+    if (fPts.length >= 2) {
+      svg += '<polyline points="' + poly + '" fill="none" stroke="var(--fg)" stroke-width="' + (wide ? 2 : 1.6)
+        + '" stroke-dasharray="2 4" stroke-linecap="round" opacity="0.82"/>';
+    }
+
+    const placedBoxes = plotted.map((p) => ({
+      x0: p.px - p.pr - 3, y0: p.py - p.pr - 3, x1: p.px + p.pr + 3, y1: p.py + p.pr + 3,
+    }));
+    const overlaps = (b) => placedBoxes.some((a) => !(b.x1 < a.x0 || b.x0 > a.x1 || b.y1 < a.y0 || b.y0 > a.y1));
+    const labelNodes = [];
+    const labelOrder = plotted.slice().sort((a, b) => Number(frontIds.has(b.r.id)) - Number(frontIds.has(a.r.id)) || b.z - a.z);
+
+    for (const p of plotted) {
+      const onFront = frontIds.has(p.r.id);
+      const isSel = activeIds.has(p.r.id);
+      const col = gpuColor(p.r.gpu);
+      const tip = p.r.model + ' · ' + (p.r.short || '') + ' (' + p.r.card + ')';
+      svg += '<g class="p-pt" data-act="pareto-pick" data-pareto-id="' + esc(p.r.id)
+        + '" data-pareto-front="' + (onFront ? '1' : '0') + '" data-gpu="' + esc(p.r.gpu) + '" data-r="' + esc(p.r.id)
+        + '" tabindex="0" role="button" aria-label="' + esc(tip) + '">';
+      if (isSel) {
+        svg += '<circle cx="' + p.px.toFixed(1) + '" cy="' + p.py.toFixed(1) + '" r="' + (p.pr + 3.2).toFixed(1)
+          + '" fill="none" stroke="var(--fg)" stroke-width="1.5" opacity="0.85"/>';
+      }
+      svg += '<circle class="p-dot" cx="' + p.px.toFixed(1) + '" cy="' + p.py.toFixed(1) + '" r="' + p.pr.toFixed(1)
+        + '" fill="' + col + '" fill-opacity="' + (onFront ? '0.95' : '0.74')
+        + '" stroke="' + (onFront ? 'var(--bg)' : 'none') + '" stroke-width="1.2"/></g>';
+    }
+
+    const fs = wide ? 11 : 9;
+    const charW = wide ? 6.2 : 5.1;
+    const lh = wide ? 14 : 11;
+    for (const p of labelOrder) {
+      const onFront = frontIds.has(p.r.id);
+      if (!wide && !onFront) continue;
+      const baseName = p.r.model.replace('Nemotron 3.5 ', 'Nem3.5 ').replace('Qwen3.8-', 'Q3.8-');
+      const shortName = wide ? (baseName + (onFront ? ' · ' + p.r.card.split(' ')[0] : '')) : baseName;
+      const tw = shortName.length * charW + 4;
+      const gap = p.pr + 6;
+      const candidates = [
+        { x: p.px + gap, y: p.py + 3.5, anchor: 'start' },
+        { x: p.px, y: p.py - p.pr - 7, anchor: 'middle' },
+        { x: p.px, y: p.py + p.pr + lh + 2, anchor: 'middle' },
+        { x: p.px - gap, y: p.py + 3.5, anchor: 'end' },
+        { x: p.px + gap, y: p.py - p.pr - 6, anchor: 'start' },
+        { x: p.px - gap, y: p.py - p.pr - 6, anchor: 'end' },
+        { x: p.px + gap, y: p.py + p.pr + lh + 2, anchor: 'start' },
+        { x: p.px - gap, y: p.py + p.pr + lh + 2, anchor: 'end' },
+      ];
+      let chosen = null;
+      for (const c of candidates) {
+        const x0 = c.anchor === 'start' ? c.x : c.anchor === 'end' ? c.x - tw : c.x - tw / 2;
+        const x1 = x0 + tw;
+        const y0 = c.y - lh + 2, y1 = c.y + 3;
+        if (x0 < pad.l + 2 || x1 > W - pad.r - 2 || y0 < pad.t + 1 || y1 > pad.t + ph - 2) continue;
+        if (!overlaps({ x0, y0, x1, y1 })) {
+          chosen = { x: c.x, y: c.y, anchor: c.anchor, box: { x0, y0, x1, y1 } };
+          break;
+        }
+      }
+      if (!chosen && onFront) {
+        const anchor = p.px < W - pad.r - tw - 12 ? 'start' : 'end';
+        const x = anchor === 'start' ? p.px + gap : p.px - gap;
+        const y = Math.max(pad.t + lh, Math.min(pad.t + ph - 4, p.py - p.pr - 6));
+        chosen = { x, y, anchor, box: { x0: anchor === 'start' ? x : x - tw, y0: y - lh, x1: anchor === 'start' ? x + tw : x, y1: y + 2 } };
+      }
+      if (chosen) {
+        placedBoxes.push(chosen.box);
+        labelNodes.push('<text pointer-events="none" x="' + chosen.x.toFixed(1) + '" y="' + chosen.y.toFixed(1)
+          + '" text-anchor="' + chosen.anchor + '" fill="' + (onFront ? 'var(--fg)' : 'var(--muted)')
+          + '" font-size="' + fs + '" font-weight="' + (onFront ? '600' : '400') + '">' + esc(shortName) + '</text>');
       }
     }
-    if (!chosen && onFront) {
-      const anchor = p.px < W - pad.r - tw - 12 ? 'start' : 'end';
-      const x = anchor === 'start' ? p.px + gap : p.px - gap;
-      const y = Math.max(pad.t + lh, Math.min(pad.t + ph - 4, p.py - p.pr - 6));
-      chosen = { x, y, anchor, box: { x0: anchor === 'start' ? x : x - tw, y0: y - lh, x1: anchor === 'start' ? x + tw : x, y1: y + 2 } };
-    }
-    if (chosen) {
-      placedBoxes.push(chosen.box);
-      labelNodes.push('<text pointer-events="none" x="' + chosen.x.toFixed(1) + '" y="' + chosen.y.toFixed(1)
-        + '" text-anchor="' + chosen.anchor + '" fill="' + (onFront ? 'var(--fg)' : 'var(--muted)')
-        + '" font-size="' + fs + '" font-weight="' + (onFront ? '600' : '400') + '">' + esc(shortName) + '</text>');
-    }
+    svg += labelNodes.join('') + '</svg>';
+    chartBody = svg;
   }
-  svg += labelNodes.join('') + '</svg>';
 
   const modeBtn = (id) => '<button type="button" data-act="pareto-mode" data-mode="' + id + '" aria-pressed="'
     + (paretoMode === id) + '" data-tip="' + esc(t('tip.btn.pareto_' + id)) + '">' + esc(t('pareto.m.' + id)) + '</button>';
   const cardShort = (c) => (c || '').startsWith('TPU ') ? c.split(' · ')[0] : (c || '').split(' ')[0];
-  const gpuLeg = (st.gpus || []).map((g) =>
-    '<span><i class="p-dot-sw" style="background:' + gpuColor(g.id) + '"></i>' + esc(cardShort(g.card)) + '</span>'
-  ).join('');
+  const allGpus = st.gpus || [];
+  const gpuIds = allGpus.filter((g) => !(g.id || '').startsWith('tpu')).map((g) => g.id);
+  const tpuIds = allGpus.filter((g) => (g.id || '').startsWith('tpu')).map((g) => g.id);
+  const eqSet = (a, list) => list.length > 0 && a.size === list.length && list.every((x) => a.has(x));
+  const gpuPreset = paretoGpuFilter.size === 0 ? 'all' : eqSet(paretoGpuFilter, gpuIds) ? 'gpu' : eqSet(paretoGpuFilter, tpuIds) ? 'tpu' : '';
+  const gpuChips = allGpus.map((g) => {
+    const on = paretoGpuFilter.has(g.id);
+    const dim = paretoGpuFilter.size > 0 && !on;
+    return '<button type="button" class="p-chip' + (dim ? ' is-dim' : '') + '" data-act="pareto-gpu" data-gid="' + esc(g.id)
+      + '" aria-pressed="' + on + '"><i class="p-dot-sw" style="background:' + gpuColor(g.id) + '"></i>' + esc(cardShort(g.card)) + '</button>';
+  }).join('');
+  const modelChips = paretoModelFamilies().map((mf) => {
+    const on = paretoModelFilter.has(mf);
+    const dim = paretoModelFilter.size > 0 && !on;
+    return '<button type="button" class="p-chip' + (dim ? ' is-dim' : '') + '" data-act="pareto-model" data-mf="' + esc(mf)
+      + '" aria-pressed="' + on + '">' + esc(mf) + '</button>';
+  }).join('');
+  const filtered = paretoHasFilter();
+  const omniHTML = '<div class="p-omni">' + ico('search')
+    + '<input type="search" data-pareto-q="1" data-pareto-scope="' + scope + '" value="' + esc(paretoQuery)
+    + '" placeholder="Search GPU, TPU, model, engine…" aria-label="Filter Pareto chart" />'
+    + (paretoQuery ? '<button type="button" class="p-omni-x" data-act="pareto-clear-q" data-pareto-scope="' + scope + '" aria-label="Clear search">' + ico('x') + '</button>' : '')
+    + '</div>';
+  const filterBarHTML = '<div class="p-fbar">'
+    + '<div class="p-frow" role="group" aria-label="Filter by GPU or TPU">'
+    + (wide ? '<span class="p-flbl">HW</span>' : '')
+    + '<button type="button" class="p-chip" data-act="pareto-hw-preset" data-preset="all" aria-pressed="' + (gpuPreset === 'all') + '">All</button>'
+    + '<button type="button" class="p-chip" data-act="pareto-hw-preset" data-preset="gpu" aria-pressed="' + (gpuPreset === 'gpu') + '">GPUs</button>'
+    + '<button type="button" class="p-chip" data-act="pareto-hw-preset" data-preset="tpu" aria-pressed="' + (gpuPreset === 'tpu') + '">TPUs</button>'
+    + gpuChips
+    + '</div>'
+    + '<div class="p-frow" role="group" aria-label="Filter by model family">'
+    + (wide ? '<span class="p-flbl">Model</span>' : '')
+    + modelChips
+    + (filtered ? '<button type="button" class="p-chip p-reset" data-act="pareto-reset">Reset (' + matched + '/' + total + ')</button>' : '')
+    + '</div></div>';
   const sizeHint = t(paretoMode === 'ic' ? 'pareto.size.tps' : paretoMode === 'it' ? 'pareto.size.cu' : 'pareto.size.intel');
 
-  return '<div class="pareto">'
+  return '<div class="pareto' + (wide ? '' : ' is-rail') + '">'
     + '<div class="pareto-top">'
     + '<div class="seg" role="group" aria-label="' + esc(t('pareto.title')) + '">'
     + modeBtn('ic') + modeBtn('it') + modeBtn('tc') + '</div>'
+    + omniHTML
     + '<span class="spacer"></span>'
     + (layout === true ? '' : '<button type="button" class="icon-btn" data-act="pareto-open" data-tip="' + esc(t('tip.btn.pareto_open'))
         + '" aria-label="' + esc(t('pareto.expand')) + '">' + ico('expand') + '</button>')
     + '</div>'
+    + filterBarHTML
     + '<div class="pareto-leg">'
     + '<span><i class="p-quad-sw"></i>' + esc(t('pareto.quad')) + '</span>'
     + '<span><i class="p-line-sw"></i>' + esc(t('pareto.line')) + '</span>'
-    + gpuLeg + '</div>'
-    + svg
+    + '</div>'
+    + chartBody
     + '<div class="pareto-foot"><span>' + esc(sizeHint) + '</span>'
     + (omitted ? '<span>' + esc(t('pareto.omitted', { n: omitted })) + '</span>' : '')
     + '</div></div>';
 }
 
 function stageQuickPicks() {
-  const list = recipes().filter((r) => r.runnable);
+  const list = paretoFilteredRecipes();
   if (!list.length) return [];
   const scored = list.map((r) => ({
     r,
@@ -6722,6 +6895,9 @@ function bindValues() {
 
 function render() {
   if (gone) return;
+  const activeEl = document.activeElement;
+  const pqScope = activeEl && activeEl.dataset && activeEl.dataset.paretoQ ? activeEl.dataset.paretoScope : null;
+  const pqSel = pqScope ? [activeEl.selectionStart, activeEl.selectionEnd] : null;
   renderHeader();
   if (!st) return;
   renderStageHero();
@@ -6752,6 +6928,15 @@ function render() {
   if (rdlg && rdlg.open && recipeDlgId) renderRecipeDialog();
   bindValues();
   renderLogViews();
+  if (pqScope) {
+    const nextInp = document.querySelector('input[data-pareto-q][data-pareto-scope="' + pqScope + '"]');
+    if (nextInp) {
+      nextInp.focus();
+      if (pqSel && pqSel[0] !== null) {
+        try { nextInp.setSelectionRange(pqSel[0], pqSel[1]); } catch (e) { /* ignore */ }
+      }
+    }
+  }
 }
 
 // ---- tooltips: one floating box, placed where it fits ------------------------------ //
@@ -7439,6 +7624,55 @@ document.addEventListener('click', async (e) => {
     paretoMode = b.dataset.mode || 'ic';
     hideTip();
     return render();
+  }
+  if (act === 'pareto-gpu') {
+    const gid = b.dataset.gid;
+    if (gid) {
+      if (paretoGpuFilter.has(gid)) paretoGpuFilter.delete(gid);
+      else paretoGpuFilter.add(gid);
+      hideParetoHover();
+      render();
+    }
+    return;
+  }
+  if (act === 'pareto-hw-preset') {
+    const pr = b.dataset.preset || 'all';
+    paretoGpuFilter.clear();
+    if (pr === 'gpu') {
+      for (const g of (st.gpus || [])) if (!(g.id || '').startsWith('tpu')) paretoGpuFilter.add(g.id);
+    } else if (pr === 'tpu') {
+      for (const g of (st.gpus || [])) if ((g.id || '').startsWith('tpu')) paretoGpuFilter.add(g.id);
+    }
+    hideParetoHover();
+    return render();
+  }
+  if (act === 'pareto-model') {
+    const mf = b.dataset.mf;
+    if (mf) {
+      if (paretoModelFilter.has(mf)) paretoModelFilter.delete(mf);
+      else paretoModelFilter.add(mf);
+      hideParetoHover();
+      render();
+    }
+    return;
+  }
+  if (act === 'pareto-reset') {
+    paretoGpuFilter.clear();
+    paretoModelFilter.clear();
+    paretoQuery = '';
+    hideParetoHover();
+    return render();
+  }
+  if (act === 'pareto-clear-q') {
+    const sc = b.dataset.paretoScope;
+    paretoQuery = '';
+    hideParetoHover();
+    render();
+    if (sc) {
+      const inp = document.querySelector('input[data-pareto-q][data-pareto-scope="' + sc + '"]');
+      if (inp) inp.focus();
+    }
+    return;
   }
   if (act === 'stage-pareto-toggle') {
     stageParetoOpen = !stageParetoOpen;
@@ -8399,7 +8633,14 @@ function focusQuickFilter() {
 }
 
 document.addEventListener('input', (e) => {
-  if (!e.target || e.target.id !== 'gpu-search') return;
+  if (!e.target) return;
+  if (e.target.dataset && e.target.dataset.paretoQ) {
+    paretoQuery = e.target.value;
+    hideParetoHover();
+    render();
+    return;
+  }
+  if (e.target.id !== 'gpu-search') return;
   hwQuery = e.target.value;
   const cardsEl = $('gpu-cards');
   if (cardsEl && st) {
@@ -8462,6 +8703,13 @@ function handleGlobalKeydown(e, fromIframe) {
     }
   }
   if (fromIframe) return;
+  if (e.key === 'Escape' && e.target && e.target.dataset && e.target.dataset.paretoQ && paretoQuery) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    paretoQuery = '';
+    render();
+    return;
+  }
   if (e.key === 'Escape' && e.target && e.target.id === 'gpu-search' && hwQuery) {
     e.preventDefault();
     hwQuery = '';
