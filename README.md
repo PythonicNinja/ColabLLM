@@ -163,6 +163,8 @@ python3 -m unittest discover -s frontend -p 'test_*.py' -v
 - [docs/RUNBOOK.md](docs/RUNBOOK.md) — operational notes and Colab runtime caveats
 - [docs/MEASURED.md](docs/MEASURED.md) & [docs/CONCURRENCY.md](docs/CONCURRENCY.md) — measured benchmarks
 
-## Licence
+## Licence & Attribution
 
 MIT Licence (see [LICENSE](LICENSE)). Model weights carry their respective upstream licences (see [NOTICE](NOTICE)).
+
+Built on top of the [collabosm](https://github.com/architectds/collabosm) project.
