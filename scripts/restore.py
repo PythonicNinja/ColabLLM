@@ -161,6 +161,13 @@ def create_high_ram(state, SessionState, name, accelerator, shape_code, variant_
     from colab_cli.client import TUN_ENDPOINT, TooManyAssignmentsError, uuid_to_web_safe_base64
 
     vname = _infer_variant(getattr(accelerator, "value", str(accelerator)), variant_name)
+    # Slow TPU/GPU cold allocations often outlive AuthorizedSession's 120s read timeout;
+    # google-colab-cli 0.8+ honors COLAB_CLI_REQUEST_TIMEOUT in Client._issue_request().
+    default_req_timeout = "360" if vname == "TPU" else "180"
+    os.environ.setdefault("COLAB_CLI_REQUEST_TIMEOUT", default_req_timeout)
+    print("[restore] requesting %s (%s, shape=%s, read_timeout=%ss)"
+          % (getattr(accelerator, "value", accelerator), vname, shape_code,
+             os.environ["COLAB_CLI_REQUEST_TIMEOUT"]))
     send_hm = (shape_code == "hm" and vname != "TPU"
                and getattr(accelerator, "value", "").upper() not in ("L4", "V5E1", "V6E1"))
     assign_sig = inspect.signature(state.client.assign)
