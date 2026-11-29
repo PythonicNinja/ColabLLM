@@ -219,9 +219,11 @@
   .fine { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
   .blk { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
   .sub {
-    display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--muted);
+    display: flex; align-items: center; gap: 7px; margin: 0 0 12px; color: var(--muted);
     font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase;
+    min-width: 0;
   }
+  .sub > span:first-of-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :lang(zh) .sub, :lang(ja) .sub { letter-spacing: .05em; }
   .sub .tag { margin-left: auto; }
   .res { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
@@ -236,30 +238,40 @@
   .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 16px; }
   .actions .btn { margin: 0; }
   .sub-act {
-    margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 24px;
-    padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--soft);
-    color: var(--fg); font-size: 11px; font-weight: 550; letter-spacing: 0; text-transform: none;
+    margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 26px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 7px;
+    background: var(--soft); color: var(--fg); font-size: 11.5px; font-weight: 550; line-height: 1;
+    letter-spacing: 0; text-transform: none; white-space: nowrap; flex: none;
     cursor: pointer; transition: border-color .15s, background-color .15s;
   }
+  .sub-act.icon { width: 26px; padding: 0; }
   .sub-act:hover:not(:disabled) { border-color: var(--fg); background: var(--raise); }
   .sub-act:disabled { opacity: .45; cursor: not-allowed; }
-  .sub-act .ico { width: 12px; height: 12px; }
+  .sub-act .ico { width: 12.5px; height: 12.5px; }
   .live-vm {
-    padding: 12px 13px; border: 1px solid var(--line-strong); border-radius: 12px;
+    padding: 13px 14px; border: 1px solid var(--line-strong); border-radius: 13px;
     background: var(--raise);
   }
   .live-vm + .live-vm { margin-top: 8px; }
-  .live-vm-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-  .live-vm-top b { font-size: 13px; font-weight: 650; }
+  .live-vm-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .live-vm-top b {
+    font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .live-vm-top .tag.push { margin-left: auto; }
   .live-vm-ep {
-    margin-top: 4px; color: var(--muted); font: 11px/1.35 var(--mono);
+    margin-top: 4px; color: var(--faint); font: 11px/1.35 var(--mono);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .live-vm .pick { margin-top: 10px; }
-  .live-vm-acts { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 10px; }
-  .live-vm-acts .btn { margin: 0; height: 32px; font-size: 12px; width: auto; }
+  .live-vm-acts { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .live-vm-acts .btn {
+    margin: 0; height: 34px; padding: 0 12px; font-size: 12px; line-height: 1;
+    white-space: nowrap; width: auto;
+  }
+  .live-vm-acts .btn.grow { flex: 1 1 auto; min-width: 0; }
+  .live-vm-acts .btn.danger { flex: none; }
   .live-vm-acts .btn.danger:hover:not(:disabled) { border-color: #ef4444; color: #ef4444; }
-  .sub-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+  .sub-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
   .sub-acts .sub-act { margin-left: 0; }
   .vm-req-banner {
     margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line-strong);
@@ -1135,15 +1147,15 @@ const I18N = {
     'help.s4': 'Point <b>pi</b>, <b>omp</b>, or any OpenAI client at the local proxy, and press <b>Stop</b> when finished.',
     'help.api.title': 'Local OpenAI-compatible endpoint',
     'help.api.note': 'Stays fixed across every GPU/TPU restart; the local proxy injects the real VM key automatically.',
-    'live.title': 'Live Colab VMs',
-    'live.refresh': 'Refresh',
+    'live.title': 'Live VMs',
+    'live.refresh': 'Refresh live Colab VMs',
     'live.refreshing': 'Refreshing…',
     'live.none': 'No active Colab VMs detected. Click Refresh after starting a runtime in Colab UI.',
     'live.found': 'Found {n} active Colab VM(s).',
     'live.found.none': 'No active Colab VMs found on your account.',
     'live.tag.browser': 'Colab VM',
     'live.tag.ours': 'Managed',
-    'live.apply': 'Apply recipe to this VM',
+    'live.apply': 'Apply recipe',
     'live.nofit': 'No recipes fit this runtime (CPU or unsupported hardware).',
     'confirm.apply.head': 'Apply recipe to your live VM?',
     'confirm.apply.reuse': 'Reuses your existing live Colab VM ({ep}) — no new VM will be created.',
@@ -1152,7 +1164,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Fetch currently running Colab UI / CLI sessions now',
     'cmd.act.reqvm': 'Request custom Colab VM (with retry policy)',
     'cmd.act.reqvm.sub': 'Pick any GPU/TPU/CPU + retries, backoff, and timeout',
-    'live.req.btn': '+ Request VM',
+    'live.req.btn': '+ Request',
     'live.term': 'Terminate',
     'live.term.confirm': 'Terminate Colab VM {hw} ({ep}) and stop its billing?',
     'live.term.done': 'Terminated Colab VM {ep}.',
@@ -2739,10 +2751,12 @@ function liveComputeHTML() {
     + '<span>' + esc(t('live.title')) + '</span>'
     + (sessions.length ? '<span class="tag solid" style="margin-left:0">' + sessions.length + '</span>' : '')
     + '<span class="sub-acts">'
-    + '<button type="button" class="sub-act" data-act="open-vm-req"' + (reqBusy || pending ? ' disabled' : '') + '>'
-    + esc(t('live.req.btn')) + '</button>'
-    + '<button type="button" class="sub-act" data-act="refresh-vms"' + (refreshingVms || pending ? ' disabled' : '') + '>'
-    + ico('refresh') + esc(t(refreshingVms ? 'live.refreshing' : 'live.refresh')) + '</button>'
+    + '<button type="button" class="sub-act" data-act="open-vm-req"' + (reqBusy || pending ? ' disabled' : '')
+    + ' title="' + esc(t('live.req.title')) + '">' + esc(t('live.req.btn')) + '</button>'
+    + '<button type="button" class="sub-act icon" data-act="refresh-vms"' + (refreshingVms || pending ? ' disabled' : '')
+    + ' title="' + esc(t(refreshingVms ? 'live.refreshing' : 'live.refresh'))
+    + '" aria-label="' + esc(t(refreshingVms ? 'live.refreshing' : 'live.refresh')) + '">'
+    + ico('refresh') + '</button>'
     + '</span></div>'
     + vmReqBannerHTML();
   if (!sessions.length) {
@@ -2752,17 +2766,17 @@ function liveComputeHTML() {
     const ep = vm.endpoint || '';
     const isTpu = (vm.variant || 'GPU').toUpperCase() === 'TPU';
     const hwLabel = (isTpu ? 'TPU ' : '') + (vm.hardware || '?') + (vm.shape ? ' · ' + vm.shape : '');
-    const memLabel = vm.vram_gb ? (num(vm.vram_gb, 0) + ' GB ' + (isTpu ? 'HBM' : 'VRAM')) : '';
+    const memLabel = vm.vram_gb ? (num(vm.vram_gb, 0) + ' GB') : '';
     const fitIds = vm.fitting_recipes || [];
     const fitRecs = fitIds.map((id) => recipeById(id)).filter(Boolean);
     const chosenId = (liveChoice[ep] && fitIds.includes(liveChoice[ep])) ? liveChoice[ep] : (fitRecs[0] && fitRecs[0].id);
     const isTerm = terminatingEp === ep;
     h += '<div class="live-vm">'
       + '<div class="live-vm-top">'
-      + '<i class="p-dot-sw" style="background:' + liveVmColor(vm) + ';width:9px;height:9px"></i>'
+      + '<i class="p-dot-sw" style="background:' + liveVmColor(vm) + ';width:8px;height:8px;flex:none"></i>'
       + '<b>' + esc(hwLabel) + '</b>'
       + (memLabel ? '<span class="tag">' + esc(memLabel) + '</span>' : '')
-      + '<span class="tag' + (vm.ours ? ' solid' : '') + '">' + esc(t(vm.ours ? 'live.tag.ours' : 'live.tag.browser')) + '</span>'
+      + '<span class="tag push' + (vm.ours ? ' solid' : '') + '">' + esc(t(vm.ours ? 'live.tag.ours' : 'live.tag.browser')) + '</span>'
       + '</div>'
       + (ep ? '<div class="live-vm-ep" title="' + esc(ep) + '">' + esc(ep) + '</div>' : '');
     if (fitRecs.length && ep) {
@@ -2772,7 +2786,7 @@ function liveComputeHTML() {
           + esc(optionLabel(x)) + '</option>').join('')
         + '</select>' + ico('chevron', 'r') + '</label>'
         + '<div class="live-vm-acts">'
-        + '<button type="button" class="btn primary" data-act="apply-live" data-ep="' + esc(ep)
+        + '<button type="button" class="btn primary grow" data-act="apply-live" data-ep="' + esc(ep)
         + '" data-r="' + esc(chosenId || '') + '"' + (locked || pending || isTerm ? ' disabled' : '') + '>'
         + ico('play') + esc(t('live.apply')) + '</button>'
         + '<button type="button" class="btn danger" data-act="terminate-vm" data-ep="' + esc(ep)
@@ -2782,7 +2796,7 @@ function liveComputeHTML() {
     } else {
       h += '<p class="fine" style="margin-top:8px">' + esc(t('live.nofit')) + '</p>';
       if (ep) {
-        h += '<div class="live-vm-acts" style="grid-template-columns:auto;justify-content:end">'
+        h += '<div class="live-vm-acts" style="justify-content:flex-end">'
           + '<button type="button" class="btn danger" data-act="terminate-vm" data-ep="' + esc(ep)
           + '" data-hw="' + esc(hwLabel) + '"' + (pending || isTerm ? ' disabled' : '') + '>'
           + ico('trash') + esc(t('live.term')) + '</button></div>';
