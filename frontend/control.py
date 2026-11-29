@@ -2142,7 +2142,12 @@ class Control:
         if acc in ("L4", "G4", "H100", "V5E1", "V6E1"):
             shape = "st"
         try:
-            retries = max(1, min(60, int(raw.get("retries", defaults.get("retries", 10)))))
+            raw_retries = raw.get("retries")
+            if raw_retries is None:
+                raw_retries = defaults.get("retries")
+            if raw_retries is None:
+                raw_retries = 10
+            retries = max(0, min(1000, int(raw_retries)))
             backoff_s = max(1.0, min(600.0, float(raw.get("backoff_s", defaults.get("backoff_s", 15)))))
             max_backoff_s = max(backoff_s, min(600.0, float(
                 raw.get("max_backoff_s", defaults.get("max_backoff_s", 60))
@@ -2299,9 +2304,10 @@ class Control:
             self._sync_vm_request_primary()
 
         label = " -> ".join("%s(%s)" % (t["accelerator"], t["shape"]) for t in targets)
+        retries_lbl = "unlimited" if first["retries"] == 0 else str(first["retries"])
         self.emit("colab", "info",
-                  "custom VM strategy started [%s, auto_cancel=%s]: %s (retries=%d, backoff=%gs/%gs %s)"
-                  % (mode, auto_cancel, label, first["retries"], first["backoff_s"],
+                  "custom VM strategy started [%s, auto_cancel=%s]: %s (retries=%s, backoff=%gs/%gs %s)"
+                  % (mode, auto_cancel, label, retries_lbl, first["backoff_s"],
                      first["max_backoff_s"], first["backoff_mode"]))
         for entry, runner_targets in started:
             threading.Thread(
@@ -2473,8 +2479,9 @@ class Control:
                                     shape=d.get("shape", req["shape"]),
                                     delay_s=None,
                                 )
+                        max_lbl = "∞" if d.get("max_attempts") == 0 else d.get("max_attempts")
                         self.emit("colab", "info", "custom VM [%s] attempt %s/%s (%s %s, timeout=%ss)"
-                                  % (req_id, d.get("attempt"), d.get("max_attempts"),
+                                  % (req_id, d.get("attempt"), max_lbl,
                                      d.get("accelerator"), d.get("shape"), d.get("read_timeout")))
                     except Exception:
                         pass
@@ -2485,9 +2492,10 @@ class Control:
                             req = self._find_vm_req(req_id)
                             if req and req.get("status") == "running":
                                 req.update(delay_s=d.get("delay_s"), last_error=d.get("error"))
+                        max_lbl = "∞" if d.get("max_attempts") == 0 else d.get("max_attempts")
                         self.emit("colab", "warn", "custom VM [%s] %s attempt %s/%s failed, retrying in %ss: %s"
                                   % (req_id, d.get("accelerator") or primary["accelerator"],
-                                     d.get("attempt"), d.get("max_attempts"), d.get("delay_s"), d.get("error")))
+                                     d.get("attempt"), max_lbl, d.get("delay_s"), d.get("error")))
                     except Exception:
                         pass
                 elif line.startswith("REQ_OK "):

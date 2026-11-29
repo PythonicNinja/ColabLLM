@@ -57,7 +57,8 @@ def compute_delay(attempt: int, backoff: float, max_backoff: float, mode: str) -
     cap = max(base, float(max_backoff))
     if mode == "fixed":
         return min(cap, base)
-    return min(cap, base * (2 ** max(0, int(attempt))))
+    exp = min(30, max(0, int(attempt)))
+    return min(cap, base * (2 ** exp))
 
 
 def infer_variant(accelerator: str, explicit: str | None = None) -> str:
@@ -193,7 +194,7 @@ def cmd_request(args) -> int:
     signal.signal(signal.SIGTERM, _on_term)
     signal.signal(signal.SIGINT, _on_term)
 
-    retries = max(1, min(60, int(args.retries)))
+    retries = max(0, min(1000, int(args.retries)))
     backoff = max(1.0, min(600.0, float(args.backoff)))
     max_backoff = max(backoff, min(600.0, float(args.max_backoff)))
     mode = "fixed" if args.backoff_mode == "fixed" else "exponential"
@@ -230,7 +231,8 @@ def cmd_request(args) -> int:
     native_shape = "shape" in assign_sig.parameters and hasattr(C, "Shape")
 
     last_err = "exhausted retries"
-    for attempt in range(retries):
+    attempt = 0
+    while retries == 0 or attempt < retries:
         if STOP_REQUESTED:
             print("REQ_CANCELLED", flush=True)
             return 130
@@ -271,7 +273,7 @@ def cmd_request(args) -> int:
                     print("REQ_CANCELLED", flush=True)
                     return 130
 
-        if not any_retryable or attempt + 1 >= retries or STOP_REQUESTED:
+        if not any_retryable or (retries > 0 and attempt + 1 >= retries) or STOP_REQUESTED:
             print("REQ_FAIL " + last_err, flush=True)
             return 130 if STOP_REQUESTED else 4
 
@@ -285,6 +287,7 @@ def cmd_request(args) -> int:
         if _sleep_interruptible(delay):
             print("REQ_CANCELLED", flush=True)
             return 130
+        attempt += 1
 
     print("REQ_FAIL " + last_err, flush=True)
     return 4

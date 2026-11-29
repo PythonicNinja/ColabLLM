@@ -226,6 +226,17 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
             self.assertEqual(c_one["cancelled"], [r0_id])
             c.cancel_vm_request()  # cancel remaining
 
+            # Max attempts range 0–1000 (0 = unlimited, >1000 clamped to 1000, <0 clamped to 0)
+            w_zero = c.request_vm({"accelerator": "G4", "retries": 0}, confirm=False)
+            self.assertEqual(w_zero["warning"]["retries"], 0)
+            w_max = c.request_vm({"accelerator": "G4", "retries": 1000}, confirm=False)
+            self.assertEqual(w_max["warning"]["retries"], 1000)
+            w_hi = c.request_vm({"accelerator": "G4", "retries": 5000}, confirm=False)
+            self.assertEqual(w_hi["warning"]["retries"], 1000)
+            w_lo = c.request_vm({"accelerator": "G4", "retries": -5}, confirm=False)
+            self.assertEqual(w_lo["warning"]["retries"], 0)
+            self.assertEqual(colab_vm.compute_delay(1500, 15.0, 60.0, "exponential"), 60.0)
+
         # Unassigned assign failure (billed=False) records 0 CU in ledger
         with tempfile.TemporaryDirectory() as td:
             c = control.Control(

@@ -1483,7 +1483,7 @@ const I18N = {
     'live.req.shape': 'Machine shape',
     'live.req.shape.st': 'Standard',
     'live.req.shape.hm': 'High-RAM (e.g. A100-80G / T4-51G RAM)',
-    'live.req.retries': 'Max attempts (1–60)',
+    'live.req.retries': 'Max attempts (0–1000, 0 = ∞)',
     'live.req.backoff': 'Initial backoff (s)',
     'live.req.maxbackoff': 'Max backoff (s)',
     'live.req.mode': 'Backoff strategy',
@@ -1927,7 +1927,7 @@ const I18N = {
     'live.req.shape': '内存规格',
     'live.req.shape.st': '标准 (Standard)',
     'live.req.shape.hm': '高内存 (High-RAM，如 A100-80G / T4-51G)',
-    'live.req.retries': '最大重试次数 (1–60)',
+    'live.req.retries': '最大重试次数 (0–1000，0 = ∞)',
     'live.req.backoff': '初始退避间隔 (秒)',
     'live.req.maxbackoff': '最大退避上限 (秒)',
     'live.req.mode': '退避策略',
@@ -2370,7 +2370,7 @@ const I18N = {
     'live.req.shape': 'マシン形状',
     'live.req.shape.st': 'Standard',
     'live.req.shape.hm': 'High-RAM (例: A100-80G / T4-51G)',
-    'live.req.retries': '最大試行回数 (1–60)',
+    'live.req.retries': '最大試行回数 (0–1000、0 = ∞)',
     'live.req.backoff': '初期バックオフ (秒)',
     'live.req.maxbackoff': '最大バックオフ (秒)',
     'live.req.mode': 'バックオフ方式',
@@ -2813,7 +2813,7 @@ const I18N = {
     'live.req.shape': 'Profil maszyny',
     'live.req.shape.st': 'Standard',
     'live.req.shape.hm': 'High-RAM (np. A100-80G / T4-51G RAM)',
-    'live.req.retries': 'Maks. liczba prób (1–60)',
+    'live.req.retries': 'Maks. liczba prób (0–1000, 0 = ∞)',
     'live.req.backoff': 'Początkowe opóźnienie (s)',
     'live.req.maxbackoff': 'Maks. opóźnienie (s)',
     'live.req.mode': 'Strategia opóźnienia',
@@ -3257,7 +3257,7 @@ const I18N = {
     'live.req.shape': 'Profil machine',
     'live.req.shape.st': 'Standard',
     'live.req.shape.hm': 'Haute RAM (ex. A100-80G / T4-51G RAM)',
-    'live.req.retries': 'Tentatives max (1–60)',
+    'live.req.retries': 'Tentatives max (0–1000, 0 = ∞)',
     'live.req.backoff': 'Délai initial (s)',
     'live.req.maxbackoff': 'Délai max (s)',
     'live.req.mode': 'Stratégie de délai',
@@ -3701,7 +3701,7 @@ const I18N = {
     'live.req.shape': 'Maskinprofil',
     'live.req.shape.st': 'Standard',
     'live.req.shape.hm': 'Høy RAM (f.eks. A100-80G / T4-51G RAM)',
-    'live.req.retries': 'Maks forsøk (1–60)',
+    'live.req.retries': 'Maks forsøk (0–1000, 0 = ∞)',
     'live.req.backoff': 'Startforsinkelse (s)',
     'live.req.maxbackoff': 'Maks forsinkelse (s)',
     'live.req.mode': 'Ventestrategi',
@@ -4145,7 +4145,7 @@ const I18N = {
     'live.req.shape': 'Perfil de máquina',
     'live.req.shape.st': 'Estándar',
     'live.req.shape.hm': 'Alta RAM (p. ej. A100-80G / T4-51G RAM)',
-    'live.req.retries': 'Intentos máx. (1–60)',
+    'live.req.retries': 'Intentos máx. (0–1000, 0 = ∞)',
     'live.req.backoff': 'Espera inicial (s)',
     'live.req.maxbackoff': 'Espera máx. (s)',
     'live.req.mode': 'Estrategia de espera',
@@ -4589,7 +4589,7 @@ const I18N = {
     'live.req.shape': 'Maschinentyp',
     'live.req.shape.st': 'Standard',
     'live.req.shape.hm': 'High-RAM (z. B. A100-80G / T4-51G RAM)',
-    'live.req.retries': 'Max. Versuche (1–60)',
+    'live.req.retries': 'Max. Versuche (0–1000, 0 = ∞)',
     'live.req.backoff': 'Start-Wartezeit (s)',
     'live.req.maxbackoff': 'Max. Wartezeit (s)',
     'live.req.mode': 'Backoff-Strategie',
@@ -5520,10 +5520,11 @@ function vmReqBannerHTML() {
         ).join('<span>→</span>') + '</div>'
       : '';
     if (req.status === 'running') {
+      const maxAtt = req.max_attempts ?? req.retries;
       out += '<div class="vm-req-banner">'
         + '<div class="vrb-top"><i class="dot busy"></i>'
         + '<i class="p-dot-sw" style="background:' + col + ';flex:none"></i>'
-        + '<b>' + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: req.attempt || 1, max: req.max_attempts || req.retries })) + '</b>'
+        + '<b>' + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: req.attempt || 1, max: maxAtt === 0 ? '∞' : maxAtt })) + '</b>'
         + '<span class="tag">' + esc(modeTag(req.mode)) + '</span>'
         + (req.delay_s ? '<span class="tag" style="margin-left:auto">' + esc(t('live.req.waiting', { s: req.delay_s })) + '</span>' : '')
         + '</div>'
@@ -7603,7 +7604,7 @@ function renderVmReqDialog() {
           + '<b>' + esc(tg.accelerator) + ' (' + esc(tg.shape === 'hm' ? 'High-RAM' : 'Standard') + ')</b> · '
           + '~' + num(tg.cu_per_hour, 2) + ' CU/h (~$' + num(tg.usd_per_hour, 2) + '/h)</li>'
         ).join('') + '</ul>'
-      + 'Retry policy: up to <b>' + esc(w.retries) + '</b> rounds · '
+      + 'Retry policy: ' + (w.retries === 0 ? '<b>unlimited</b> rounds (until assigned or cancelled)' : 'up to <b>' + esc(w.retries) + '</b> rounds') + ' · '
       + esc(w.backoff_mode) + ' backoff ' + esc(w.backoff_s) + 's → ' + esc(w.max_backoff_s) + 's · '
       + 'timeout ' + esc(w.read_timeout_s) + 's.'
       + safety + '</div>';
@@ -7616,7 +7617,7 @@ function renderVmReqDialog() {
     + '<div class="vr-targets">' + rowsHTML + '</div></div>'
     + '<div class="vr-grid">'
     + '<div class="vr-field"><label for="vr-retries">' + esc(t('live.req.retries')) + '</label>'
-    + '<input id="vr-retries" type="number" min="1" max="60" step="1" data-vr="retries" value="' + esc(f.retries) + '" /></div>'
+    + '<input id="vr-retries" type="number" min="0" max="1000" step="1" data-vr="retries" value="' + esc(f.retries) + '" /></div>'
     + '<div class="vr-field"><label for="vr-mode">' + esc(t('live.req.mode')) + '</label>'
     + '<select id="vr-mode" data-vr="backoff_mode">'
     + '<option value="exponential"' + (f.backoff_mode !== 'fixed' ? ' selected' : '') + '>' + esc(t('live.req.mode.exp')) + '</option>'
