@@ -1131,6 +1131,55 @@ try {
   .pareto-dlg-body { padding: 14px 18px 18px; overflow: auto; }
   .pareto-dlg-body .pareto { margin: 0; border: 0; background: transparent; padding: 0; }
 
+  /* ---- Full-screen Mermaid / SVG diagram modal ------------------------- */
+  dialog#mermaid-dialog {
+    padding: 0; border: 1px solid var(--line-strong); border-radius: 14px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    width: calc(100vw - 24px); height: calc(100vh - 24px);
+    max-width: none; max-height: none; overflow: hidden;
+  }
+  dialog#mermaid-dialog[open] { display: flex; flex-direction: column; }
+  dialog#mermaid-dialog:modal { overscroll-behavior: contain; }
+  dialog#mermaid-dialog::backdrop {
+    background: rgba(0, 0, 0, .62); backdrop-filter: blur(3px);
+    overflow: hidden; overscroll-behavior: contain;
+  }
+  .mmd-tools {
+    display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  }
+  .mmd-tools .btn {
+    width: auto; height: 28px; margin: 0; padding: 0 9px; font-size: 11.5px; gap: 5px;
+  }
+  .mmd-tools .btn.sq { width: 28px; padding: 0; }
+  .mmd-zoom-pct {
+    min-width: 44px; text-align: center; font: 600 11px/1 var(--mono);
+    color: var(--muted); font-variant-numeric: tabular-nums; user-select: none;
+  }
+  .mmd-sep { width: 1px; height: 18px; background: var(--line-strong); margin: 0 3px; }
+  .mmd-stage {
+    position: relative; flex: 1; min-height: 0; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    cursor: grab; user-select: none; touch-action: none;
+    background-color: var(--page);
+    background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .mmd-stage.dragging { cursor: grabbing; }
+  .mmd-canvas {
+    transform-origin: center center; will-change: transform;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 32px;
+  }
+  .mmd-canvas svg {
+    display: block; max-width: none !important; max-height: none !important;
+    height: auto; overflow: visible;
+  }
+  .mmd-foot {
+    padding: 7px 14px; border-top: 1px solid var(--line); background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 11px; color: var(--faint);
+  }
+
   /* ---- Pareto hover card (top-layer popover) & recipe config modal ------ */
   #pareto-hover {
     position: fixed; inset: auto; margin: 0; padding: 12px 14px; width: 312px; max-width: calc(100vw - 16px);
@@ -1621,6 +1670,34 @@ try {
     </form>
   </div>
   <div class="pareto-dlg-body" id="pareto-dialog-body"></div>
+</dialog>
+<dialog id="mermaid-dialog" closedby="any" aria-labelledby="mermaid-dialog-title">
+  <div class="dlg-head">
+    <h1 id="mermaid-dialog-title">Mermaid diagram</h1>
+    <span class="spacer"></span>
+    <div class="mmd-tools" role="toolbar" aria-label="Diagram controls">
+      <button type="button" class="btn sq" data-act="mmd-out" aria-label="Zoom out" title="Zoom out (-)">−</button>
+      <span class="mmd-zoom-pct" id="mmd-zoom-pct">100%</span>
+      <button type="button" class="btn sq" data-act="mmd-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+      <button type="button" class="btn" data-act="mmd-fit" title="Fit diagram to viewport (0)">Fit</button>
+      <button type="button" class="btn" data-act="mmd-reset" title="Reset to 100% (1)">1:1</button>
+      <span class="mmd-sep" aria-hidden="true"></span>
+      <button type="button" class="btn" data-act="mmd-copy" title="Copy SVG markup">Copy SVG</button>
+      <button type="button" class="btn" data-act="mmd-dl" title="Download SVG file">Download</button>
+    </div>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close" autofocus>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="mmd-stage" id="mmd-stage">
+    <div class="mmd-canvas" id="mmd-canvas"></div>
+  </div>
+  <div class="mmd-foot">
+    <span>Drag to pan · Scroll to zoom · Double-click to fit · Esc to close</span>
+    <span class="mono" id="mmd-dims"></span>
+  </div>
 </dialog>
 <dialog id="recipe-dialog" closedby="any" aria-labelledby="recipe-dialog-title">
   <div class="dlg-head">
@@ -7857,6 +7934,29 @@ document.addEventListener('click', async (e) => {
     hideTip();
     return render();
   }
+  if (act === 'mmd-in') { mmdSetZoom(mmdState.scale * 1.25); return; }
+  if (act === 'mmd-out') { mmdSetZoom(mmdState.scale / 1.25); return; }
+  if (act === 'mmd-fit') { mmdFit(); return; }
+  if (act === 'mmd-reset') { mmdState.tx = 0; mmdState.ty = 0; mmdSetZoom(1); return; }
+  if (act === 'mmd-copy') {
+    if (mmdState.svgMarkup) {
+      const ok = await copyText(mmdState.svgMarkup);
+      if (ok) toast('SVG copied to clipboard.');
+    }
+    return;
+  }
+  if (act === 'mmd-dl') {
+    if (mmdState.svgMarkup) {
+      const blob = new Blob([mmdState.svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = 'mermaid-diagram.svg';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    }
+    return;
+  }
   if (act === 'pareto-open') {
     hideTip();
     const dlg = $('pareto-dialog');
@@ -8917,8 +9017,8 @@ function bridgeIframeKeys() {
     const frame = $('ui');
     const iw = frame && frame.contentWindow;
     const doc = frame && frame.contentDocument;
-    if (!iw || !doc || iw.__colabllmKeysBound) return;
-    iw.__colabllmKeysBound = true;
+    if (!iw || !doc || doc.URL === 'about:blank' || doc.__colabllmKeysBound) return;
+    doc.__colabllmKeysBound = true;
     iw.addEventListener('keydown', (e) => handleGlobalKeydown(e, true), true);
   } catch (e) { /* iframe not ready or cross-origin */ }
 }
@@ -8979,6 +9079,7 @@ function bridgeIframeTheme(resolvedId) {
     const fontRule = resolvedId === 'dark-terminal'
       ? 'body, button, textarea, input, select, code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }'
       : 'body, button, textarea, input, select { font-family: ' + sansStack + ' !important; font-optical-sizing: auto; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; font-size-adjust: from-font; } code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }';
+    const mmdBtnRule = ' .colabllm-mmd-expand { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: currentColor; opacity: .72; cursor: pointer; transition: opacity .14s, background-color .14s; } .colabllm-mmd-expand:hover { opacity: 1; background: rgba(127,127,127,.18); }';
     stEl.textContent = (resolvedId === 'light' || resolvedId === 'dark'
       ? ''
       : ':root, .dark { --background: ' + meta.page + ' !important; --card: ' + meta.card
@@ -8988,7 +9089,7 @@ function bridgeIframeTheme(resolvedId) {
         + ' !important; --input: ' + meta.border + ' !important;'
         + (meta.accent ? ' --ring: ' + meta.accent + ' !important;' : '')
         + ' } html, body { background-color: ' + meta.page + ' !important; color: ' + meta.fg + ' !important; } ')
-      + fontRule;
+      + fontRule + mmdBtnRule;
   } catch (e) { /* iframe not ready yet */ }
 }
 
@@ -9013,12 +9114,212 @@ function setTheme(id) {
   }
 }
 
+// ---- Full-screen Mermaid / SVG modal + chat iframe bridge ---------------------- //
+const mmdState = { scale: 1, tx: 0, ty: 0, baseW: 0, baseH: 0, svgMarkup: '', dragging: false, px: 0, py: 0 };
+
+function mmdApplyTransform() {
+  const c = $('mmd-canvas');
+  if (c) c.style.transform = 'translate3d(' + mmdState.tx.toFixed(1) + 'px,' + mmdState.ty.toFixed(1) + 'px,0) scale(' + mmdState.scale.toFixed(4) + ')';
+  const lbl = $('mmd-zoom-pct');
+  if (lbl) lbl.textContent = Math.round(mmdState.scale * 100) + '%';
+}
+
+function mmdSetZoom(nextScale, focalX, focalY) {
+  const clamped = Math.max(0.15, Math.min(8, nextScale));
+  const stage = $('mmd-stage');
+  if (stage && focalX !== undefined && focalY !== undefined) {
+    const r = stage.getBoundingClientRect();
+    const cx = focalX - (r.left + r.width / 2);
+    const cy = focalY - (r.top + r.height / 2);
+    const ratio = clamped / mmdState.scale;
+    mmdState.tx = cx - (cx - mmdState.tx) * ratio;
+    mmdState.ty = cy - (cy - mmdState.ty) * ratio;
+  }
+  mmdState.scale = clamped;
+  mmdApplyTransform();
+}
+
+function mmdFit() {
+  const stage = $('mmd-stage');
+  if (!stage || !mmdState.baseW || !mmdState.baseH) {
+    mmdState.tx = 0; mmdState.ty = 0; mmdSetZoom(1);
+    return;
+  }
+  const pad = 64;
+  const availW = Math.max(120, stage.clientWidth - pad);
+  const availH = Math.max(120, stage.clientHeight - pad);
+  const s = Math.min(availW / mmdState.baseW, availH / mmdState.baseH, 3.0);
+  mmdState.tx = 0;
+  mmdState.ty = 0;
+  mmdSetZoom(Math.max(0.2, s));
+}
+
+function openMermaidDialog(svgEl, title) {
+  if (!svgEl) return;
+  hideTip();
+  hideParetoHover();
+  const clone = svgEl.cloneNode(true);
+  if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  // Measure intrinsic diagram dimensions from viewBox or live bounding box
+  let w = 0, h = 0;
+  const vb = clone.getAttribute('viewBox');
+  if (vb) {
+    const parts = vb.trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) { w = parts[2]; h = parts[3]; }
+  }
+  if (!w || !h) {
+    const rect = svgEl.getBoundingClientRect();
+    w = rect.width || parseFloat(clone.getAttribute('width')) || 640;
+    h = rect.height || parseFloat(clone.getAttribute('height')) || 400;
+    clone.setAttribute('viewBox', '0 0 ' + Math.round(w) + ' ' + Math.round(h));
+  }
+  clone.style.removeProperty('max-width');
+  clone.style.removeProperty('max-height');
+  clone.setAttribute('width', String(Math.round(w)));
+  clone.setAttribute('height', String(Math.round(h)));
+
+  mmdState.baseW = w;
+  mmdState.baseH = h;
+  mmdState.svgMarkup = new XMLSerializer().serializeToString(clone);
+
+  $('mermaid-dialog-title').textContent = title || 'Mermaid diagram';
+  const canvas = $('mmd-canvas');
+  canvas.innerHTML = '';
+  canvas.appendChild(document.importNode(clone, true));
+  const dims = $('mmd-dims');
+  if (dims) dims.textContent = Math.round(w) + ' × ' + Math.round(h) + ' px';
+
+  const dlg = $('mermaid-dialog');
+  try { window.focus(); } catch (e) { /* ignore */ }
+  if (!dlg.open) dlg.showModal();
+  requestAnimationFrame(() => mmdFit());
+}
+
+(() => {
+  const dlg = $('mermaid-dialog');
+  const stage = $('mmd-stage');
+  if (!dlg || !stage) return;
+  dlg.addEventListener('close', () => { dlg.returnValue = ''; });
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    mmdState.dragging = true;
+    mmdState.px = e.clientX - mmdState.tx;
+    mmdState.py = e.clientY - mmdState.ty;
+    stage.classList.add('dragging');
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!mmdState.dragging) return;
+    mmdState.tx = e.clientX - mmdState.px;
+    mmdState.ty = e.clientY - mmdState.py;
+    mmdApplyTransform();
+  });
+  const endDrag = (e) => {
+    if (!mmdState.dragging) return;
+    mmdState.dragging = false;
+    stage.classList.remove('dragging');
+    try { stage.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.14 : (1 / 1.14);
+    mmdSetZoom(mmdState.scale * factor, e.clientX, e.clientY);
+  }, { passive: false });
+  stage.addEventListener('dblclick', () => {
+    if (Math.abs(mmdState.scale - 1) < 0.08 && Math.abs(mmdState.tx) < 8 && Math.abs(mmdState.ty) < 8) {
+      mmdFit();
+    } else {
+      mmdState.tx = 0; mmdState.ty = 0; mmdSetZoom(1);
+    }
+  });
+  dlg.addEventListener('keydown', (e) => {
+    if (!dlg.open) return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); mmdSetZoom(mmdState.scale * 1.25); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); mmdSetZoom(mmdState.scale / 1.25); }
+    else if (e.key === '0') { e.preventDefault(); mmdFit(); }
+    else if (e.key === '1') { e.preventDefault(); mmdState.tx = 0; mmdState.ty = 0; mmdSetZoom(1); }
+  });
+})();
+
+function findDiagramSvg(wrapper) {
+  if (!wrapper) return null;
+  const direct = wrapper.querySelector('.mermaid-scroll-container svg, pre.mermaid svg, .svg-scroll-container svg');
+  if (direct) return direct;
+  // Upstream SVG blocks may render inside an open ShadowRoot
+  for (const el of wrapper.querySelectorAll('*')) {
+    if (el.shadowRoot) {
+      const s = el.shadowRoot.querySelector('svg');
+      if (s) return s;
+    }
+  }
+  return null;
+}
+
+function decorateIframeMermaid(doc) {
+  if (!doc) return;
+  const wrappers = doc.querySelectorAll('.mermaid-block-wrapper, .svg-block-wrapper');
+  for (const wrap of wrappers) {
+    const acts = wrap.querySelector('.code-block-actions');
+    if (acts && !acts.querySelector('.colabllm-mmd-expand')) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'colabllm-mmd-expand';
+      btn.title = 'Expand fullscreen';
+      btn.setAttribute('aria-label', 'Expand diagram fullscreen');
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const svg = findDiagramSvg(wrap);
+        if (svg) openMermaidDialog(svg, wrap.classList.contains('svg-block-wrapper') ? 'SVG diagram' : 'Mermaid diagram');
+      });
+      acts.appendChild(btn);
+    }
+    if (!wrap.dataset.colabllmDblBound) {
+      wrap.dataset.colabllmDblBound = '1';
+      wrap.addEventListener('dblclick', (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest('.code-block-header')) return;
+        const svg = findDiagramSvg(wrap);
+        if (svg) {
+          ev.preventDefault();
+          openMermaidDialog(svg, wrap.classList.contains('svg-block-wrapper') ? 'SVG diagram' : 'Mermaid diagram');
+        }
+      });
+    }
+  }
+}
+
+function bridgeIframeMermaid() {
+  try {
+    const frame = $('ui');
+    const iw = frame && frame.contentWindow;
+    const doc = frame && frame.contentDocument;
+    if (!iw || !doc || !doc.body || doc.URL === 'about:blank') return;
+    decorateIframeMermaid(doc);
+    if (doc.__colabllmMermaidBound) return;
+    doc.__colabllmMermaidBound = true;
+    let raf = 0;
+    const mo = new iw.MutationObserver(() => {
+      if (raf) return;
+      raf = iw.requestAnimationFrame(() => {
+        raf = 0;
+        decorateIframeMermaid(doc);
+      });
+    });
+    mo.observe(doc.body, { childList: true, subtree: true });
+  } catch (e) { /* iframe not ready or cross-origin */ }
+}
+
 $('ui').addEventListener('load', () => {
   bridgeIframeTheme(resolvedThemeId());
   bridgeIframeKeys();
-  setTimeout(() => { bridgeIframeTheme(resolvedThemeId()); bridgeIframeKeys(); }, 250);
+  bridgeIframeMermaid();
+  setTimeout(() => { bridgeIframeTheme(resolvedThemeId()); bridgeIframeKeys(); bridgeIframeMermaid(); }, 250);
 });
 bridgeIframeKeys();
+bridgeIframeMermaid();
 if (window.matchMedia) {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (themePref === 'system') applyTheme();
