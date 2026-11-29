@@ -39,6 +39,7 @@ for pid in $(pgrep -f 'bash /content/serve.sh' 2>/dev/null); do
 done
 pkill -f 'api_serve[r].py' 2>/dev/null || true
 pkill -f 'serve/serve[r].py --engine strata' 2>/dev/null || true
+pkill -f 'vllm serv[e]' 2>/dev/null || true
 pkill -f 'cloudflare[d]' 2>/dev/null || true
 sleep 2
 
@@ -54,6 +55,11 @@ elif [ "${ENGINE:-exl3}" = "strata" ]; then
   say "starting Strata for ${RECIPE:-no recipe} (${MODEL_ID:-?}: ${STRATA_MODEL:-?}, context ${STRATA_CONTEXT:-262144}, kv ${STRATA_KV:-int8})"
   strata_start || { status "stage=serve_failed"; exit 1; }
   PROC="$STRATA_PROC"
+elif [ "${ENGINE:-exl3}" = "vllm" ]; then
+  . /content/vllm.sh
+  say "starting vLLM for ${RECIPE:-no recipe} (${MODEL_ID:-?}: max_len=${VLLM_MAX_LEN:-131072} kv=${VLLM_KV_DTYPE:-auto} util=${VLLM_GPU_UTIL:-0.90})"
+  vllm_start || { status "stage=serve_failed"; exit 1; }
+  PROC="$VLLM_PROC"
 else
   say "starting the API for ${RECIPE:-no recipe} (${MODEL_ID:-?}: cache=${CACHE_SIZE:-262144} cq=${CACHE_QUANT:-4} ccs=${CPU_CACHE_GB:-0}GB rcs=${RECURRENT_CACHE_GB:-4}GB ndt=${NDT:-4} gcs=${GCS:-4096} vision=${VISION:-0} yarn=${YARN_FACTOR:-0})"
   nohup $PY -u /content/api_server.py --port "$PORT" > "$LOG" 2>&1 &

@@ -16,6 +16,13 @@ Routes
     /control/couple         find the running service on our session and attach to it
     /control/key            the VM's key, for the rail's copy button (never in /control/status)
     /control/colab/<act>    the Colab guide: install | connect | cancel | check | disconnect
+    /control/logs           structured server log entries (?since=&limit=&cat=&level=&q=)
+    /control/logs/stream    live SSE stream of every server log line
+    /control/logs/clear     clear the in-memory log buffer
+    /control/logs/config    toggle verbose logging live ({"verbose": true|false})
+    /control/clients        detect & inspect pi / omp config status + snippets
+    /control/clients/configure  one-click write collabosm provider into pi and/or omp
+    /control/clients/remove remove collabosm provider from pi and/or omp
     /control/quit           close this app (the page's Quit; a running GPU is not stopped)
     /v1/*  /props  /slots  /tools  /models/*  /cors-proxy
                             proxied to the tunnel (key injected), or in a rehearsal to --backend,
@@ -70,12 +77,16 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 try:
-    from control import Control as ProvisionControl
+    from control import Control as ProvisionControl, REGISTRY as RECIPE_REGISTRY
 except Exception as _exc:                        # pragma: no cover - import guard
     ProvisionControl = None
+    RECIPE_REGISTRY = None
     _CONTROL_IMPORT_ERROR = _exc
 
+import client_config
+
 CONTROL = None                 # frontend.control.Control
+SHUTDOWN = threading.Event()
 ARGS: argparse.Namespace
 MIME = {"html": "text/html", "js": "text/javascript", "css": "text/css",
         "json": "application/json", "svg": "image/svg+xml", "png": "image/png",
@@ -187,19 +198,86 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "collabosm-frontend"
 
     def log_message(self, fmt, *a):
-        if sys.stderr is not None:                        # pythonw.exe has none
-            sys.stderr.write("[fe] " + (fmt % a) + "\n")
+        msg = fmt % a
+        if CONTROL is not None and hasattr(CONTROL, "emit"):
+            CONTROL.emit("http", "info", msg)
+        elif sys.stderr is not None:                        # pythonw.exe has none
+            sys.stderr.write("[fe] " + msg + "\n")
+            sys.stderr.flush()
 
     def log_request(self, code="-", size="-"):
-        # The page asks for /control/status every 1.5 s and the WebUI checks its service
-        # worker every minute: a line for each buried everything else. Kept: every POST
-        # (a start, a stop, a chat) and anything that failed.
+        # High-frequency status/log polls stay quiet when healthy; everything else
+        # (every POST, every /v1/* proxy call, page loads in verbose mode, errors)
+        # is logged per line.
+        path = (getattr(self, "path", "") or "").split("?")[0]
         try:
-            quiet = self.command in ("GET", "HEAD") and int(code) < 400
+            status_num = int(code)
         except (TypeError, ValueError):
-            quiet = False
-        if not quiet:
-            super().log_request(code, size)
+            status_num = 0
+        is_poll = self.command == "GET" and path in (
+            "/control/status", "/control/logs", "/control/logs/stream",
+            "/control/clients", "/slots", "/healthz", "/sw.js"
+        )
+        if is_poll and status_num < 400:
+            return
+        if self.command in ("GET", "HEAD") and path.startswith("/_app/") and status_num < 400:
+            return
+        lvl = "error" if status_num >= 500 else "warn" if status_num >= 400 else (
+            "debug" if self.command in ("GET", "HEAD") and not path.startswith("/v1") else "info")
+        line = '%s %s -> %s (%s)' % (self.command, getattr(self, "path", ""), code, size)
+        if CONTROL is not None and hasattr(CONTROL, "emit"):
+            CONTROL.emit("http", lvl, line)
+        elif sys.stderr is not None:
+            sys.stderr.write("[fe] " + line + "\n")
+            sys.stderr.flush()
+
+    def _local_api_base(self) -> str:
+        host = "127.0.0.1" if ARGS.host in ("", "0.0.0.0", "::") else ARGS.host
+        return "http://%s:%d/v1" % (host, ARGS.port)
+
+    def _clients_status(self) -> dict:
+        st = CONTROL.status()
+        return client_config.status(
+            self._local_api_base(), CONTROL.local_key,
+            registry=RECIPE_REGISTRY,
+            live_model=st.get("live_model"),
+            server=st.get("server"),
+            default_ctx=ARGS.ctx,
+        )
+
+    def _stream_logs(self, query: dict) -> None:
+        tail = max(0, min(1000, int((query.get("tail") or ["200"])[0])))
+        since_raw = (query.get("since") or [None])[0]
+        since = int(since_raw) if since_raw is not None else None
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+        try:
+            snap = CONTROL.logs(since=since if since is not None else 0,
+                                limit=tail if since is None else 1000)
+            cursor = snap["next_seq"]
+            init_payload = json.dumps({"init": True, "lines": snap["lines"],
+                                       "next_seq": cursor, "verbose": snap["verbose"]},
+                                      ensure_ascii=False)
+            self.wfile.write(("data: " + init_payload + "\n\n").encode("utf-8"))
+            self.wfile.flush()
+            while not SHUTDOWN.is_set():
+                batch = CONTROL.wait_logs(cursor, timeout=15.0)
+                if SHUTDOWN.is_set():
+                    break
+                if not batch:
+                    self.wfile.write(b": keepalive\n\n")
+                    self.wfile.flush()
+                    continue
+                for entry in batch:
+                    cursor = max(cursor, entry["seq"])
+                    self.wfile.write(("data: " + json.dumps(entry, ensure_ascii=False) + "\n\n").encode("utf-8"))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            return
 
     # -- helpers -----------------------------------------------------------
     def _json(self, code, obj):
@@ -247,19 +325,25 @@ class Handler(BaseHTTPRequestHandler):
             return 403, "cross-site POST refused"
         return None
 
-    def _proxy(self, body=None):
+    def _proxy(self, body=None, req_summary: str = ""):
         # Live tunnel if the box is up (the key is injected here and never
         # reaches the browser); in a rehearsal, --backend (a local stub) instead.
         live = CONTROL.backend_base()
         if live is None and not ARGS.mock and not ARGS.fake_provision:
+            CONTROL.emit("proxy", "warn", "%s %s -> 503 (no live instance)" % (self.command, self.path))
             return self._json(503, {"error": {"message": NO_LIVE_SESSION[self._lang()],
                                               "type": "no_live_session"}})
         target = live or ARGS.backend
         if not target:
+            CONTROL.emit("proxy", "warn", "%s %s -> 503 (no rehearsal backend)" % (self.command, self.path))
             return self._json(503, {"error": {
                 "message": "a rehearsal with nothing to chat with: start scripts/dev_stub.py "
                            "and pass --backend http://127.0.0.1:8099",
                 "type": "no_backend"}})
+        t0 = time.time()
+        CONTROL.emit("proxy", "info", "-> %s %s%s (bytes=%d)"
+                     % (self.command, self.path, (" " + req_summary) if req_summary else "",
+                        len(body) if body else 0))
         req = urllib.request.Request(target + self.path, data=body, method=self.command)
         for k, v in self.headers.items():
             if k.lower() in ("host", "content-length", "accept-encoding", "connection", "cookie"):
@@ -273,6 +357,11 @@ class Handler(BaseHTTPRequestHandler):
                  and self.path.split("?")[0].endswith(("/chat/completions", "/responses")) else None)
         try:
             with urllib.request.urlopen(req, timeout=ARGS.timeout) as resp:
+                hdr_ms = (time.time() - t0) * 1000.0
+                ctype = resp.headers.get("Content-Type") or ""
+                is_sse = "text/event-stream" in ctype
+                CONTROL.emit("proxy", "debug", "<- %s %s %d (%s, hdr=%.0fms)"
+                             % (self.command, self.path, resp.status, ctype.split(";")[0] or "-", hdr_ms))
                 self.send_response(resp.status)
                 for k, v in resp.headers.items():
                     if k.lower() in ("content-length", "transfer-encoding", "connection"):
@@ -285,7 +374,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header(k, v)
                 self.send_header("Connection", "close")
                 self.end_headers()
-                if "text/event-stream" in (resp.headers.get("Content-Type") or ""):
+                chunks = 0
+                nbytes = 0
+                if is_sse:
                     # Line by line: every SSE line goes out the moment it arrives,
                     # and the meter reads the same bytes on the way past.
                     while True:
@@ -294,19 +385,36 @@ class Handler(BaseHTTPRequestHandler):
                             break
                         self.wfile.write(line)
                         self.wfile.flush()
+                        nbytes += len(line)
+                        if line.startswith(b"data: "):
+                            chunks += 1
                         if meter:
                             meter.feed(line)
                 else:
                     data = resp.read()
+                    nbytes = len(data)
                     self.wfile.write(data)
                     if meter:
                         meter.whole(data)
+                dt = time.time() - t0
+                CONTROL.emit("proxy", "info", "done %s %s -> %d (%.2fs, %dB%s)"
+                             % (self.command, self.path, resp.status, dt, nbytes,
+                                (", %d chunks" % chunks) if is_sse else ""))
             measured = meter.result() if meter else None
             if measured:
                 CONTROL.note_metrics(measured)
         except urllib.error.HTTPError as e:
-            self._json(e.code, {"error": {"message": str(e), "type": "upstream_error"}})
+            detail = ""
+            try:
+                detail = e.read().decode("utf-8", "replace").strip().replace("\n", " ")[:180]
+            except Exception:
+                pass
+            CONTROL.emit("proxy", "error", "upstream %s %s -> HTTP %d (%.2fs): %s"
+                         % (self.command, self.path, e.code, time.time() - t0, detail or str(e)))
+            self._json(e.code, {"error": {"message": detail or str(e), "type": "upstream_error"}})
         except Exception as e:
+            CONTROL.emit("proxy", "error", "upstream %s %s failed (%.2fs): %r"
+                         % (self.command, self.path, time.time() - t0, e))
             self._json(502, {"error": {"message": repr(e), "type": "upstream_error"}})
 
     # -- routes ------------------------------------------------------------
@@ -320,6 +428,24 @@ class Handler(BaseHTTPRequestHandler):
                                               "type": "cross_site_refused"}})
         if path == "/control/status":
             return self._json(200, CONTROL.status())
+        if path == "/control/logs":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            try:
+                since = int((q.get("since") or ["0"])[0])
+                limit = max(1, min(2000, int((q.get("limit") or ["400"])[0])))
+            except ValueError:
+                return self._json(400, {"error": {"message": "bad since/limit"}})
+            return self._json(200, CONTROL.logs(
+                since=since, limit=limit,
+                cat=(q.get("cat") or [None])[0],
+                level=(q.get("level") or [None])[0],
+                q=(q.get("q") or [None])[0],
+            ))
+        if path == "/control/logs/stream":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            return self._stream_logs(q)
+        if path == "/control/clients":
+            return self._json(200, self._clients_status())
         if path == "/props":
             # What the WebUI believes about the model: its context meter uses n_ctx,
             # and `modalities` decides whether it offers image upload at all.
@@ -402,10 +528,66 @@ class Handler(BaseHTTPRequestHandler):
             # serving (from another thread: shutdown() waits for the serving loop). A
             # running GPU is the page's to warn about; it is not stopped.
             self.log_message("quit from the page")
+            SHUTDOWN.set()
+            with CONTROL.lock:
+                CONTROL.log_cond.notify_all()
             self._json(200, {"ok": True, "code": "quitting"})
             self.wfile.flush()
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return None
+        if path == "/control/logs/clear":
+            return self._json(200, CONTROL.clear_logs())
+        if path == "/control/logs/config":
+            try:
+                body = json.loads(raw or b"{}")
+            except Exception:
+                return self._json(400, {"error": {"message": "bad json"}})
+            if "verbose" not in body:
+                return self._json(400, {"error": {"message": "missing verbose boolean"}})
+            return self._json(200, CONTROL.set_verbose(bool(body["verbose"])))
+        if path in ("/control/clients/configure", "/control/clients/remove"):
+            try:
+                body = json.loads(raw or b"{}")
+            except Exception:
+                return self._json(400, {"error": {"message": "bad json"}})
+            want = str(body.get("target") or "both").lower()
+            targets = ["pi", "omp"] if want == "both" else ([want] if want in ("pi", "omp") else None)
+            if not targets:
+                return self._json(400, {"error": {"message": "target must be pi, omp, or both"}})
+            st = CONTROL.status()
+            base_url = self._local_api_base()
+            results = {}
+            is_remove = path.endswith("/remove")
+            for tgt in targets:
+                try:
+                    if is_remove:
+                        info = client_config.remove_target(tgt, base_url)
+                        CONTROL.emit("cfg", "info", "removed collabosm provider from %s (%s)"
+                                     % (tgt, info["path"]))
+                    else:
+                        info = client_config.configure_target(
+                            tgt, base_url, CONTROL.local_key,
+                            registry=RECIPE_REGISTRY,
+                            live_model=st.get("live_model"),
+                            server=st.get("server"),
+                            default_ctx=ARGS.ctx,
+                        )
+                        CONTROL.emit("cfg", "info", "configured %s -> %s (%s)"
+                                     % (tgt, base_url, info["path"]))
+                    results[tgt] = info
+                except Exception as exc:
+                    CONTROL.emit("cfg", "error", "failed to update %s config: %s: %s"
+                                 % (tgt, type(exc).__name__, exc))
+                    return self._json(500, {"ok": False, "code": "error",
+                                            "err": "%s: %s" % (type(exc).__name__, exc)})
+            snap = self._clients_status()
+            return self._json(200, {
+                "ok": True,
+                "code": "clients_removed" if is_remove else "clients_configured",
+                "target": want,
+                "results": results,
+                "clients": snap,
+            })
         if path == "/control/key":
             # only on a click, only same-origin JSON (the POST guard above): a foreign page
             # can neither send this nor read the answer
@@ -416,23 +598,38 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=CONTROL.couple, args=("manual",), daemon=True).start()
             return self._json(200, {"ok": True, "code": "coupling"})
         if path.startswith("/v1") or path.startswith("/models"):
-            if path.endswith("/chat/completions") and raw:
+            req_summary = ""
+            if raw and (path.endswith("/chat/completions") or path.endswith("/responses")):
                 try:
                     payload = json.loads(raw)
                     st = CONTROL.status()
-                    if st["stage"] == "ready":
+                    orig_model = payload.get("model")
+                    if path.endswith("/chat/completions") and st["stage"] == "ready":
                         payload["model"] = st["live_model"]
                     CONTROL.note_outgoing_model(payload.get("model"))
                     CONTROL.touch()
-                    raw = json.dumps(payload).encode()
-                    self.log_message("model -> %r", payload.get("model"))
+                    if path.endswith("/chat/completions"):
+                        raw = json.dumps(payload).encode()
+                    parts = ["model=%r" % payload.get("model")]
+                    if orig_model and orig_model != payload.get("model"):
+                        parts.append("from=%r" % orig_model)
+                    parts.append("stream=%s" % bool(payload.get("stream")))
+                    if isinstance(payload.get("messages"), list):
+                        parts.append("msgs=%d" % len(payload["messages"]))
+                    elif isinstance(payload.get("input"), list):
+                        parts.append("items=%d" % len(payload["input"]))
+                    if isinstance(payload.get("tools"), list) and payload["tools"]:
+                        parts.append("tools=%d" % len(payload["tools"]))
+                    req_summary = " ".join(parts)
                 except Exception as e:
-                    self.log_message("model rewrite skipped: %r", e)
-            return self._proxy(raw)
+                    CONTROL.emit("proxy", "warn", "request inspect/rewrite skipped: %r" % e)
+            return self._proxy(raw, req_summary=req_summary)
         return self._json(404, {"error": {"message": "no such route", "path": path}})
 
 
 class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
     def handle_error(self, request, client_address):
         # A browser that drops a kept-alive connection (a closed tab, a reload) is not
         # an error; a traceback for each one buried the log. Everything else still is.
@@ -484,6 +681,9 @@ def main() -> int:
     ap.add_argument("--no-shortcut", action="store_true",
                     default=os.environ.get("COLLABOSM_NO_SHORTCUT") == "1",
                     help="do not put a desktop shortcut down on the first real start")
+    ap.add_argument("--quiet", action="store_true",
+                    default=os.environ.get("COLLABOSM_QUIET") == "1",
+                    help="hide debug-level per-line server logs (verbose is on by default)")
     ARGS = ap.parse_args()
     if os.name == "nt" and sys.stdout is None:
         # pythonw.exe -- the desktop shortcut: the server runs windowless (run_windowless)
@@ -509,9 +709,13 @@ def main() -> int:
                                external_model=ARGS.external_model,
                                # rehearsal only: where the Colab guide starts (missing,
                                # no_python, signed_out, expired, connected)
-                               fake_colab=os.environ.get("COLLABOSM_FAKE_COLAB"))
+                               fake_colab=os.environ.get("COLLABOSM_FAKE_COLAB"),
+                               verbose=not ARGS.quiet)
     mode = ("mock (nothing billed, nothing written)" if ARGS.mock
             else "rehearsal" if ARGS.fake_provision else "colab")
+    CONTROL.emit("ctrl", "info", "startup: mode=%s host=%s:%d session=%s idle_stop=%dm budget=%.0fCU verbose=%s"
+                 % (mode, ARGS.host, ARGS.port, ARGS.session, ARGS.idle_stop_min,
+                    ARGS.budget_cu, not ARGS.quiet))
     print("[fe] control    %s (idle stop %d min, budget %.0f CU)"
           % (mode, ARGS.idle_stop_min, ARGS.budget_cu), flush=True)
     if ARGS.external_endpoint:

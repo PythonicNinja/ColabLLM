@@ -1,8 +1,52 @@
+# Python & virtual environments
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
-bin/url.txt
+venv/
+
+# Secrets, API keys, OAuth tokens & client configs
 .env
+.env.*
+!.env.example
+!.env.sample
+*.env
+collabosm_env.sh
+api-key.txt
+local-key
+endpoint.json
+url.txt
+bin/url.txt
+token.json
+auth.json
+oauth_config.json
+.colab-cli-oauth-config.json
+credentials*.json
+*.key
+*.pem
+*.p12
+*.pfx
+models.json
+models.yml
+models.yaml
+.collabosm/
+.pi/
+.omp/
+.config/
+
+# Runtime state, session records & logs
+ledger.json
+sessions.json
+shortcut.json
+heartbeat.jsonl
+heartbeat.jsonl.*
+STATUS
 *.log
+*.log.*
 .tmp/
 _dev_model/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -64,6 +64,9 @@ if [ "${ENGINE:-exl3}" = "maya" ]; then
 elif [ "${ENGINE:-exl3}" = "strata" ]; then
   . /content/strata.sh
   strata_install || fail "Strata install (see the lines above)"
+elif [ "${ENGINE:-exl3}" = "vllm" ]; then
+  . /content/vllm.sh
+  vllm_install || fail "vLLM install (see the lines above)"
 else
 # ------------------------------------ ExLlamaV3: the runtime, then the weights
 
@@ -130,10 +133,12 @@ fi   # ExLlamaV3 / Strata
 # Everything serve.sh (and a later restart of it) launches with: the recipe's
 # settings as up.sh resolved them, overrides included.
 status "stage=env"
-fixed="RECIPE MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_SIZE CACHE_QUANT CPU_CACHE_GB
+fixed="RECIPE ENGINE MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_SIZE CACHE_QUANT CPU_CACHE_GB
        RECURRENT_CACHE_GB NDT GCS PORT VISION YARN_FACTOR CONCURRENCY MTP NGRAM
        MAYA_DIR MAYA_DATA_DIR MAYA_MODEL_DIR MAYA_REPO MAYA_COMMIT MAYA_MODEL MAYA_MODEL_REPO
-       MAYA_MODEL_REVISION MAYA_CONTEXT MAYA_RESERVE_MB MAYA_GPU MAYA_MIN_DISK_GIB MAYA_MIN_VRAM_GIB MAYA_ENGINE"
+       MAYA_MODEL_REVISION MAYA_CONTEXT MAYA_RESERVE_MB MAYA_GPU MAYA_MIN_DISK_GIB MAYA_MIN_VRAM_GIB MAYA_ENGINE
+       VLLM_PKG VLLM_MAX_LEN VLLM_GPU_UTIL VLLM_KV_DTYPE VLLM_MAX_SEQS VLLM_MAX_BATCHED_TOKENS
+       VLLM_PREFIX_CACHE VLLM_TOOL_PARSER VLLM_REASONING_PARSER VLLM_TRUST_REMOTE_CODE VLLM_EXTRA_ARGS"
 {
   for k in $fixed; do printf '%s=%q\n' "$k" "${!k-}"; done
   # and whatever else the recipe carries (EXL3_VISION_PINNED, ...), as up.sh wrote it

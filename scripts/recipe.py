@@ -37,8 +37,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGISTRY = os.environ.get("RECIPES_FILE") or os.path.join(HERE, os.pardir, "recipes.json")
 STATUSES = ("verified", "unmeasured", "placeholder")
-# what serves the model on the box: our ExLlamaV3 API, Strata, or Project Maya
-ENGINES = ("exl3", "strata", "maya")
+# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, or vLLM
+ENGINES = ("exl3", "strata", "maya", "vllm")
 DEFAULT = "a100-40g/qwen38-27b"
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # What the VM keeps besides the recipe's own keys, when the caller sets them: they are
@@ -132,10 +132,24 @@ def validate(reg: dict) -> list:
                 out.append("model %s: maya.gpu must be a non-negative integer index" % m.get("id"))
             if not isinstance(maya.get("vision"), bool) or maya.get("vision") is not False or m.get("vision") is not False:
                 out.append("model %s: Maya currently requires text-only vision=false" % m.get("id"))
+        if m.get("engine") == "vllm":
+            if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
+                out.append("model %s: vLLM model revision must be a pinned 40-character commit" % m.get("id"))
+            v = m.get("vllm") or {}
+            if not isinstance(v, dict):
+                out.append("model %s: vllm config must be a JSON object" % m.get("id"))
+            else:
+                if "max_model_len" in v and (isinstance(v["max_model_len"], bool) or not isinstance(v["max_model_len"], int) or v["max_model_len"] < 4096):
+                    out.append("model %s: vllm.max_model_len must be an integer >= 4096" % m.get("id"))
+                if "gpu_memory_utilization" in v and (isinstance(v["gpu_memory_utilization"], bool) or not isinstance(v["gpu_memory_utilization"], (int, float)) or not (0.2 <= float(v["gpu_memory_utilization"]) <= 0.98)):
+                    out.append("model %s: vllm.gpu_memory_utilization must be between 0.2 and 0.98" % m.get("id"))
         # bootstrap.sh keeps one pack per directory (its .collabosm-revision marker)
         if m.get("dir") in dirs:
             out.append("models %s and %s share %s" % (dirs[m["dir"]], m.get("id"), m["dir"]))
         dirs.setdefault(m.get("dir"), m.get("id"))
+        for k, f in (m.get("facts") or {}).items():
+            if not isinstance(f, dict) or "measured" not in f:
+                out.append("model %s: fact %s needs {v, measured, src}" % (m.get("id"), k))
     seen = set()
     for r in reg.get("recipes") or []:
         rid = r.get("id")
@@ -207,6 +221,30 @@ def launch_env(reg: dict, rid: str) -> dict:
             "MAYA_RESERVE_MB": maya["reserve_mb"],
             "MAYA_VISION": 1 if maya["vision"] else 0,
         })
+    elif m.get("engine") == "vllm":
+        v = m.get("vllm") or {}
+        if v.get("pkg"):
+            env["VLLM_PKG"] = v["pkg"]
+        if v.get("max_model_len"):
+            env["VLLM_MAX_LEN"] = v["max_model_len"]
+        if v.get("gpu_memory_utilization") is not None:
+            env["VLLM_GPU_UTIL"] = v["gpu_memory_utilization"]
+        if v.get("kv_cache_dtype"):
+            env["VLLM_KV_DTYPE"] = v["kv_cache_dtype"]
+        if v.get("max_num_seqs"):
+            env["VLLM_MAX_SEQS"] = v["max_num_seqs"]
+        if v.get("max_num_batched_tokens"):
+            env["VLLM_MAX_BATCHED_TOKENS"] = v["max_num_batched_tokens"]
+        if "prefix_caching" in v:
+            env["VLLM_PREFIX_CACHE"] = 1 if v["prefix_caching"] else 0
+        if v.get("tool_call_parser"):
+            env["VLLM_TOOL_PARSER"] = v["tool_call_parser"]
+        if v.get("reasoning_parser"):
+            env["VLLM_REASONING_PARSER"] = v["reasoning_parser"]
+        if v.get("trust_remote_code"):
+            env["VLLM_TRUST_REMOTE_CODE"] = 1
+        if v.get("extra_args"):
+            env["VLLM_EXTRA_ARGS"] = v["extra_args"]
     env.update(r.get("env") or {})
     return {k: _scalar(v) for k, v in env.items()}
 
@@ -218,10 +256,11 @@ def _scalar(v) -> str:
 
 
 def facts(reg: dict, rid: str) -> dict:
-    """The recipe's evidence, with its card's (the CU rate is the card's fact)."""
-    gpus, _, _ = _index(reg)
+    """The recipe's evidence, folded with its card's and model's facts."""
+    gpus, models, _ = _index(reg)
     r = find(reg, rid)
     out = dict(gpus[r["gpu"]].get("facts") or {})
+    out.update(models[r["model"]].get("facts") or {})
     out.update(r.get("facts") or {})
     return out
 

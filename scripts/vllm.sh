@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# vLLM adapter, sourced by bootstrap.sh / serve.sh on the Colab VM only.
+#
+# Runs open-weight AWQ / FP8 / NVFP4 / BF16 models (Gemma 4, Nemotron 3.5,
+# Qwen3.8 FP8, etc.) inside an isolated /content/vllm-venv environment so its
+# dependencies never clash with ExLlamaV3 or Colab's base packages.
+set -uo pipefail
+
+VLLM_VENV=${VLLM_VENV:-/content/vllm-venv}
+VLLM_PY=$VLLM_VENV/bin/python
+VLLM_BIN=$VLLM_VENV/bin/vllm
+VLLM_PKG=${VLLM_PKG:-vllm}
+VLLM_MAX_LEN=${VLLM_MAX_LEN:-131072}
+VLLM_GPU_UTIL=${VLLM_GPU_UTIL:-0.90}
+VLLM_KV_DTYPE=${VLLM_KV_DTYPE:-auto}
+VLLM_MAX_SEQS=${VLLM_MAX_SEQS:-2}
+VLLM_MAX_BATCHED_TOKENS=${VLLM_MAX_BATCHED_TOKENS:-8192}
+VLLM_PREFIX_CACHE=${VLLM_PREFIX_CACHE:-1}
+VLLM_TOOL_PARSER=${VLLM_TOOL_PARSER:-}
+VLLM_REASONING_PARSER=${VLLM_REASONING_PARSER:-}
+VLLM_TRUST_REMOTE_CODE=${VLLM_TRUST_REMOTE_CODE:-0}
+VLLM_EXTRA_ARGS=${VLLM_EXTRA_ARGS:-}
+
+vllm_fail() { say "!! vLLM: $*"; return 1; }
+
+vllm_install() {
+  status "stage=runtime"
+  if [[ -x "$VLLM_BIN" ]] && "$VLLM_PY" -c "import vllm" 2>/dev/null; then
+    say "vllm already installed: $("$VLLM_PY" -c 'import vllm; print(vllm.__version__)' 2>/dev/null)"
+  else
+    say "creating $VLLM_VENV and installing $VLLM_PKG"
+    local t0
+    t0=$(date +%s)
+    if command -v uv >/dev/null 2>&1; then
+      [[ -x "$VLLM_PY" ]] || uv venv "$VLLM_VENV" || { vllm_fail "uv venv failed"; return 1; }
+      uv pip install --python "$VLLM_PY" "$VLLM_PKG" huggingface-hub || { vllm_fail "uv pip install failed"; return 1; }
+    else
+      [[ -x "$VLLM_PY" ]] || python3 -m venv "$VLLM_VENV" || { vllm_fail "venv creation failed"; return 1; }
+      "$VLLM_PY" -m pip install --no-cache-dir --upgrade pip || true
+      "$VLLM_PY" -m pip install --no-cache-dir "$VLLM_PKG" huggingface-hub || { vllm_fail "pip install failed"; return 1; }
+    fi
+    "$VLLM_PY" -c "import vllm" || { vllm_fail "vllm still not importable after install"; return 1; }
+    say "vllm installed in $(( $(date +%s) - t0 ))s: $("$VLLM_PY" -c 'import vllm; print(vllm.__version__)' 2>/dev/null)"
+  fi
+
+  status "stage=weights"
+  local want="$MODEL_REPO@$MODEL_REVISION"
+  if [[ -f "$MODEL_DIR/config.json" ]] && [[ "$(cat "$MODEL_DIR/.collabosm-revision" 2>/dev/null)" = "$want" ]]; then
+    say "weights already present: $want in $MODEL_DIR"
+  else
+    say "downloading $want -> $MODEL_DIR"
+    local t0
+    t0=$(date +%s)
+    mkdir -p "$MODEL_DIR"
+    HF_HUB_DISABLE_XET=${HF_HUB_DISABLE_XET:-0} "$VLLM_PY" - <<'PY' || { vllm_fail "model download failed"; return 1; }
+import os
+from huggingface_hub import snapshot_download
+p = snapshot_download(
+    repo_id=os.environ["MODEL_REPO"],
+    revision=os.environ["MODEL_REVISION"],
+    local_dir=os.environ["MODEL_DIR"],
+    max_workers=8,
+)
+print("snapshot at", p)
+PY
+    [[ -f "$MODEL_DIR/config.json" ]] && echo "$want" > "$MODEL_DIR/.collabosm-revision"
+    say "weights in $(( $(date +%s) - t0 ))s"
+  fi
+  [[ -f "$MODEL_DIR/config.json" ]] || { vllm_fail "no config.json in $MODEL_DIR"; return 1; }
+}
+
+vllm_start() {
+  [[ -n "${KEY:-}" ]] || { vllm_fail "API key not initialized"; return 1; }
+  [[ -x "$VLLM_BIN" ]] || { vllm_fail "$VLLM_BIN missing"; return 1; }
+  [[ -d "$MODEL_DIR" ]] || { vllm_fail "model directory $MODEL_DIR missing"; return 1; }
+  say "starting vLLM on loopback :$PORT (api key via VLLM_API_KEY env)"
+  # Build argv safely via Python so optional JSON/quoted flags never break quoting,
+  # and pass the API key solely through VLLM_API_KEY (never on the command line).
+  VLLM_API_KEY="$KEY" nohup "$VLLM_PY" - "$VLLM_BIN" "$MODEL_DIR" "$MODEL_ID" "$PORT" <<'PY' > "$LOG" 2>&1 &
+import os, shlex, sys
+vllm_bin, model_dir, model_id, port = sys.argv[1:5]
+argv = [
+    vllm_bin, "serve", model_dir,
+    "--served-model-name", model_id,
+    "--host", "127.0.0.1",
+    "--port", port,
+    "--max-model-len", os.environ.get("VLLM_MAX_LEN", "131072"),
+    "--gpu-memory-utilization", os.environ.get("VLLM_GPU_UTIL", "0.90"),
+]
+kv = os.environ.get("VLLM_KV_DTYPE", "").strip()
+if kv and kv != "auto":
+    argv += ["--kv-cache-dtype", kv]
+if os.environ.get("VLLM_MAX_SEQS"):
+    argv += ["--max-num-seqs", os.environ["VLLM_MAX_SEQS"]]
+if os.environ.get("VLLM_MAX_BATCHED_TOKENS"):
+    argv += ["--max-num-batched-tokens", os.environ["VLLM_MAX_BATCHED_TOKENS"]]
+if os.environ.get("VLLM_PREFIX_CACHE", "1") == "1":
+    argv.append("--enable-prefix-caching")
+tp = os.environ.get("VLLM_TOOL_PARSER", "").strip()
+if tp:
+    argv += ["--enable-auto-tool-choice", "--tool-call-parser", tp]
+rp = os.environ.get("VLLM_REASONING_PARSER", "").strip()
+if rp:
+    argv += ["--reasoning-parser", rp]
+if os.environ.get("VLLM_TRUST_REMOTE_CODE", "0") == "1":
+    argv.append("--trust-remote-code")
+extra = os.environ.get("VLLM_EXTRA_ARGS", "").strip()
+if extra:
+    argv += shlex.split(extra)
+os.execv(vllm_bin, argv)
+PY
+  VLLM_PROC='vllm serve'
+}

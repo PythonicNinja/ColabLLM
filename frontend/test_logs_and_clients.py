@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Offline tests for verbose server logging, SSE stream, and pi/omp client config."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "frontend"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import client_config
+import control
+import recipe
+
+
+class HardwareCatalogAndVllmTests(unittest.TestCase):
+    def test_registry_validates_all_gpus_intelligence_and_vllm_env(self):
+        reg = recipe.load(str(ROOT / "recipes.json"))
+        self.assertEqual(recipe.validate(reg), [])
+        gpu_ids = [g["id"] for g in reg["gpus"]]
+        for gid in ("l4", "a100-40g", "a100-80g-hm", "g4", "h100"):
+            self.assertIn(gid, gpu_ids)
+        flat = {r["id"]: r for r in recipe.flat(reg)}
+        # Artificial Analysis v5.0 intelligence scores propagate from models
+        self.assertEqual(flat["a100-80g/qwen38-fn"]["facts"]["intelligence"]["v"], 28)
+        self.assertEqual(flat["g4/nemotron35-super-nvfp4"]["facts"]["intelligence"]["v"], 14)
+        self.assertEqual(flat["g4/nemotron35-lightning-nvfp4"]["facts"]["intelligence"]["v"], 24)
+        self.assertEqual(flat["l4/qwen38-27b"]["facts"]["intelligence"]["v"], 20)
+
+        # vLLM recipe emits expected env vars without leaking secrets
+        env = recipe.launch_env(reg, "g4/nemotron35-lightning-nvfp4")
+        self.assertEqual(env["ENGINE"], "vllm")
+        self.assertEqual(env["ACCELERATOR"], "G4")
+        self.assertEqual(env["VLLM_MAX_LEN"], "262144")
+        self.assertEqual(env["VLLM_KV_DTYPE"], "fp8")
+        self.assertEqual(env["VLLM_TOOL_PARSER"], "qwen3_coder")
+        self.assertEqual(env["VLLM_REASONING_PARSER"], "nemotron_v3")
+        self.assertEqual(env["VLLM_TRUST_REMOTE_CODE"], "1")
+
+        # vllm.sh parses cleanly and never passes --api-key on CLI
+        vllm_sh = (ROOT / "scripts" / "vllm.sh").read_text(encoding="utf-8")
+        self.assertIn('VLLM_API_KEY="$KEY"', vllm_sh)
+        self.assertNotIn("--api-key", vllm_sh)
+        chk = subprocess.run(["bash", "-n", str(ROOT / "scripts" / "vllm.sh")], capture_output=True, text=True)
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+
+
+class ClientConfigTests(unittest.TestCase):
+    SAMPLE_YAML = (
+        "providers: \n"
+        "  ai-keys: \n"
+        "    baseUrl: https://example.invalid/gw/v1\n"
+        "    api: openai-completions\n"
+        "    apiKey: secret-alpha\n"
+        "    models: \n"
+        "      - id: test/model-a\n"
+        "        name: Model A\n"
+        "  openrouter: \n"
+        "    apiKey: secret-beta\n"
+    )
+
+    def test_pi_json_upsert_and_remove_preserves_other_providers(self):
+        with tempfile.TemporaryDirectory() as td:
+            pi_dir = os.path.join(td, ".pi", "agent")
+            os.makedirs(pi_dir)
+            path = os.path.join(pi_dir, "models.json")
+            original = {
+                "providers": {
+                    "lmstudio": {
+                        "baseUrl": "http://localhost:1234/v1",
+                        "api": "openai-completions",
+                        "apiKey": "keep-me",
+                        "models": [{"id": "local-a", "name": "Local A"}],
+                    }
+                }
+            }
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(original, fh)
+
+            before = client_config.inspect_target("pi", "http://127.0.0.1:3020/v1", home=td)
+            self.assertTrue(before["detected"])
+            self.assertFalse(before["configured"])
+
+            after = client_config.configure_target(
+                "pi", "http://127.0.0.1:3020/v1", "sk-local-test",
+                registry=control.REGISTRY, live_model="qwen3.8-27b-exl3", home=td,
+            )
+            self.assertTrue(after["configured"])
+            self.assertTrue(after["up_to_date"])
+            self.assertEqual(after["base_url"], "http://127.0.0.1:3020/v1")
+
+            with open(path, encoding="utf-8") as fh:
+                saved = json.load(fh)
+            self.assertEqual(saved["providers"]["lmstudio"], original["providers"]["lmstudio"])
+            cb = saved["providers"]["collabosm"]
+            self.assertEqual(cb["baseUrl"], "http://127.0.0.1:3020/v1")
+            self.assertEqual(cb["api"], "openai-completions")
+            self.assertEqual(cb["apiKey"], "sk-local-test")
+            ids = [m["id"] for m in cb["models"]]
+            self.assertIn("collabosm", ids)
+            self.assertIn("qwen3.8-27b-exl3", ids)
+
+            removed = client_config.remove_target("pi", "http://127.0.0.1:3020/v1", home=td)
+            self.assertTrue(removed["removed"])
+            self.assertFalse(removed["configured"])
+            with open(path, encoding="utf-8") as fh:
+                saved_after = json.load(fh)
+            self.assertEqual(saved_after["providers"]["lmstudio"], original["providers"]["lmstudio"])
+            self.assertNotIn("collabosm", saved_after["providers"])
+
+    def test_omp_yaml_surgical_upsert_update_and_remove(self):
+        with tempfile.TemporaryDirectory() as td:
+            omp_dir = os.path.join(td, ".omp", "agent")
+            os.makedirs(omp_dir)
+            path = os.path.join(omp_dir, "models.yml")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(self.SAMPLE_YAML)
+
+            info = client_config.configure_target(
+                "omp", "http://127.0.0.1:3020/v1", "sk-local-test",
+                registry=control.REGISTRY, home=td,
+            )
+            self.assertTrue(info["configured"])
+            self.assertTrue(info["up_to_date"])
+
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            # Existing lines stay untouched
+            self.assertTrue(text.startswith(self.SAMPLE_YAML))
+            self.assertIn("  collabosm:\n", text)
+            self.assertIn("    baseUrl: http://127.0.0.1:3020/v1\n", text)
+
+            # Updating to a different port replaces only the collabosm block
+            info2 = client_config.configure_target(
+                "omp", "http://127.0.0.1:4040/v1", "sk-local-test",
+                registry=control.REGISTRY, home=td,
+            )
+            self.assertTrue(info2["up_to_date"])
+            with open(path, encoding="utf-8") as fh:
+                text2 = fh.read()
+            self.assertEqual(text2.count("  collabosm:"), 1)
+            self.assertIn("    baseUrl: http://127.0.0.1:4040/v1\n", text2)
+            self.assertNotIn("3020", text2)
+
+            # Removing restores the original file exactly
+            rem = client_config.remove_target("omp", "http://127.0.0.1:4040/v1", home=td)
+            self.assertTrue(rem["removed"])
+            self.assertFalse(rem["configured"])
+            with open(path, encoding="utf-8") as fh:
+                text3 = fh.read()
+            self.assertEqual(text3, self.SAMPLE_YAML)
+
+    def test_omp_yaml_creates_from_scratch(self):
+        with tempfile.TemporaryDirectory() as td:
+            info = client_config.configure_target(
+                "omp", "http://127.0.0.1:3020/v1", "sk-local-new",
+                registry=control.REGISTRY, home=td,
+            )
+            self.assertTrue(info["configured"])
+            self.assertTrue(info["up_to_date"])
+            path = os.path.join(td, ".omp", "agent", "models.yml")
+            with open(path, encoding="utf-8") as fh:
+                raw = fh.read()
+            self.assertTrue(raw.startswith("providers:\n  collabosm:\n"))
+
+
+class VerboseLoggingTests(unittest.TestCase):
+    def _make_ctrl(self, td):
+        return control.Control(
+            str(ROOT), fake=True, state_dir=td, persist_ledger=False,
+            verbose=True, echo_logs=False,
+        )
+
+    def test_emit_multiline_scrub_and_filter(self):
+        with tempfile.TemporaryDirectory() as td:
+            c = self._make_ctrl(td)
+            c.state["endpoint"]["key"] = "sk-super-secret-gpu-key-9999"
+            c.emit("proxy", "info", "line one sk-super-secret-gpu-key-9999\nline two")
+            c.emit("link", "debug", "health 200 12ms")
+            c.emit("ctrl", "error", "boom")
+
+            all_logs = c.logs(since=0, limit=50)
+            msgs = [e["msg"] for e in all_logs["lines"]]
+            self.assertTrue(any("line one [REDACTED]" in m for m in msgs))
+            self.assertFalse(any("sk-super-secret-gpu-key-9999" in m for m in msgs))
+            self.assertTrue(any("line two" == m for m in msgs))
+
+            only_proxy = c.logs(cat="proxy")
+            self.assertTrue(all(e["cat"] == "proxy" for e in only_proxy["lines"]))
+            only_err = c.logs(level="error")
+            self.assertTrue(all(e["level"] == "error" for e in only_err["lines"]))
+
+            # Disabling verbose suppresses debug lines
+            c.set_verbose(False)
+            seq_before = c.log_seq
+            c.emit("link", "debug", "should be dropped")
+            self.assertEqual(c.log_seq, seq_before)
+            c.emit("link", "info", "should appear")
+            self.assertEqual(c.log_seq, seq_before + 1)
+
+    def test_wait_logs_wakes_immediately(self):
+        with tempfile.TemporaryDirectory() as td:
+            c = self._make_ctrl(td)
+            # Let startup probe settle before capturing cursor
+            time.sleep(0.15)
+            since = c.log_seq
+            got = []
+
+            def waiter():
+                cur = since
+                deadline = time.time() + 2.0
+                while time.time() < deadline:
+                    batch = c.wait_logs(cur, timeout=1.0)
+                    if not batch:
+                        break
+                    got.extend(batch)
+                    cur = batch[-1]["seq"]
+                    if any(e["msg"] == "hello live stream" for e in batch):
+                        break
+
+            th = threading.Thread(target=waiter, daemon=True)
+            th.start()
+            time.sleep(0.05)
+            c.emit("ctrl", "info", "hello live stream")
+            th.join(2.0)
+            self.assertFalse(th.is_alive())
+            self.assertTrue(any(e["msg"] == "hello live stream" for e in got))
+
+
+class ServerRoutesSmokeTests(unittest.TestCase):
+    def test_mock_server_logs_sse_clients_and_shell_js_syntax(self):
+        # Verify shell.html inline JS parses cleanly if node is available
+        shell_html = (ROOT / "frontend" / "shell.html").read_text(encoding="utf-8")
+        m = re.search(r"<script>\n(.*?)\n</script>", shell_html, re.S)
+        self.assertIsNotNone(m)
+        if os.path.exists("/opt/homebrew/bin/node") or any(
+            os.path.exists(os.path.join(p, "node"))
+            for p in os.environ.get("PATH", "").split(os.pathsep)
+        ):
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tmp:
+                tmp.write(m.group(1))
+                js_path = tmp.name
+            try:
+                chk = subprocess.run(["node", "--check", js_path], capture_output=True, text=True)
+                self.assertEqual(chk.returncode, 0, chk.stderr)
+            finally:
+                os.remove(js_path)
+
+        # Pick an ephemeral localhost port
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT / "frontend" / "collabosm.py"),
+             "--mock", "--no-browser", "--no-shortcut", "--port", str(port)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        base = "http://127.0.0.1:%d" % port
+        try:
+            # Wait until server responds
+            for _ in range(50):
+                try:
+                    with urllib.request.urlopen(base + "/healthz", timeout=1) as r:
+                        if r.status == 200:
+                            break
+                except Exception:
+                    time.sleep(0.1)
+            else:
+                self.fail("mock server did not start")
+
+            with urllib.request.urlopen(base + "/control/logs", timeout=5) as r:
+                logs_resp = json.loads(r.read())
+            self.assertTrue(logs_resp["verbose"])
+            self.assertGreaterEqual(len(logs_resp["lines"]), 1)
+
+            with urllib.request.urlopen(base + "/control/clients", timeout=5) as r:
+                cl = json.loads(r.read())
+            self.assertIn("pi", cl["targets"])
+            self.assertIn("omp", cl["targets"])
+            self.assertEqual(cl["base_url"], base + "/v1")
+            self.assertIn("providers:", cl["snippets"]["omp"])
+
+            # Verify SSE stream emits init packet and live updates
+            req = urllib.request.Request(base + "/control/logs/stream?tail=20")
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                first_line = resp.readline().decode("utf-8").strip()
+                self.assertTrue(first_line.startswith("data: "))
+                init_ev = json.loads(first_line[6:])
+                self.assertTrue(init_ev["init"])
+
+                # Trigger a live log line via POST /control/logs/config
+                post_req = urllib.request.Request(
+                    base + "/control/logs/config",
+                    data=json.dumps({"verbose": True}).encode(),
+                    headers={"Content-Type": "application/json"},
+                )
+                with urllib.request.urlopen(post_req, timeout=5) as pr:
+                    self.assertEqual(pr.status, 200)
+
+                seen_live = False
+                for _ in range(10):
+                    raw_ln = resp.readline().decode("utf-8").strip()
+                    if raw_ln.startswith("data: "):
+                        ev = json.loads(raw_ln[6:])
+                        if "verbose logging enabled" in ev.get("msg", ""):
+                            seen_live = True
+                            break
+                self.assertTrue(seen_live)
+
+            # Quit cleanly
+            quit_req = urllib.request.Request(
+                base + "/control/quit", data=b"{}",
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(quit_req, timeout=5) as qr:
+                self.assertEqual(qr.status, 200)
+            proc.wait(timeout=5)
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=5)
+            proc.stdout.close()
+            proc.stderr.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

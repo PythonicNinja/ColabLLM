@@ -373,11 +373,14 @@ class Control:
                  max_session_h: float = 6.0, fake: bool = False,
                  state_dir: str | None = None, persist_ledger: bool = True,
                  external: str | None = None, external_key: str | None = None,
-                 external_model: str | None = None, fake_colab: str | None = None):
+                 external_model: str | None = None, fake_colab: str | None = None,
+                 verbose: bool = True, echo_logs: bool = True):
         self.root = os.path.abspath(root)
         self.session = session
         self.distro = distro
         self.fake = fake
+        self.verbose = bool(verbose)
+        self.echo_logs = bool(echo_logs)
         self.fake_vm = (os.environ.get("COLLABOSM_FAKE_VM_URL") or "").rstrip("/") or None
         if not fake:
             self.fake_vm = None
@@ -403,13 +406,17 @@ class Control:
         self.local_key = self._local_key()
 
         self.lock = threading.RLock()
+        self.log_cond = threading.Condition(self.lock)
         self.proc = None
         self.job_recipe = None
         self.job_started = 0.0
         self.stage_started = 0.0
         self.last_activity = time.time()
         self.stop_wanted = False
-        self.log = collections.deque(maxlen=40)
+        self.log = collections.deque(maxlen=400)
+        self.log_entries = collections.deque(maxlen=2000)
+        self.log_seq = 0
+        self._last_balance_log = None
         # The Colab CLI -- is it here, is it signed in, as whom: the rail's Colab guide.
         # Its commands go through _wsl_run (late-bound: a test that swaps _wsl_run for
         # canned answers swaps these too). A rehearsal plays the guide from `fake_colab`.
@@ -645,7 +652,10 @@ class Control:
         st["endpoint"]["key"] = bool(st["endpoint"].get("key"))
         st["local_key"] = self.local_key         # not the VM's: see _local_key
         st["tunnel"] = _tunnel_view(st)
-        st["log_tail"] = list(self.log)[-12:]
+        with self.lock:
+            st["log_tail"] = list(self.log)[-40:]
+            st["log_seq"] = self.log_seq
+            st["log_verbose"] = self.verbose
         st["colab"] = self.colab.snapshot()
         return st
 
@@ -699,10 +709,15 @@ class Control:
                     "max_session_h": self.max_session_h}
             if not confirm:
                 self.state["confirm"] = warn
+                self.emit("ctrl", "info", "select %s (%s · %s, %.2f CU/h) -> awaiting confirmation"
+                          % (recipe["id"], recipe["card"], recipe["model"], recipe["cu_per_hour"]))
                 return {"ok": True, "code": "confirm_required", "warning": warn}
             # taken before the lock is released: a second confirmed select (another
             # tab, a double click) must find the stage busy, not start a second VM
             self.state.update(stage="requesting", confirm=None)
+        self.emit("ctrl", "info", "confirmed start %s (%s · %s, %.2f CU/h, eta ~%d min)"
+                  % (recipe["id"], recipe["card"], recipe["model"],
+                     recipe["cu_per_hour"], recipe["eta_min"]))
         self._start_job(recipe)
         return {"ok": True, "code": "started", "recipe": recipe["id"]}
 
@@ -713,7 +728,10 @@ class Control:
         card straight back with every recipe button still disabled.
         """
         with self.lock:
+            had = self.state.get("confirm")
             self.state["confirm"] = None
+        if had:
+            self.emit("ctrl", "info", "confirmation cancelled (%s)" % had.get("recipe", "?"))
         return {"ok": True, "code": "cancelled"}
 
     def stop(self, reason: str = "manual") -> dict:
@@ -724,6 +742,7 @@ class Control:
                                   endpoint=dict(NO_ENDPOINT), link=dict(NO_LINK), server=None,
                                   machine=None, note=_note("detached"),
                                   foot=_note("foot.control"))
+                self.emit("ctrl", "info", "detached external endpoint")
                 return {"ok": True, "code": "detached"}
             if stage == "stopping":
                 return {"ok": True, "code": "already_stopping"}
@@ -742,6 +761,8 @@ class Control:
             self.epoch += 1          # a coupling still in flight must not revive this box
             proc = self.proc
         cu = self._close_session(reason)
+        self.emit("ctrl", "info", "stopping VM (reason=%s, was=%s, session=%.2f CU)"
+                  % (reason, stage, cu))
         if running_job and proc is not None and proc.poll() is None:
             try:
                 proc.terminate()
@@ -854,6 +875,25 @@ class Control:
         them, the proxy's own first-token time always."""
         with self.lock:
             self.state["metrics"] = dict(metrics, via="app")
+        parts = []
+        if metrics.get("ttft_s") is not None:
+            parts.append("ttft=%.2fs" % metrics["ttft_s"])
+        if metrics.get("prefill") is not None:
+            parts.append("prefill=%.0ft/s" % metrics["prefill"])
+        if metrics.get("decode") is not None:
+            parts.append("decode=%.1ft/s" % metrics["decode"])
+        p_tot = metrics.get("prompt_total")
+        c_n = metrics.get("cache_n")
+        o_n = metrics.get("predicted_n")
+        if p_tot is not None or o_n is not None:
+            tok = "%s->%s tok" % (p_tot if p_tot is not None else "?", o_n if o_n is not None else "?")
+            if c_n:
+                tok += " (%s cached)" % c_n
+            parts.append(tok)
+        if metrics.get("total_s") is not None:
+            parts.append("total=%.2fs" % metrics["total_s"])
+        if parts:
+            self.emit("proxy", "info", "turn metrics: " + " · ".join(parts))
 
     def touch(self) -> None:
         """Any chat traffic counts as activity for the idle auto-stop."""
@@ -1006,6 +1046,7 @@ class Control:
             self.state.update(stage="stopped", progress=0.0,
                               note=_note("stopped", reason=reason, cu=round(cu, 2)),
                               foot=_note("foot.stopped", reason=reason))
+        self.emit("ctrl", "info", "VM stopped (reason=%s, session=%.2f CU)" % (reason, cu))
         self._refresh_money()
         self._probe_sessions()
         self._balance_soon()
@@ -1059,6 +1100,9 @@ class Control:
                 self.downing = False
 
     def _wsl_run(self, argv: list, timeout: float = 120.0) -> str:
+        cmd_disp = " ".join(os.path.basename(a) if i == 0 else str(a) for i, a in enumerate(argv))
+        self.emit("colab", "debug", "exec: %s (timeout=%.0fs)" % (cmd_disp[:180], timeout))
+        t0 = time.time()
         try:
             env = dict(os.environ)
             env["WSL_UTF8"] = "1"
@@ -1066,8 +1110,16 @@ class Control:
             kwargs = {"creationflags": 0x08000000} if os.name == "nt" else {}
             res = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8",
                                  errors="replace", timeout=timeout, env=env, **kwargs)
-            return _sanitize((res.stdout or "") + (res.stderr or ""))
+            out = _sanitize((res.stdout or "") + (res.stderr or ""))
+            dt = time.time() - t0
+            lines = [ln for ln in out.splitlines() if ln.strip()]
+            lvl = "warn" if res.returncode else "debug"
+            self.emit("colab", lvl, "exec done rc=%d %.2fs (%d lines): %s"
+                      % (res.returncode, dt, len(lines), cmd_disp[:120]))
+            return out
         except Exception as exc:
+            self.emit("colab", "error", "exec failed %.2fs: %r (%s)"
+                      % (time.time() - t0, exc, cmd_disp[:120]))
             return "!! %r" % exc
 
     # ---- coupling -------------------------------------------------------- #
@@ -1142,7 +1194,11 @@ class Control:
             # 80 GB one came first.)
             want = ((lambda r: r.get("shape") == "hm") if "-hm-" in endpoint
                     else (lambda r: r["vram_gb"] == 40))
-            return next((r for r in runnable if want(r)), runnable[0])
+            return next((r for r in runnable if r.get("accelerator", "").upper() == "A100" and want(r)), runnable[0])
+        if hardware:
+            matched = next((r for r in runnable if (r.get("accelerator") or "").upper() == hardware), None)
+            if matched:
+                return matched
         return runnable[0]
 
     def _ensure_charge(self, ours: dict | None, server: dict | None, token=None):
@@ -1210,10 +1266,12 @@ class Control:
             self._save_ledger()
 
     def _couple(self, why: str, token=None) -> dict:
+        self.emit("ctrl", "debug", "couple(%s): probing sessions" % why)
         sessions = self._probe_sessions()
         if sessions is None:
             # `colab sessions` itself failed (the CLI, auth, network): that says nothing
             # about the VM, and a box that is serving must not be written off on it
+            self.emit("ctrl", "warn", "couple(%s): session probe failed" % why)
             return {"ok": False, "code": "probe_failed"}
         ours = next((s for s in sessions if s.get("ours")), None)
         with self.lock:
@@ -1222,6 +1280,8 @@ class Control:
                     and time.time() - self.absent_since >= GONE_AFTER_S)
             open_entry = self.ledger.get("open") is not None
         if ours is None:
+            self.emit("ctrl", "debug", "couple(%s): no active session for %s (total=%d)"
+                      % (why, self.session, len(sessions)))
             # once is not proof (the listing flakes); twice, a minute apart, is
             if gone and stage == "ready":
                 self._vm_gone(token)
@@ -1238,16 +1298,23 @@ class Control:
                 self._refresh_money()
             return {"ok": False, "code": "not_live"}
         if why in ("probe", "startup") and time.time() < self.no_adopt_until:
+            self.emit("ctrl", "debug", "couple(%s): cooling after recent stop" % why)
             return {"ok": False, "code": "cooling"}      # a box we just stopped
         if ours.get("name") != self.session:
             # the CLI dropped its record of our box: every `colab download -s` fails
             # until it is back, so put it back first (no ping -- coupling is not use)
+            self.emit("ctrl", "info", "couple(%s): re-attaching dropped CLI record" % why)
             self._keep_alive(ping=False)
         found = self._discover()
         url, key = (found.get("url") or "").rstrip("/"), found.get("key")
+        self.emit("ctrl", "debug", "couple(%s): discovered url=%s stage=%s key=%s"
+                  % (why, url or "none", found.get("stage") or "?", "yes" if key else "no"))
         code, ms = 0, None
         if url and key:
             code, _, ms = _http_json(url + "/health", timeout=10)
+            self.emit("link", "debug" if code == 200 else "warn",
+                      "couple(%s): GET %s/health -> %s (%s)"
+                      % (why, url, code or "no-answer", ("%.0fms" % ms) if ms is not None else "-"))
         if code != 200:
             vm_stage = found.get("stage")
             if url and key and vm_stage == "ready":
@@ -1262,9 +1329,11 @@ class Control:
             self._note_vm(ours, vm_stage, reachable_url=None, token=token)
             return {"ok": False, "code": "unreachable" if url and key else "not_ready",
                     "stage": vm_stage}
-        mcode, models, _ = _http_json(url + "/v1/models", key)
+        mcode, models, mms = _http_json(url + "/v1/models", key)
         ids = [m.get("id") for m in (models or {}).get("data") or []] if mcode == 200 else []
-        scode, server, _ = _http_json(url + "/v1/status", key, timeout=15)
+        scode, server, sms = _http_json(url + "/v1/status", key, timeout=15)
+        self.emit("link", "debug", "couple(%s): /v1/models=%s (%s) /v1/status=%s (%.0fms)"
+                  % (why, mcode, ",".join(ids) or "-", scode, sms or 0))
         server = server if scode == 200 and isinstance(server, dict) else None
         if server is not None and not server.get("recipe") and found.get("recipe"):
             server["recipe"] = found["recipe"]            # serve.sh wrote it down
@@ -1423,6 +1492,7 @@ class Control:
             threading.Thread(target=self._keep_alive, kwargs={"heartbeat": True},
                              daemon=True).start()
         if code == 200:
+            self.emit("link", "debug", "GET %s/health -> 200 (%.0fms)" % (root, ms or 0))
             if was_down:
                 self._log("[fe] %s answers again" % root)
             # healthy but keyless: every chat would get a 401 while the idle clock
@@ -1434,12 +1504,22 @@ class Control:
                 threading.Thread(target=self.couple, args=("rediscover",), daemon=True).start()
             if now - mem["last_status"] >= STATUS_EVERY_S:
                 mem["last_status"] = now
-                scode, server, _ = _http_json(root + "/v1/status", key, timeout=15)
+                scode, server, sms = _http_json(root + "/v1/status", key, timeout=15)
                 if scode == 200 and isinstance(server, dict):
                     self._absorb_server(server, root)
+                    g = ((server.get("machine") or {}).get("gpu")) or {}
+                    act = server.get("activity") or {}
+                    self.emit("link", "debug",
+                              "GET %s/v1/status -> 200 (%.0fms, vram=%s/%s MiB, util=%s%%, in_flight=%s)"
+                              % (root, sms or 0, g.get("used_mib", "?"), g.get("total_mib", "?"),
+                                 g.get("util_pct", "?"), act.get("in_flight", "?")))
                 elif scode in (404, 405):
                     self._absorb_server(None, root)   # not ours: local probe if loopback
+                else:
+                    self.emit("link", "warn", "GET %s/v1/status -> %s" % (root, scode or "no-answer"))
             return
+        self.emit("link", "warn", "GET %s/health -> %s (fails=%d)"
+                  % (root, code or "no-answer", fails))
         # ask the VM after three misses, then once a minute: a restarted serve.sh
         # is back with a new hostname a few minutes later, and the rail should
         # follow it without anyone pressing Reconnect
@@ -1451,13 +1531,124 @@ class Control:
                       % (root, fails))
             threading.Thread(target=self.couple, args=("rediscover",), daemon=True).start()
 
-    # ---- log lines -> stages --------------------------------------------- #
+    # ---- structured verbose logging & log lines -> stages ---------------- #
+
+    def _scrub(self, text: str) -> str:
+        """Never leak the live VM API key into logs or terminal output."""
+        key = self.state.get("endpoint", {}).get("key")
+        if key and isinstance(key, str) and len(key) >= 8 and key in text:
+            text = text.replace(key, "[REDACTED]")
+        return text
+
+    @staticmethod
+    def _infer_cat_level(line: str) -> tuple[str, str]:
+        s = line.strip()
+        lvl = "error" if s.startswith("!!") else "info"
+        low = s.lower()
+        if "[colab]" in low or "colab_auth" in low:
+            cat = "colab"
+        elif any(tag in low for tag in ("[up", "[restore]", "[down]", "[bootstrap", "[serve",
+                                        "stage=", "cloudflared", "tunnel")):
+            cat = "vm"
+        elif "[proxy]" in low:
+            cat = "proxy"
+        elif "[cfg]" in low:
+            cat = "cfg"
+        else:
+            cat = "ctrl"
+        return cat, lvl
+
+    def emit(self, cat: str, level: str, msg: str) -> None:
+        """Append one or more timestamped lines to the log buffer, wake SSE streams,
+        and echo per line to stderr so the server terminal stays verbose."""
+        if msg is None:
+            return
+        text = self._scrub(_sanitize(str(msg)))
+        lines = text.splitlines() or [""]
+        echo_lines = []
+        with self.lock:
+            if level == "debug" and not self.verbose:
+                return
+            for raw_line in lines:
+                line = raw_line.rstrip()
+                if not line:
+                    continue
+                now = time.time()
+                ts_str = time.strftime("%H:%M:%S", time.localtime(now)) + (".%03d" % int((now % 1) * 1000))
+                self.log_seq += 1
+                entry = {
+                    "seq": self.log_seq,
+                    "ts": round(now, 3),
+                    "time": ts_str,
+                    "cat": cat,
+                    "level": level,
+                    "msg": line,
+                }
+                self.log_entries.append(entry)
+                self.log.append(line)
+                if self.echo_logs:
+                    tag = ("ERR  " if level == "error" else "WARN " if level == "warn"
+                           else "DBG  " if level == "debug" else "")
+                    echo_lines.append("%s [%-5s] %s%s\n" % (ts_str, cat, tag, line))
+            self.log_cond.notify_all()
+        if echo_lines and sys.stderr is not None:
+            try:
+                sys.stderr.write("".join(echo_lines))
+                sys.stderr.flush()
+            except Exception:
+                pass
 
     def _log(self, line: str) -> None:
+        cat, level = self._infer_cat_level(line)
+        self.emit(cat, level, line)
+
+    def logs(self, since: int = 0, limit: int = 400, cat: str | None = None,
+             level: str | None = None, q: str | None = None) -> dict:
+        lvl_rank = {"debug": 0, "info": 1, "warn": 2, "error": 3}
+        min_rank = lvl_rank.get((level or "").lower(), 0)
+        want_cat = (cat or "").lower().strip()
+        needle = (q or "").lower().strip()
         with self.lock:
-            self.log.append(line.rstrip())
+            items = [e for e in self.log_entries if e["seq"] > since]
+            next_seq = self.log_seq
+            total = len(self.log_entries)
+            verbose = self.verbose
+        if want_cat and want_cat != "all":
+            items = [e for e in items if e["cat"] == want_cat]
+        if min_rank > 0:
+            items = [e for e in items if lvl_rank.get(e["level"], 1) >= min_rank]
+        if needle:
+            items = [e for e in items if needle in e["msg"].lower() or needle in e["cat"].lower()]
+        if limit and len(items) > limit:
+            items = items[-limit:]
+        return {"lines": items, "next_seq": next_seq, "total": total, "verbose": verbose}
+
+    def wait_logs(self, since: int, timeout: float = 15.0) -> list[dict]:
+        """Block until log entries newer than `since` arrive or `timeout` elapses."""
+        deadline = time.time() + timeout
+        with self.lock:
+            while self.log_seq <= since:
+                rem = deadline - time.time()
+                if rem <= 0:
+                    return []
+                self.log_cond.wait(rem)
+            return [e for e in self.log_entries if e["seq"] > since]
+
+    def clear_logs(self) -> dict:
+        with self.lock:
+            self.log_entries.clear()
+            self.log.clear()
+        self.emit("ctrl", "info", "log buffer cleared")
+        return {"ok": True, "code": "logs_cleared"}
+
+    def set_verbose(self, enabled: bool) -> dict:
+        with self.lock:
+            self.verbose = bool(enabled)
+        self.emit("ctrl", "info", "verbose logging %s" % ("enabled" if self.verbose else "disabled"))
+        return {"ok": True, "verbose": self.verbose}
 
     def _set_stage(self, stage: str, note=None) -> None:
+        changed = None
         with self.lock:
             cur = self.state["stage"]
             # a late log line must not revive a job that is stopping or over
@@ -1470,11 +1661,14 @@ class Control:
                 return
             if cur != stage:
                 self.stage_started = time.time()
+                changed = (cur, stage)
             floor = STAGE_SPAN.get(stage, (100.0, 100.0))[0]
             self.state["stage"] = stage
             self.state["progress"] = max(self.state["progress"], floor)
             if note:
                 self.state["note"] = note
+        if changed:
+            self.emit("ctrl", "info", "stage: %s -> %s" % changed)
 
     def _absorb(self, raw: str) -> None:
         line = raw.strip()
@@ -1698,6 +1892,15 @@ class Control:
                 self._log("[fe] keep-alive: Colab holds %s while it is in use" % self.session)
             if beat and kind == "ok" and current:
                 self._keep_beat(now, data, beat_err)
+                if data is not None:
+                    g = data.get("gpu") or {}
+                    sv = data.get("server") or {}
+                    tn = data.get("tunnel") or {}
+                    self.emit("link", "debug",
+                              "heartbeat ok: gpu=%s%% %sC server=%s tunnel=%s took=%sms"
+                              % (g.get("util_pct", "?"), g.get("temp_c", "?"),
+                                 sv.get("health", "?"), tn.get("public", "?"),
+                                 data.get("took_ms", "?")))
                 if beat_err != beat_before:
                     # said once per change: a kernel that stops answering is the box
                     # Colab reclaims in ~20 min, whatever the ping says
@@ -1744,10 +1947,19 @@ class Control:
             self._log("!! balance probe failed: %s" % (out.strip().splitlines() or ["?"])[-1][:160])
             return
         data = json.loads(m.group(1))
+        cu = data.get("balance")
+        rate = data.get("rate_per_hour")
+        assigns = data.get("assignments")
         with self.lock:
-            self.state["balance"] = {"cu": data.get("balance"), "rate": data.get("rate_per_hour"),
-                                     "assignments": data.get("assignments"),
+            self.state["balance"] = {"cu": cu, "rate": rate,
+                                     "assignments": assigns,
                                      "checked_at": time.time()}
+            sig = (round(cu, 2) if isinstance(cu, (int, float)) else cu, rate, assigns)
+            changed = sig != self._last_balance_log
+            self._last_balance_log = sig
+        self.emit("money", "info" if changed else "debug",
+                  "balance: %s CU (rate=%s/h, assignments=%s)"
+                  % (("%.2f" % cu) if isinstance(cu, (int, float)) else cu, rate, assigns))
 
     def _balance_soon(self) -> None:
         threading.Thread(target=self._probe_balance, daemon=True).start()
@@ -1809,17 +2021,23 @@ class Control:
             self._log("[fe] server says %d assignment(s) are billing: %s"
                       % (len(sessions), ", ".join("%s (%s)" % (s.get("name"), s.get("hardware"))
                                                   for s in sessions)))
+        else:
+            self.emit("colab", "debug", "sessions probe: %d active" % len(sessions))
         return sessions
 
     def _probe_cli(self) -> None:
         """Startup: where the Colab CLI is and whom it is signed in as (the rail's
         Colab guide), then -- once it can reach Colab -- the rest of the startup."""
+        self.emit("colab", "debug", "probing Colab CLI installation and sign-in")
         snap = self.colab.probe()
         self._sync_cli(snap)
         if snap["stage"] != "connected":
             self._log("[colab] %s -- the Colab section at the top of the rail has the next step"
                       % snap["stage"])
             return
+        self.emit("colab", "info", "ready: where=%s version=%s account=%s verified=%s"
+                  % (snap.get("where"), snap.get("version"), snap.get("account") or "?",
+                     snap.get("verified")))
         self._after_connect()
 
     def _after_connect(self) -> None:

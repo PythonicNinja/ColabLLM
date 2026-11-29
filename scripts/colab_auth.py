@@ -2,8 +2,9 @@
 """The Colab CLI's own sign-in, driven by the frontend instead of a terminal.
 
 Run it with the Python that has google-colab-cli -- natively, or inside WSL -- and
-it uses the CLI's own OAuth client, scopes and token file: a token made here is the
-token the CLI uses, and a CLI that is already signed in is recognised here.
+it uses the CLI's own OAuth client, scopes and token store (the OS keyring in
+0.8+, or TOKEN_CONFIG_PATH in earlier releases): a token made here is the token
+the CLI uses, and a CLI that is already signed in is recognised here.
 
     python colab_auth.py status   # COLAB_AUTH {"token": none|ok|unverified|expired|invalid|scopes, ...}
     python colab_auth.py login    # AUTH_URL <url>, then AUTH_OK <email> | AUTH_ERROR <why>
@@ -16,7 +17,7 @@ registered for exactly that -- and the user only clicks Allow. From WSL the same
 works: WSL2 forwards localhost, so the Windows browser reaches the port.
 
 Nothing here prints a token. `status` refreshes the access token in memory only; the
-file on disk is written by `login` alone.
+stored token is written by `login` alone.
 """
 from __future__ import annotations
 
@@ -120,19 +121,131 @@ def _why(exc):
     return text.replace("\n", " ")[:200]
 
 
+class _StoreError(Exception):
+    """The CLI's token store (e.g. a locked OS keyring) could not be reached."""
+
+
+def _uses_keyring(auth):
+    """google-colab-cli 0.8+ stores the OAuth token in the OS keyring instead of
+    TOKEN_CONFIG_PATH, with LEGACY_TOKEN_PATH kept as a read fallback."""
+    return (not hasattr(auth, "TOKEN_CONFIG_PATH")
+            and hasattr(auth, "KEYRING_SERVICE_NAME")
+            and hasattr(auth, "KEYRING_USERNAME"))
+
+
+def _get_from_keyring(auth):
+    if hasattr(auth, "_get_token_from_keyring"):
+        return auth._get_token_from_keyring()
+    import keyring
+    return keyring.get_password(auth.KEYRING_SERVICE_NAME, auth.KEYRING_USERNAME)
+
+
+def _save_to_keyring(auth, text):
+    if hasattr(auth, "_save_token_to_keyring"):
+        auth._save_token_to_keyring(text)
+    else:
+        import keyring
+        keyring.set_password(auth.KEYRING_SERVICE_NAME, auth.KEYRING_USERNAME, text)
+    if hasattr(auth, "_remove_legacy_token"):
+        auth._remove_legacy_token()
+    else:
+        legacy = getattr(auth, "LEGACY_TOKEN_PATH", None)
+        if legacy and os.path.exists(legacy):
+            try:
+                os.remove(legacy)
+            except OSError:
+                pass
+
+
+def _delete_from_keyring(auth):
+    import keyring
+    from keyring.errors import PasswordDeleteError
+
+    def delete_password():
+        if hasattr(auth, "_check_linux_keyring_locked"):
+            auth._check_linux_keyring_locked()
+        try:
+            keyring.delete_password(auth.KEYRING_SERVICE_NAME, auth.KEYRING_USERNAME)
+        except PasswordDeleteError:
+            pass
+
+    if hasattr(auth, "_run_with_timeout"):
+        timeout = getattr(auth, "KEYRING_TIMEOUT_SECONDS", 30.0)
+        auth._run_with_timeout(delete_password, timeout=timeout)
+    else:
+        delete_password()
+
+
+def _read_token(auth):
+    """Read raw token JSON from the CLI's store, or None if no token is stored."""
+    if _uses_keyring(auth):
+        kr_err = None
+        try:
+            raw = _get_from_keyring(auth)
+            if raw:
+                return raw
+        except Exception as exc:
+            kr_err = exc
+        legacy = getattr(auth, "LEGACY_TOKEN_PATH", None)
+        if legacy and os.path.exists(legacy):
+            with open(legacy, encoding="utf-8") as fh:
+                return fh.read()
+        if kr_err is not None:
+            raise _StoreError(_why(kr_err)) from kr_err
+        return None
+    if hasattr(auth, "TOKEN_CONFIG_PATH"):
+        path = auth.TOKEN_CONFIG_PATH
+        if not os.path.exists(path):
+            return None
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    raise _StoreError("unsupported colab_cli.auth token store")
+
+
+def _save_token(auth, text):
+    if _uses_keyring(auth):
+        _save_to_keyring(auth, text)
+    elif hasattr(auth, "TOKEN_CONFIG_PATH"):
+        save(text, auth.TOKEN_CONFIG_PATH)
+    else:
+        raise RuntimeError("unsupported colab_cli.auth token store")
+
+
+def _revoke(raw):
+    try:
+        data = json.loads(raw)
+        token = data.get("refresh_token") or data.get("token")
+        if not token:
+            return False
+        req = urllib.request.Request(
+            REVOKE_URL, data=urllib.parse.urlencode({"token": token}).encode(),
+            headers={"Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return 200 <= resp.status < 300
+    except Exception:
+        return False                        # still forget it here: that is what was asked
+
+
 def cmd_status():
     auth = _cli_auth()
-    path = auth.TOKEN_CONFIG_PATH
     out = {"version": version(), "token": "none", "account": None}
-    if not os.path.exists(path):
+    try:
+        raw = _read_token(auth)
+    except _StoreError as exc:
+        out.update(token="unverified", error=_why(exc.__cause__ or exc))
+        return out
+    except Exception as exc:
+        out.update(token="invalid", error=type(exc).__name__)
+        return out
+    if raw is None:
         return out
     from google.auth import exceptions as gexc
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     try:
-        # the scopes the file was granted, not the ones we would ask for: asking for
+        # the scopes the token was granted, not the ones we would ask for: asking for
         # more at refresh time fails as if the token were dead
-        creds = Credentials.from_authorized_user_file(path)
+        creds = Credentials.from_authorized_user_info(json.loads(raw))
     except Exception as exc:
         out.update(token="invalid", error=type(exc).__name__)
         return out
@@ -180,7 +293,7 @@ def cmd_login(port, timeout):
         print("AUTH_ERROR no refresh token was issued")
         return 1
     try:
-        save(creds.to_json(), auth.TOKEN_CONFIG_PATH)
+        _save_token(auth, creds.to_json())
     except Exception as exc:
         print("AUTH_ERROR could not save the token: %s" % _why(exc))
         return 1
@@ -196,6 +309,52 @@ def cmd_login(port, timeout):
 
 def cmd_logout():
     auth = _cli_auth()
+    if _uses_keyring(auth):
+        kr_raw = kr_err = None
+        try:
+            kr_raw = _get_from_keyring(auth)
+        except Exception as exc:
+            kr_err = exc
+        legacy = getattr(auth, "LEGACY_TOKEN_PATH", None)
+        has_legacy = bool(legacy and os.path.exists(legacy))
+        if not kr_raw and not has_legacy:
+            if kr_err is not None:
+                print("LOGOUT_ERROR %s" % _why(kr_err))
+                return 1
+            print("LOGOUT ok")
+            return 0
+        raws = []
+        if kr_raw:
+            raws.append(kr_raw)
+        if has_legacy:
+            try:
+                with open(legacy, encoding="utf-8") as fh:
+                    leg_raw = fh.read()
+                if leg_raw and leg_raw not in raws:
+                    raws.append(leg_raw)
+            except Exception:
+                pass
+        revoked = bool(raws) and all(_revoke(r) for r in raws)
+        if kr_raw:
+            try:
+                _delete_from_keyring(auth)
+            except Exception as exc:
+                print("LOGOUT_ERROR %s" % _why(exc))
+                return 1
+        if has_legacy:
+            try:
+                os.remove(legacy)
+            except OSError as exc:
+                print("LOGOUT_ERROR %s" % _why(exc))
+                return 1
+        if kr_err is not None:
+            print("LOGOUT_ERROR %s" % _why(kr_err))
+            return 1
+        print("LOGOUT ok" + ("" if revoked else " revoke_failed"))
+        return 0
+    if not hasattr(auth, "TOKEN_CONFIG_PATH"):
+        print("LOGOUT_ERROR unsupported colab_cli.auth token store")
+        return 1
     path = auth.TOKEN_CONFIG_PATH
     if not os.path.exists(path):
         print("LOGOUT ok")
@@ -203,14 +362,7 @@ def cmd_logout():
     revoked = False
     try:
         with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
-        token = data.get("refresh_token") or data.get("token")
-        if token:
-            req = urllib.request.Request(
-                REVOKE_URL, data=urllib.parse.urlencode({"token": token}).encode(),
-                headers={"Content-Type": "application/x-www-form-urlencoded"})
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                revoked = 200 <= resp.status < 300
+            revoked = _revoke(fh.read())
     except Exception:
         revoked = False                     # still forget it here: that is what was asked
     try:

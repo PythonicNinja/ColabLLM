@@ -2,10 +2,18 @@
 
 [![platforms](https://github.com/architectds/collabosm/actions/workflows/platforms.yml/badge.svg)](https://github.com/architectds/collabosm/actions/workflows/platforms.yml)
 
-collabosm lets you use a large AI model — **Qwen3.8-27B**, or **Qwen3.8-Flash-Next** — running on
-a powerful GPU that is rented in **your own Google Colab account**. You chat with it in a simple
-app on your computer, start and stop the GPU with a button, and see the price before you pay.
-Other programs, such as Codex or ModelDock, can use the same model.
+> **Extended fork** of [architectds/collabosm](https://github.com/architectds/collabosm) adding:
+> 1. **One-click `omp` & `pi` client config** — configure `~/.omp/agent/models.yml` and `~/.pi/agent/models.json` straight from the UI without touching your other providers or keys (plus a live verbose **Server logs** console via `Ctrl/⌘ + J` and `google-colab-cli 0.8+` keyring support).
+> 2. **New recipes (12/2026)** — expanded to **5 Colab GPU tiers** (`L4-24G`, `A100-40G`, `A100-80G High-RAM`, `G4 · RTX PRO 6000 Blackwell 96G`, `H100-80G`), a **`vllm`** engine adapter, and verified pinned recipes (`Qwen3.8-Flash-Next`, `Qwen3.8-27B` 4-bit/6-bit/FP8, `GLM-5.3-Flash`, `Nemotron 3.5 Lightning` & `Super VL`, `Gemma 4 26B A4B` & `31B`) with **Artificial Analysis Intelligence Index v5.0** scores and **Tokens/s** right in the selector.
+> 3. **Interactive Pareto frontier chart** — compare **Intelligence (AA v5)**, **GPU cost (Colab Units / hour)**, and **Tokens/s** across `Intel / CU`, `Intel / t/s`, and `t/s / CU` views. Hover any point for full details, or click a point to open a prefilled configuration modal with launch parameters, `pi`/`omp` snippets, and billing-confirmed start.
+>
+> ![Interactive Pareto frontier chart comparing Intelligence, Colab Units per hour, and Tokens/s](docs/images/pareto-frontier.png)
+
+collabosm lets you use large open-weight AI models — including **Qwen3.8-Flash-Next**, **Qwen3.8-27B**,
+**GLM-5.3-Flash**, **Nemotron 3.5**, and **Gemma 4** — running on a powerful GPU rented in **your own
+Google Colab account**. You chat with it in a simple app on your computer, start and stop the GPU with
+a button, and see the price before you pay. Other programs, such as **pi**, **omp**, Codex, or
+ModelDock, can use the same model.
 
 ![The collabosm app: the chat on the left, the control panel on the right](docs/images/first-launch.png)
 
@@ -262,6 +270,20 @@ program that works with OpenAI's API can; give it these three settings:
 The address and the key stay the same for every GPU you start, so you set a program up once.
 
 While no GPU is running, these programs get the answer "No instance is running".
+
+### pi & omp (one-click)
+
+Open the **Clients (`pi` / `omp`)** section in the right panel and click **One-click configure pi + omp**
+(or configure each individually). collabosm writes only the `collabosm` provider block pointed at
+`http://127.0.0.1:3020/v1`:
+
+- **pi:** `~/.pi/agent/models.json` — run `pi --model collabosm/collabosm`
+- **omp:** `~/.omp/agent/models.yml` — run `omp --model collabosm/collabosm`
+
+All other providers, API keys, and comments in those files stay untouched. Because collabosm rewrites
+the model field to whichever GPU recipe is currently running, `collabosm/collabosm` keeps working
+across GPU switches (or you can pick any specific served model ID listed under the `collabosm`
+provider).
 
 ### Codex
 

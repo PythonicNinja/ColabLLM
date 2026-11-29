@@ -4,6 +4,21 @@
   "about": "Which GPU runs which model, and how. scripts/recipe.py turns a recipe id into the environment scripts/up.sh launches with; the frontend lists what is here. Every number carries {v, measured, src}: measured means read on that card, anything else is an estimate and says so.",
   "gpus": [
     {
+      "id": "l4",
+      "card": "L4-24G",
+      "accelerator": "L4",
+      "shape": "st",
+      "vram_gb": 24,
+      "ram_gb": 53,
+      "min_vram_gib": 20,
+      "cu_per_hour": 1.80,
+      "facts": {
+        "cu_per_hour": {"v": 1.80, "measured": false, "src": "Colab published L4 range (~1.7–3.0 CU/h); not measured via ccu-info here"},
+        "vram": {"v": 22.5, "unit": "GiB", "measured": false, "src": "NVIDIA L4 24 GB GDDR6 (~22.5 GiB usable); not probed here"},
+        "ram": {"v": 53, "unit": "GiB", "measured": false, "src": "Colab standard L4 VM host RAM; not probed here"}
+      }
+    },
+    {
       "id": "a100-40g",
       "card": "A100-40G",
       "accelerator": "A100",
@@ -32,6 +47,34 @@
         "vram": {"v": 79.3, "unit": "GiB", "measured": true, "src": "restore.py probe, docs/MEASURED.md"},
         "ram": {"v": 167.1, "unit": "GiB", "measured": true, "src": "A100-SXM4-80GB High-RAM assignment probe, 2026-10-10"}
       }
+    },
+    {
+      "id": "g4",
+      "card": "G4 · RTX PRO 6000 96G",
+      "accelerator": "G4",
+      "shape": "st",
+      "vram_gb": 96,
+      "ram_gb": 167,
+      "min_vram_gib": 88,
+      "cu_per_hour": 8.50,
+      "facts": {
+        "cu_per_hour": {"v": 8.50, "measured": false, "src": "Colab Pro+ G4 (NVIDIA RTX PRO 6000 Blackwell 96 GB) reported range (~6.7–10.1 CU/h); not measured via ccu-info here"},
+        "vram": {"v": 96, "unit": "GiB", "measured": false, "src": "NVIDIA RTX PRO 6000 Blackwell Server Edition 96 GB GDDR7 (1,792 GB/s, native FP4/FP8); not probed here"}
+      }
+    },
+    {
+      "id": "h100",
+      "card": "H100-80G",
+      "accelerator": "H100",
+      "shape": "st",
+      "vram_gb": 80,
+      "ram_gb": 167,
+      "min_vram_gib": 70,
+      "cu_per_hour": 18.00,
+      "facts": {
+        "cu_per_hour": {"v": 18.00, "measured": false, "src": "Colab Pro+ H100 reported rate (~18+ CU/h); not measured via ccu-info here"},
+        "vram": {"v": 80, "unit": "GiB", "measured": false, "src": "NVIDIA H100 80 GB HBM3 (native FP8); not probed here"}
+      }
     }
   ],
   "models": [
@@ -51,7 +94,14 @@
       "vision": true,
       "mtp": true,
       "ngram": true,
-      "recurrent": true
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 28,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen3.8-Flash-Next = 28) on the upstream base model; not measured on the EXL3 4.05 bpw quant (artificialanalysis.ai/models#intelligence)"
+        }
+      }
     },
     {
       "id": "qwen38-27b",
@@ -69,7 +119,14 @@
       "vision": true,
       "mtp": true,
       "ngram": false,
-      "recurrent": true
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 20,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen3.8-27B xhigh = 20; medium 18, low 16, non-reasoning 10) on the upstream base model; not measured on the EXL3 4.00 bpw quant (artificialanalysis.ai/models#intelligence)"
+        }
+      }
     },
     {
       "id": "qwen38-fn-strata",
@@ -89,6 +146,13 @@
       "mtp": true,
       "ngram": true,
       "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 28,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen3.8-Flash-Next = 28) on the upstream base model; not measured on the Strata IQ3_S quant (artificialanalysis.ai/models#intelligence)"
+        }
+      },
       "strata": {
         "repo": "https://github.com/Niko1221/Strata",
         "commit": "fb58e0dbc8399662c0e47c76578c6e878b14f6cf",
@@ -115,6 +179,13 @@
       "mtp": false,
       "ngram": false,
       "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 28,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (GLM-5.3-Flash max reasoning = 28) on the upstream base model; not measured on the Maya-L GGUF quant (artificialanalysis.ai/models#intelligence)"
+        }
+      },
       "maya": {
         "repo": "https://github.com/mw00/project-maya.git",
         "commit": "c189f7ac8114ca039e9643314d1fead014fc6ff5",
@@ -128,9 +199,284 @@
         "context": 131072,
         "reserve_mb": 2048
       }
+    },
+    {
+      "id": "qwen38-27b-6bpw",
+      "name": "Qwen3.8-27B",
+      "short": "EXL3 6-bit",
+      "params": "27B dense, hybrid DeltaNet",
+      "quant": "EXL3 6.00 bpw, self-calibrated (head 6, vision 6 bits)",
+      "repo": "turboderp/Qwen3.8-27B-exl3",
+      "branch": "SC_6.00bpw_H6_V6",
+      "revision": "60d005a257b39ecb25e4ba23c1dd29df877d5c69",
+      "dir": "/content/models/qwen38-27b-6bpw",
+      "served_id": "qwen3.8-27b-exl3-6bpw",
+      "bytes": 22624934466,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": true,
+      "ngram": false,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 20,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen3.8-27B xhigh = 20; medium 18, low 16) on the upstream base model; higher-precision 6.00 bpw EXL3 quant from local.sybilsolutions.ai (artificialanalysis.ai/models#intelligence)"
+        }
+      }
+    },
+    {
+      "id": "qwen38-27b-fp8",
+      "name": "Qwen3.8-27B",
+      "short": "AWQ FP8 · vLLM",
+      "params": "27B dense, hybrid DeltaNet",
+      "quant": "AWQ-FP8 (cyankiwi), on vLLM",
+      "engine": "vllm",
+      "repo": "cyankiwi/Qwen3.8-27B-AWQ-FP8",
+      "branch": "main",
+      "revision": "74e3640e4e29730a7ba57b7c96a62b7bdde13143",
+      "dir": "/content/models/qwen38-27b-fp8",
+      "served_id": "qwen3.8-27b-fp8",
+      "bytes": 31298507836,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 20,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen3.8-27B xhigh = 20) on the upstream base model; FP8 build from local.sybilsolutions.ai (artificialanalysis.ai/models#intelligence)"
+        }
+      },
+      "vllm": {
+        "max_model_len": 262144,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 2,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen3_coder",
+        "reasoning_parser": "qwen3"
+      }
+    },
+    {
+      "id": "gemma4-26b-a4b",
+      "name": "Gemma 4 26B A4B",
+      "short": "AWQ 4-bit · vLLM",
+      "params": "26B-A4B MoE",
+      "quant": "AWQ 4-bit (cyankiwi), on vLLM",
+      "engine": "vllm",
+      "repo": "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit",
+      "branch": "main",
+      "revision": "180b2d35e35e4e48f6245367f3b41036f7cdabd6",
+      "dir": "/content/models/gemma4-26b-a4b",
+      "served_id": "gemma-4-26b-a4b",
+      "bytes": 17227428000,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "max_model_len": 262144,
+        "gpu_memory_utilization": 0.88,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 4,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "gemma4",
+        "reasoning_parser": "gemma4"
+      }
+    },
+    {
+      "id": "gemma4-31b",
+      "name": "Gemma 4 31B",
+      "short": "AWQ 4-bit · vLLM",
+      "params": "31B dense",
+      "quant": "AWQ 4-bit (cyankiwi), on vLLM",
+      "engine": "vllm",
+      "repo": "cyankiwi/gemma-4-31B-it-AWQ-4bit",
+      "branch": "main",
+      "revision": "6f1b616c64bca2a05d67fdd6437c5500a8509327",
+      "dir": "/content/models/gemma4-31b",
+      "served_id": "gemma-4-31b",
+      "bytes": 20936927653,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "max_model_len": 262144,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 2,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "gemma4",
+        "reasoning_parser": "gemma4"
+      }
+    },
+    {
+      "id": "nemotron35-lightning-nvfp4",
+      "name": "Nemotron 3.5 Lightning",
+      "short": "NVFP4 · vLLM",
+      "params": "31.6B-A3.6B Mamba-MoE",
+      "quant": "NVIDIA official NVFP4 (Blackwell), on vLLM",
+      "engine": "vllm",
+      "repo": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4",
+      "branch": "main",
+      "revision": "bee7596271d1495f6992ae224aefde4410e816b8",
+      "dir": "/content/models/nemotron35-lightning-nvfp4",
+      "served_id": "nemotron-3.5-lightning-nvfp4",
+      "bytes": 21583785438,
+      "native_ctx": 1048576,
+      "vision": false,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 24,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Nemotron 3.5 Lightning = 24); NVIDIA official NVFP4 recipe from local.sybilsolutions.ai (artificialanalysis.ai/models#intelligence)"
+        }
+      },
+      "vllm": {
+        "max_model_len": 262144,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 2,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen3_coder",
+        "reasoning_parser": "nemotron_v3",
+        "trust_remote_code": true
+      }
+    },
+    {
+      "id": "nemotron35-lightning-bf16",
+      "name": "Nemotron 3.5 Lightning",
+      "short": "BF16 · vLLM",
+      "params": "31.6B-A3.6B Mamba-MoE",
+      "quant": "NVIDIA official BF16 (unquantized), on vLLM",
+      "engine": "vllm",
+      "repo": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+      "branch": "main",
+      "revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+      "dir": "/content/models/nemotron35-lightning-bf16",
+      "served_id": "nemotron-3.5-lightning-bf16",
+      "bytes": 65845713051,
+      "native_ctx": 1048576,
+      "vision": false,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 24,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Nemotron 3.5 Lightning = 24), unquantized BF16 checkpoint (artificialanalysis.ai/models#intelligence)"
+        }
+      },
+      "vllm": {
+        "max_model_len": 131072,
+        "gpu_memory_utilization": 0.92,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 1,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen3_coder",
+        "reasoning_parser": "nemotron_v3",
+        "trust_remote_code": true
+      }
+    },
+    {
+      "id": "nemotron35-super-nvfp4",
+      "name": "Nemotron 3.5 Super VL",
+      "short": "NVFP4 · vLLM",
+      "params": "120B-A12B VL MoE",
+      "quant": "NVIDIA official NVFP4 (Blackwell), on vLLM",
+      "engine": "vllm",
+      "repo": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4",
+      "branch": "main",
+      "revision": "ae1368329b1fc76b71534c5d04b87b35d9cc6e15",
+      "dir": "/content/models/nemotron35-super-nvfp4",
+      "served_id": "nemotron-3.5-super-vl-nvfp4",
+      "bytes": 75063309364,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 14,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Nemotron 3.5 Super VL = 14); NVIDIA official NVFP4 checkpoint for 96 GB Blackwell (artificialanalysis.ai/models#intelligence)"
+        }
+      },
+      "vllm": {
+        "max_model_len": 131072,
+        "gpu_memory_utilization": 0.92,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 1,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen3_coder",
+        "reasoning_parser": "nemotron_v3",
+        "trust_remote_code": true
+      }
     }
   ],
   "recipes": [
+    {
+      "id": "l4/qwen38-27b",
+      "gpu": "l4",
+      "model": "qwen38-27b",
+      "status": "unmeasured",
+      "eta_min": 7,
+      "env": {
+        "CACHE_SIZE": 131072,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 8,
+        "RECURRENT_CACHE_GB": 8,
+        "NDT": 4,
+        "GCS": 4096,
+        "VISION": 1,
+        "CONCURRENCY": 1
+      },
+      "facts": {
+        "weights": {"v": 15.26, "unit": "GiB", "measured": true, "src": "16,384,243,706 B at branch SC_4.00bpw_H5_V6 (Hugging Face tree)"},
+        "vram_mib": {"v": 20500, "measured": false, "src": "derived: ~17.1 GiB weights/activations + ~2.4 GiB Q4 KV for 131K tokens; not yet measured on L4"},
+        "decode_tps": {"v": 22.0, "measured": false, "src": "bandwidth-scaled estimate from L4 300 GB/s (~15.3 GiB weights + MTP); not measured on L4"},
+        "context": {"v": 131072, "measured": false, "src": "conservative 131K cache budget for 24 GB VRAM; not measured on L4"},
+        "vision": {"v": true, "measured": false, "src": "6-bit vision tower included in shards; not measured on L4"},
+        "eta_min": {"v": 7, "measured": false, "src": "estimated download + EXL3 wheel install on L4"}
+      }
+    },
+    {
+      "id": "l4/gemma4-26b-a4b",
+      "gpu": "l4",
+      "model": "gemma4-26b-a4b",
+      "status": "unmeasured",
+      "eta_min": 10,
+      "env": {
+        "VLLM_MAX_LEN": 65536,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_MAX_SEQS": 1
+      },
+      "facts": {
+        "weights": {"v": 16.04, "unit": "GiB", "measured": true, "src": "17,227,428,000 B at cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit@180b2d35 (Hugging Face tree)"},
+        "vram_mib": {"v": 21000, "measured": false, "src": "estimated: 16.0 GiB AWQ 4-bit weights + FP8 KV at 65K on 24 GB L4"},
+        "decode_tps": {"v": 45.0, "measured": false, "src": "estimated for 4B active MoE on L4 (Sybil registry measured ~63–64 t/s on faster hardware); not measured on L4"},
+        "context": {"v": 65536, "measured": false, "src": "capped to 65K for 24 GB VRAM headroom; model native is 262,144"},
+        "vision": {"v": true, "measured": false, "src": "Gemma 4 native vision via vLLM; not measured on Colab L4"},
+        "eta_min": {"v": 10, "measured": false, "src": "estimated vLLM venv install + 16 GiB HF download on L4"}
+      }
+    },
     {
       "id": "a100-40g/qwen38-27b",
       "gpu": "a100-40g",
@@ -293,6 +639,286 @@
         "responses_api": {"v": false, "measured": true, "src": "Pinned Project Maya v1.0.30 `serve/server.py` route inspection: chat completions are exposed; no `/v1/responses` route is implemented."},
         "quantization": {"v": "IQ3_S gate/up; IQ4_XS down; Q5_K sensitive tensors; Q6 attention", "measured": true, "src": "Four-shard Maya-L quant layout used in the 2026-10-10 trial; Maya-S and Maya-M are not substitutes for this measured profile."},
         "host_ram": {"v": 167.1, "unit": "GiB", "measured": true, "src": "A100-SXM4-80GB High-RAM assignment probe, 2026-10-10."}
+      }
+    },
+    {
+      "id": "a100-40g/qwen38-27b-6bpw",
+      "gpu": "a100-40g",
+      "model": "qwen38-27b-6bpw",
+      "status": "unmeasured",
+      "eta_min": 8,
+      "env": {
+        "CACHE_SIZE": 262144,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 16,
+        "RECURRENT_CACHE_GB": 12,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "CONCURRENCY": 1
+      },
+      "facts": {
+        "weights": {"v": 21.07, "unit": "GiB", "measured": true, "src": "22,624,934,466 B at branch SC_6.00bpw_H6_V6 (Hugging Face tree; Sybil registry 6 bpw pick)"},
+        "vram_mib": {"v": 28500, "measured": false, "src": "derived: ~21.1 GiB 6 bpw weights + ~4.8 GiB Q4 KV for 262K tokens + activations; not yet measured on A100-40G"},
+        "decode_tps": {"v": 40.0, "measured": false, "src": "bandwidth-scaled estimate vs 4.00 bpw 50.4 t/s on A100-40G; not yet measured"},
+        "context": {"v": 262144, "measured": false, "src": "native 262K context window; not yet measured on A100-40G"},
+        "vision": {"v": true, "measured": false, "src": "6-bit vision tower in shards; not yet measured"},
+        "eta_min": {"v": 8, "measured": false, "src": "estimated download (21 GiB) + load on A100-40G"}
+      }
+    },
+    {
+      "id": "a100-40g/gemma4-31b",
+      "gpu": "a100-40g",
+      "model": "gemma4-31b",
+      "status": "unmeasured",
+      "eta_min": 12,
+      "env": {
+        "VLLM_MAX_LEN": 131072,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 1
+      },
+      "facts": {
+        "weights": {"v": 19.50, "unit": "GiB", "measured": true, "src": "20,936,927,653 B at cyankiwi/gemma-4-31B-it-AWQ-4bit@6f1b616c (Hugging Face tree)"},
+        "vram_mib": {"v": 34000, "measured": false, "src": "estimated: 19.5 GiB AWQ 4-bit weights + KV cache at 131K on A100-40G"},
+        "decode_tps": {"v": 42.0, "measured": false, "src": "estimated on A100-40G 1,555 GB/s HBM2e; not measured on Colab A100"},
+        "context": {"v": 131072, "measured": false, "src": "131K context cap for 40 GB VRAM; model native is 262,144"},
+        "vision": {"v": true, "measured": false, "src": "Gemma 4 native vision via vLLM; not measured on Colab"},
+        "eta_min": {"v": 12, "measured": false, "src": "estimated vLLM venv install + 19.5 GiB HF download"}
+      }
+    },
+    {
+      "id": "a100-40g/gemma4-26b-a4b",
+      "gpu": "a100-40g",
+      "model": "gemma4-26b-a4b",
+      "status": "unmeasured",
+      "eta_min": 11,
+      "env": {
+        "VLLM_MAX_LEN": 262144,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 16.04, "unit": "GiB", "measured": true, "src": "17,227,428,000 B at cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit@180b2d35 (Hugging Face tree)"},
+        "vram_mib": {"v": 32000, "measured": false, "src": "estimated: 16.0 GiB AWQ 4-bit weights + 262K KV cache on A100-40G"},
+        "decode_tps": {"v": 85.0, "measured": false, "src": "estimated for 4B active MoE on A100-40G (Sybil registry measured ~64 t/s on lower-bandwidth hardware)"},
+        "context": {"v": 262144, "measured": false, "src": "full native 262K context window; not measured on Colab"},
+        "vision": {"v": true, "measured": false, "src": "Gemma 4 native vision via vLLM; not measured on Colab"},
+        "eta_min": {"v": 11, "measured": false, "src": "estimated vLLM venv install + 16 GiB HF download"}
+      }
+    },
+    {
+      "id": "a100-80g-hm/nemotron35-lightning-bf16",
+      "gpu": "a100-80g-hm",
+      "model": "nemotron35-lightning-bf16",
+      "status": "unmeasured",
+      "eta_min": 16,
+      "env": {
+        "VLLM_MAX_LEN": 131072,
+        "VLLM_GPU_UTIL": 0.92,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 1
+      },
+      "facts": {
+        "weights": {"v": 61.32, "unit": "GiB", "measured": true, "src": "65,845,713,051 B at nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16@a9904d24 (Hugging Face tree)"},
+        "vram_mib": {"v": 72000, "measured": false, "src": "estimated: 61.3 GiB BF16 weights + hybrid Mamba-attention KV at 131K on A100-80G"},
+        "decode_tps": {"v": 95.0, "measured": false, "src": "estimated for 3.6B active BF16 MoE on A100-80G 2 TB/s HBM2e; not yet measured on Colab"},
+        "context": {"v": 131072, "measured": false, "src": "131K context window configured (native cap 1M); not yet measured on Colab"},
+        "vision": {"v": false, "measured": true, "src": "Nemotron 3.5 Lightning is text-only"},
+        "eta_min": {"v": 16, "measured": false, "src": "estimated vLLM venv install + 61.3 GiB HF download"}
+      }
+    },
+    {
+      "id": "a100-80g-hm/qwen38-27b-6bpw",
+      "gpu": "a100-80g-hm",
+      "model": "qwen38-27b-6bpw",
+      "status": "unmeasured",
+      "eta_min": 8,
+      "env": {
+        "CACHE_SIZE": 819200,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 32,
+        "RECURRENT_CACHE_GB": 24,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "YARN_FACTOR": 1.5625,
+        "CONCURRENCY": 2
+      },
+      "facts": {
+        "weights": {"v": 21.07, "unit": "GiB", "measured": true, "src": "22,624,934,466 B at branch SC_6.00bpw_H6_V6 (Hugging Face tree)"},
+        "vram_mib": {"v": 41000, "measured": false, "src": "derived: ~21.1 GiB 6 bpw weights + ~15 GiB Q4 KV for 819K cache; not measured"},
+        "decode_tps": {"v": 52.0, "measured": false, "src": "estimated on A100-80G 2 TB/s HBM2e; not measured"},
+        "context": {"v": 409600, "measured": false, "src": "YaRN 1.5625 over 262K native, 2 concurrent slots in 819K cache"},
+        "vision": {"v": true, "measured": false, "src": "6-bit vision tower included in shards"},
+        "concurrency": {"v": 2, "measured": false, "src": "two concurrent jobs in 819K cache"},
+        "eta_min": {"v": 8, "measured": false, "src": "estimated download + load on A100-80G"}
+      }
+    },
+    {
+      "id": "g4/qwen38-fn",
+      "gpu": "g4",
+      "model": "qwen38-fn",
+      "status": "unmeasured",
+      "eta_min": 12,
+      "env": {
+        "CACHE_SIZE": 786432,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 32,
+        "RECURRENT_CACHE_GB": 24,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "EXL3_VISION_PINNED": 1,
+        "YARN_FACTOR": 2,
+        "CONCURRENCY": 1
+      },
+      "facts": {
+        "weights": {"v": 100.1, "unit": "GiB", "measured": true, "src": "107,463,600,896 B at branch 4.05bpw_h6_ng6 (~63.6 GiB GPU weights + 36.4 GiB host-RAM n-gram table)"},
+        "vram_mib": {"v": 82000, "measured": false, "src": "derived: ~63.6 GiB weights + larger 786K Q4 KV cache inside 96 GB Blackwell VRAM; not yet measured on G4"},
+        "decode_tps": {"v": 90.0, "measured": false, "src": "estimated on RTX PRO 6000 Blackwell 1,792 GB/s (A100-80G measured 97.4 t/s at 2 TB/s); not measured on G4"},
+        "context": {"v": 524288, "measured": false, "src": "YaRN x2 over 262K native with 786K KV cache headroom"},
+        "vision": {"v": true, "measured": false, "src": "6-bit vision tower in pinned host RAM"},
+        "eta_min": {"v": 12, "measured": false, "src": "estimated download + load on Colab G4"}
+      }
+    },
+    {
+      "id": "g4/nemotron35-super-nvfp4",
+      "gpu": "g4",
+      "model": "nemotron35-super-nvfp4",
+      "status": "unmeasured",
+      "eta_min": 16,
+      "env": {
+        "VLLM_MAX_LEN": 131072,
+        "VLLM_GPU_UTIL": 0.92,
+        "VLLM_KV_DTYPE": "fp8",
+        "VLLM_MAX_SEQS": 1
+      },
+      "facts": {
+        "weights": {"v": 69.91, "unit": "GiB", "measured": true, "src": "75,063,309,364 B at nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4@ae136832 (Hugging Face tree)"},
+        "vram_mib": {"v": 86000, "measured": false, "src": "estimated: 69.9 GiB NVFP4 weights + FP8 KV at 131K inside 96 GB Blackwell VRAM; not yet measured on Colab G4"},
+        "decode_tps": {"v": 85.0, "measured": false, "src": "estimated for 12B active NVFP4 MoE on Blackwell 1,792 GB/s; not yet measured on Colab G4"},
+        "context": {"v": 131072, "measured": false, "src": "131K context cap for 96 GB VRAM headroom; model native is 262,144"},
+        "vision": {"v": true, "measured": false, "src": "Nemotron 3.5 Super VL multimodal via vLLM; not measured on Colab G4"},
+        "eta_min": {"v": 16, "measured": false, "src": "estimated vLLM install + 69.9 GiB HF download on G4"}
+      }
+    },
+    {
+      "id": "g4/nemotron35-lightning-nvfp4",
+      "gpu": "g4",
+      "model": "nemotron35-lightning-nvfp4",
+      "status": "unmeasured",
+      "eta_min": 11,
+      "env": {
+        "VLLM_MAX_LEN": 262144,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "fp8",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 20.10, "unit": "GiB", "measured": true, "src": "21,583,785,438 B at nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4@bee75962 (Hugging Face tree; Sybil registry RTX PRO 6000 Blackwell recipe)"},
+        "vram_mib": {"v": 42000, "measured": false, "src": "estimated: 20.1 GiB NVFP4 weights + FP8 KV at 262K on 96 GB Blackwell"},
+        "decode_tps": {"v": 180.0, "measured": false, "src": "estimated for 3.6B active NVFP4 Mamba-MoE on RTX PRO 6000 Blackwell 1,792 GB/s; not yet measured on Colab G4"},
+        "context": {"v": 262144, "measured": false, "src": "262K configured (native cap 1M); Sybil registry validated 128K on RTX PRO 6000 Blackwell"},
+        "vision": {"v": false, "measured": true, "src": "Nemotron 3.5 Lightning is text-only"},
+        "eta_min": {"v": 11, "measured": false, "src": "estimated vLLM install + 20.1 GiB HF download on G4"}
+      }
+    },
+    {
+      "id": "g4/qwen38-27b-6bpw",
+      "gpu": "g4",
+      "model": "qwen38-27b-6bpw",
+      "status": "unmeasured",
+      "eta_min": 8,
+      "env": {
+        "CACHE_SIZE": 819200,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 32,
+        "RECURRENT_CACHE_GB": 24,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "YARN_FACTOR": 1.5625,
+        "CONCURRENCY": 2
+      },
+      "facts": {
+        "weights": {"v": 21.07, "unit": "GiB", "measured": true, "src": "22,624,934,466 B at branch SC_6.00bpw_H6_V6 (Sybil registry RTX PRO 6000 Blackwell EXL3 6 bpw pick)"},
+        "vram_mib": {"v": 41000, "measured": false, "src": "derived: ~21.1 GiB 6 bpw weights + ~15 GiB Q4 KV for 819K cache on 96 GB Blackwell"},
+        "decode_tps": {"v": 65.0, "measured": false, "src": "estimated on RTX PRO 6000 Blackwell 1,792 GB/s (Sybil registry 88+ t/s on NVFP4); not yet measured on Colab G4"},
+        "context": {"v": 409600, "measured": false, "src": "YaRN 1.5625 over 262K native, 2 concurrent slots"},
+        "vision": {"v": true, "measured": false, "src": "6-bit vision tower included in shards"},
+        "concurrency": {"v": 2, "measured": false, "src": "two concurrent slots in 819K cache"},
+        "eta_min": {"v": 8, "measured": false, "src": "estimated download + load on G4"}
+      }
+    },
+    {
+      "id": "h100/qwen38-fn",
+      "gpu": "h100",
+      "model": "qwen38-fn",
+      "status": "unmeasured",
+      "eta_min": 11,
+      "env": {
+        "CACHE_SIZE": 500224,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 32,
+        "RECURRENT_CACHE_GB": 24,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "EXL3_VISION_PINNED": 1,
+        "YARN_FACTOR": 2,
+        "CONCURRENCY": 1
+      },
+      "facts": {
+        "weights": {"v": 100.1, "unit": "GiB", "measured": true, "src": "107,463,600,896 B at branch 4.05bpw_h6_ng6 (~63.6 GiB VRAM + 36.4 GiB RAM)"},
+        "vram_mib": {"v": 76500, "measured": false, "src": "same 500K cache footprint as A100-80G (measured 76,437 MiB on A100-80G)"},
+        "decode_tps": {"v": 145.0, "measured": false, "src": "bandwidth-scaled estimate from A100-80G 97.4 t/s to H100 3.35 TB/s HBM3; not yet measured on Colab H100"},
+        "context": {"v": 500224, "measured": false, "src": "YaRN x2 over 262K native"},
+        "vision": {"v": true, "measured": false, "src": "6-bit vision tower in pinned host RAM"},
+        "eta_min": {"v": 11, "measured": false, "src": "estimated download + load on H100"}
+      }
+    },
+    {
+      "id": "h100/nemotron35-lightning-bf16",
+      "gpu": "h100",
+      "model": "nemotron35-lightning-bf16",
+      "status": "unmeasured",
+      "eta_min": 15,
+      "env": {
+        "VLLM_MAX_LEN": 131072,
+        "VLLM_GPU_UTIL": 0.92,
+        "VLLM_KV_DTYPE": "fp8",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 61.32, "unit": "GiB", "measured": true, "src": "65,845,713,051 B at nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16@a9904d24 (Hugging Face tree)"},
+        "vram_mib": {"v": 72000, "measured": false, "src": "estimated: 61.3 GiB BF16 weights + FP8 KV at 131K on H100-80G"},
+        "decode_tps": {"v": 150.0, "measured": false, "src": "estimated for 3.6B active BF16 MoE on H100 3.35 TB/s HBM3; not yet measured on Colab H100"},
+        "context": {"v": 131072, "measured": false, "src": "131K context configured (native cap 1M); not measured on Colab H100"},
+        "vision": {"v": false, "measured": true, "src": "Nemotron 3.5 Lightning is text-only"},
+        "eta_min": {"v": 15, "measured": false, "src": "estimated vLLM install + 61.3 GiB HF download on H100"}
+      }
+    },
+    {
+      "id": "h100/qwen38-27b-fp8",
+      "gpu": "h100",
+      "model": "qwen38-27b-fp8",
+      "status": "unmeasured",
+      "eta_min": 12,
+      "env": {
+        "VLLM_MAX_LEN": 262144,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "fp8",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 29.15, "unit": "GiB", "measured": true, "src": "31,298,507,836 B at cyankiwi/Qwen3.8-27B-AWQ-FP8@74e3640e (Hugging Face tree; Sybil registry FP8 build)"},
+        "vram_mib": {"v": 52000, "measured": false, "src": "estimated: 29.2 GiB FP8 weights + FP8 KV at 262K on H100-80G"},
+        "decode_tps": {"v": 85.0, "measured": false, "src": "estimated for 29 GiB FP8 dense on H100 3.35 TB/s HBM3; not yet measured on Colab H100"},
+        "context": {"v": 262144, "measured": false, "src": "full native 262K context window with native Hopper FP8"},
+        "vision": {"v": true, "measured": false, "src": "Qwen3.8-27B multimodal via vLLM; not measured on Colab H100"},
+        "eta_min": {"v": 12, "measured": false, "src": "estimated vLLM install + 29.2 GiB HF download on H100"}
       }
     }
   ]

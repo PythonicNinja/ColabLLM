@@ -303,6 +303,128 @@
   .facts .ico { width: 13px; height: 13px; }
   .facts .est { color: var(--faint); }
   .facts li.est b { color: var(--muted); font-weight: 500; }
+  .gpu-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .gpu-kpi {
+    padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--soft); min-width: 0;
+  }
+  .gpu-kpi .khead {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  }
+  .gpu-kpi .kval { display: flex; align-items: baseline; gap: 4px; margin-top: 3px; }
+  .gpu-kpi b { font-size: 20px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .gpu-kpi .kunit { color: var(--muted); font-size: 11px; }
+  .gpu-kpi a.klink {
+    color: var(--muted); font-size: 10px; font-weight: 550; text-decoration: none;
+    letter-spacing: 0; text-transform: none; white-space: nowrap;
+  }
+  .gpu-kpi a.klink:hover { color: var(--fg); text-decoration: underline; }
+
+  /* ---- Pareto frontier chart (cost CU/h · intelligence · tokens/s) ------ */
+  .pareto {
+    margin-bottom: 12px; padding: 12px; border: 1px solid var(--line-strong);
+    border-radius: 12px; background: var(--raise);
+  }
+  .pareto-top { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .pareto-top .seg { padding: 2px; border-radius: 8px; }
+  .pareto-top .seg button { height: 22px; min-width: 0; padding: 0 7px; font-size: 11px; }
+  .pareto-top .spacer { flex: 1; }
+  .pareto-top .icon-btn { width: 26px; height: 26px; border-radius: 7px; }
+  .pareto-leg {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px;
+    margin-bottom: 6px; font-size: 10.5px; color: var(--muted);
+  }
+  .pareto-leg span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .p-quad-sw { width: 10px; height: 10px; border-radius: 2px; background: rgba(74, 222, 128, .22);
+    border: 1px solid rgba(74, 222, 128, .5); }
+  .p-line-sw { width: 14px; border-top: 2px dotted var(--fg); }
+  .p-dot-sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .pareto svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pareto .p-pt { cursor: pointer; transition: opacity .15s; }
+  .pareto .p-pt:hover, .pareto .p-pt:focus-visible { opacity: 1; outline: none; }
+  .pareto .p-pt:focus-visible circle.p-dot { stroke: var(--fg); stroke-width: 2.2; }
+  .pareto-foot { margin-top: 6px; color: var(--faint); font-size: 10.5px; display: flex; justify-content: space-between; gap: 8px; }
+  dialog#pareto-dialog {
+    padding: 0; border: 1px solid var(--line-strong); border-radius: 14px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    width: min(1020px, calc(100vw - 32px)); max-width: none; max-height: 90vh;
+  }
+  dialog#pareto-dialog[open] { display: flex; flex-direction: column; }
+  dialog#pareto-dialog:modal { overscroll-behavior: contain; }
+  dialog#pareto-dialog::backdrop {
+    background: rgba(0, 0, 0, .52); backdrop-filter: blur(2px);
+    overflow: hidden; overscroll-behavior: contain;
+  }
+  .pareto-dlg-body { padding: 14px 18px 18px; overflow: auto; }
+  .pareto-dlg-body .pareto { margin: 0; border: 0; background: transparent; padding: 0; }
+
+  /* ---- Pareto hover card (top-layer popover) & recipe config modal ------ */
+  #pareto-hover {
+    position: fixed; inset: auto; margin: 0; padding: 12px 14px; width: 312px; max-width: calc(100vw - 16px);
+    border: 1px solid var(--line-strong); border-radius: 12px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    pointer-events: none; font-size: 12px; line-height: 1.4; z-index: 60;
+  }
+  #pareto-hover:not(:popover-open):not(.open) { display: none; }
+  .ph-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ph-head b { font-size: 13px; font-weight: 650; }
+  .ph-sub { margin-top: 2px; color: var(--muted); font-size: 11px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px; }
+  .ph-grid div { padding: 6px 8px; border-radius: 8px; background: var(--soft); min-width: 0; }
+  .ph-grid small { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .ph-grid b { display: block; margin-top: 1px; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .ph-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: 11px; }
+  .ph-hint { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10.5px; }
+
+  dialog#recipe-dialog {
+    padding: 0; border: 1px solid var(--line-strong); border-radius: 14px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    width: min(740px, calc(100vw - 32px)); max-width: none; max-height: 88vh;
+  }
+  dialog#recipe-dialog[open] { display: flex; flex-direction: column; }
+  dialog#recipe-dialog:modal { overscroll-behavior: contain; }
+  dialog#recipe-dialog::backdrop {
+    background: rgba(0, 0, 0, .52); backdrop-filter: blur(2px);
+    overflow: hidden; overscroll-behavior: contain;
+  }
+  .rdlg-body {
+    --scrollbar-thumb: var(--faint); --scrollbar-track: transparent;
+    flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 20px;
+    scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+  .rdlg-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .rdlg-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .rdlg-kpi { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--raise); min-width: 0; }
+  .rdlg-kpi small { display: block; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .rdlg-kpi b { display: block; margin-top: 3px; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .rdlg-kpi span { display: block; margin-top: 1px; color: var(--muted); font-size: 11px; }
+  .rdlg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+  .rdlg-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .rdlg-field.full { grid-column: 1 / -1; }
+  .rdlg-field label { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .rdlg-field input {
+    height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px;
+    background: var(--raise); color: var(--fg); font: 12px/1 var(--mono); min-width: 0;
+  }
+  .rdlg-field input[readonly] { color: var(--muted); background: var(--soft); }
+  .rdlg-sec { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .rdlg-sec h2 { margin: 0 0 8px; font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .rdlg-pre {
+    margin: 6px 0 0; padding: 10px 12px; max-height: 170px; overflow: auto; border-radius: 10px;
+    background: var(--soft); border: 1px solid var(--line); color: var(--fg);
+    font: 11px/1.55 var(--mono); white-space: pre-wrap; word-break: break-all;
+  }
+  .rdlg-foot {
+    flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raise);
+  }
+  .rdlg-foot .btn { width: auto; margin: 0; height: 34px; padding: 0 14px; font-size: 12.5px; }
+  .rdlg-foot .spacer { flex: 1; }
+  @media (max-width: 640px) {
+    .rdlg-kpis { grid-template-columns: repeat(2, 1fr); }
+    .rdlg-grid { grid-template-columns: 1fr; }
+  }
 
   /* ---- speed ----------------------------------------------------------- */
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -338,6 +460,109 @@
   }
   pre.log { margin: 0; }
 
+  /* ---- verbose log stream, console dialog & CLI client setup ------------- */
+  .log-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .log-bar .btn { width: auto; height: 28px; margin: 0; padding: 0 10px; font-size: 11.5px; gap: 5px; }
+  .log-bar .btn.on { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+  .log-box {
+    --scrollbar-thumb: var(--faint); --scrollbar-track: transparent;
+    max-height: 240px; overflow: auto; padding: 8px 10px; border-radius: 10px;
+    background: var(--soft); border: 1px solid var(--line);
+    font: 11px/1.55 var(--mono); color: var(--muted);
+    scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+  .log-box:empty::after { content: attr(data-empty); color: var(--faint); }
+  .ll { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; padding: 1px 0;
+    align-items: baseline; }
+  .ll + .ll { border-top: 1px solid var(--line); }
+  .ll-ts { color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ll-cat { padding: 0 5px; border-radius: 4px; border: 1px solid var(--line-strong);
+    font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .ll-msg { white-space: pre-wrap; word-break: break-word; min-width: 0; color: var(--fg); }
+  .ll.debug .ll-msg { color: var(--muted); }
+  .ll.warn .ll-cat, .ll.warn .ll-msg { color: var(--fg); border-color: var(--fg); font-weight: 550; }
+  .ll.error .ll-cat { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); font-weight: 650; }
+  .ll.error .ll-msg { color: var(--fg); font-weight: 600; }
+
+  .client-card { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; }
+  .client-card + .client-card { margin-top: 10px; }
+  .client-top { display: flex; align-items: center; gap: 8px; }
+  .client-top b { font-size: 13.5px; font-weight: 650; }
+  .client-top .tag { margin-left: auto; }
+  .client-path { margin-top: 4px; color: var(--muted); font-family: var(--mono); font-size: 11px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .client-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .client-acts .btn { width: auto; height: 30px; margin: 0; padding: 0 11px; font-size: 12px; flex: 1; }
+  .client-acts .btn.slim { flex: 0 0 auto; }
+  .client-cmd { margin-top: 8px; width: 100%; justify-content: flex-start; font-family: var(--mono); font-size: 11px; }
+  .client-foot { display: flex; gap: 8px; margin-top: 10px; }
+  .client-foot .btn { margin: 0; height: 34px; font-size: 12.5px; }
+
+  dialog#log-dialog {
+    padding: 0; border: 1px solid var(--line-strong); border-radius: 14px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    width: min(1060px, calc(100vw - 32px)); height: min(82vh, 780px); max-width: none; max-height: none;
+  }
+  dialog#log-dialog[open] { display: flex; flex-direction: column; }
+  dialog#log-dialog:modal { overscroll-behavior: contain; }
+  dialog#log-dialog::backdrop {
+    background: rgba(0, 0, 0, .52); backdrop-filter: blur(2px);
+    overflow: hidden; overscroll-behavior: contain;
+  }
+  .dlg-head {
+    flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dlg-head h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .dlg-head .spacer { flex: 1; }
+  .dlg-head form { margin: 0; }
+  .dlg-tools {
+    flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--raise);
+  }
+  .dlg-search {
+    flex: 1 1 200px; min-width: 140px; height: 30px; padding: 0 10px;
+    border: 1px solid var(--line-strong); border-radius: 8px;
+    background: var(--bg); color: var(--fg); font: inherit; font-size: 12px;
+  }
+  .dlg-select {
+    height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px;
+    background: var(--bg); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .dlg-cats { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 18px; border-bottom: 1px solid var(--line); }
+  .dlg-cats button {
+    height: 24px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px;
+    background: transparent; color: var(--muted); font-size: 11px; font-family: var(--mono); cursor: pointer;
+  }
+  .dlg-cats button:hover { color: var(--fg); border-color: var(--fg); }
+  .dlg-cats button[aria-pressed="true"] { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+  .dlg-tools .btn { width: auto; height: 30px; margin: 0; padding: 0 10px; font-size: 12px; gap: 5px; }
+  .dlg-tools .btn.on { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+  .dlg-body {
+    --scrollbar-thumb: var(--faint); --scrollbar-track: transparent;
+    flex: 1; min-height: 0; overflow: auto; padding: 10px 16px;
+    font: 11.5px/1.6 var(--mono); background: var(--bg);
+    scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+  .dlg-body:empty::after { content: attr(data-empty); color: var(--faint); }
+  .dlg-foot {
+    flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 18px;
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums;
+  }
+  .dlg-foot .spacer { flex: 1; }
+  .icon-btn.has-err { border-color: var(--fg); }
+
+  @supports not (scrollbar-color: auto) {
+    .log-box, .dlg-body { scrollbar-width: auto; }
+    .log-box::-webkit-scrollbar, .dlg-body::-webkit-scrollbar { width: 8px; height: 8px; }
+    .log-box::-webkit-scrollbar-thumb, .dlg-body::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb); border-radius: 4px;
+    }
+    .log-box::-webkit-scrollbar-track, .dlg-body::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+  }
+
   @media (max-width: 900px) {
     main, main.collapsed { grid-template-columns: minmax(0, 1fr); }
     #rail { position: fixed; top: 52px; right: 0; bottom: 0; z-index: 4; width: min(var(--rail), 100vw); box-shadow: var(--shadow); }
@@ -364,6 +589,9 @@
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="currentColor"/></svg>
     <span id="stop-label"></span>
   </button>
+  <button type="button" class="icon-btn" id="logs-btn" data-act="openlogs">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
+  </button>
   <button type="button" class="icon-btn" id="toggle">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M10 2.5v11"/></svg>
   </button>
@@ -378,12 +606,72 @@
     <section class="fold" id="f-colab"></section>
     <section id="s-status"></section>
     <section class="fold" id="f-gpus"></section>
+    <section class="fold" id="f-clients"></section>
     <section class="fold" id="f-speed"></section>
     <section class="fold" id="f-tunnel"></section>
     <section class="fold" id="f-conn"></section>
     <section class="fold" id="f-log"></section>
   </aside>
 </main>
+<dialog id="log-dialog" closedby="any" aria-labelledby="log-dialog-title">
+  <div class="dlg-head">
+    <h1 id="log-dialog-title">Server logs</h1>
+    <span class="tag" id="log-stream-tag">live</span>
+    <span class="spacer"></span>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" id="log-dialog-close" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="dlg-tools">
+    <input type="search" id="log-search" class="dlg-search" placeholder="Filter logs…" aria-label="Filter logs" autofocus />
+    <select id="log-level" class="dlg-select" aria-label="Log level">
+      <option value="debug">All levels</option>
+      <option value="info">Info+</option>
+      <option value="warn">Warn+</option>
+      <option value="error">Errors</option>
+    </select>
+    <button type="button" class="btn" id="log-verbose-btn" data-act="log-verbose"></button>
+    <button type="button" class="btn" id="log-follow-btn" data-act="log-follow"></button>
+    <button type="button" class="btn" data-act="log-copy"></button>
+    <button type="button" class="btn" data-act="log-download"></button>
+    <button type="button" class="btn" data-act="log-clear"></button>
+  </div>
+  <div class="dlg-cats" id="log-cats" role="group" aria-label="Log categories"></div>
+  <div class="dlg-body" id="log-dialog-body" role="log" aria-live="off" data-empty="No matching log lines."></div>
+  <div class="dlg-foot">
+    <span id="log-dialog-count">0 lines</span>
+    <span class="spacer"></span>
+    <span id="log-dialog-hint"></span>
+  </div>
+</dialog>
+<dialog id="pareto-dialog" closedby="any" aria-labelledby="pareto-dialog-title">
+  <div class="dlg-head">
+    <h1 id="pareto-dialog-title">Pareto frontier</h1>
+    <span class="spacer"></span>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="pareto-dlg-body" id="pareto-dialog-body"></div>
+</dialog>
+<dialog id="recipe-dialog" closedby="any" aria-labelledby="recipe-dialog-title">
+  <div class="dlg-head">
+    <h1 id="recipe-dialog-title">Recipe configuration</h1>
+    <span class="spacer"></span>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="rdlg-body" id="recipe-dialog-body"></div>
+  <div class="rdlg-foot" id="recipe-dialog-foot"></div>
+</dialog>
+<div id="pareto-hover" popover="manual" role="tooltip"></div>
 <div id="tip" role="tooltip" hidden></div>
 <script>
 'use strict';
@@ -490,6 +778,35 @@ const I18N = {
     'model.label': 'Model',
     'status.verified': 'verified', 'status.unmeasured': 'not end-to-end verified', 'status.placeholder': 'not runnable',
     'fact.prefill_tps': 'Prefill', 'fact.decode_tps': 'Decode', 'fact.context': 'Context',
+    'fact.intelligence': 'Intelligence',
+    'gpu.kpi.tps': 'Tokens/s', 'gpu.kpi.intel': 'Intelligence', 'gpu.kpi.aa': 'AA v5 ↗',
+    'pareto.title': 'Pareto frontier · Cost, Intelligence, Tokens/s',
+    'pareto.quad': 'Most attractive quadrant', 'pareto.line': 'Pareto line',
+    'pareto.m.ic': 'Intel / CU', 'pareto.m.it': 'Intel / t/s', 'pareto.m.tc': 't/s / CU',
+    'pareto.x.cu': 'Cost (Colab Units / hour, log scale)',
+    'pareto.x.tps': 'Decode speed (Tokens/s, log scale)',
+    'pareto.y.intel': 'AA Intelligence Index v5',
+    'pareto.y.tps': 'Decode speed (Tokens/s)',
+    'pareto.size.tps': 'Dot size = Tokens/s · click a dot to select',
+    'pareto.size.cu': 'Dot size = lower CU/h · click a dot to select',
+    'pareto.size.intel': 'Dot size = Intelligence · click a dot to select',
+    'pareto.expand': 'Expand Pareto chart',
+    'pareto.picked': 'Selected {model} on {card}.',
+    'pareto.omitted': '{n} without AA v5 score (visible in t/s / CU)',
+    'pareto.badge': '★ Pareto frontier',
+    'pareto.hover.hint': 'Click point to open prefilled config →',
+    'rdlg.sec.info': 'Model & hardware',
+    'rdlg.sec.env': 'Prefilled launch config (editable for CLI command)',
+    'rdlg.sec.cli': 'Launch command',
+    'rdlg.sec.clients': 'Client config (pi / omp)',
+    'rdlg.f.recipe': 'Recipe ID', 'rdlg.f.model': 'Served Model ID',
+    'rdlg.f.repo': 'Hugging Face repo', 'rdlg.f.rev': 'Pinned revision',
+    'rdlg.f.engine': 'Engine', 'rdlg.f.ctx': 'Context window',
+    'rdlg.btn.select': 'Select in GPU list',
+    'rdlg.btn.start': 'Start on Colab…',
+    'rdlg.btn.copycmd': 'Copy CLI command',
+    'rdlg.btn.copypi': 'Copy pi JSON', 'rdlg.btn.copyomp': 'Copy omp YAML',
+    'rdlg.copied.cmd': 'Launch command copied.',
     'fact.vision': 'Vision', 'fact.concurrency': 'Parallel', 'fact.vram_mib': 'VRAM',
     'fact.weights': 'Weights', 'fact.load_s': 'Load', 'fact.eta_min': 'Ready in',
     'fact.measured': 'Measured: {src}', 'fact.estimate': 'Not measured: {src}',
@@ -653,6 +970,30 @@ const I18N = {
     'code.colab_busy': 'The Colab setup is busy; try again in a moment.',
     'code.colab_stop_first': 'A card is billing. Stop it before disconnecting — without the sign-in it could not be stopped from here.',
     'code.colab_disconnected': 'Signing out of Google…',
+    'code.clients_configured': 'Updated {target} config for collabosm.',
+    'code.clients_removed': 'Removed collabosm from {target} config.',
+    'code.logs_cleared': 'Server logs cleared.',
+    'sec.clients': 'Clients (pi / omp)',
+    'clients.sum.ready': '{n}/2 ready',
+    'clients.sum.none': 'Quick setup',
+    'clients.tag.ok': 'Ready', 'clients.tag.stale': 'Update', 'clients.tag.new': 'Not set',
+    'clients.btn.set': 'Configure {name}', 'clients.btn.sync': 'Re-sync {name}',
+    'clients.btn.both': 'One-click configure pi + omp', 'clients.btn.rm': 'Remove',
+    'clients.cmd.copied': 'Command copied: {cmd}',
+    'clients.cfg.copied': '{name} config copied.',
+    'clients.cfg.preview': '{name} config ({fmt})',
+    'clients.copy.cfg': 'Copy config',
+    'clients.note': 'Writes only the `collabosm` provider to your local pi/omp config, pointed at {url}. Other providers and keys stay untouched.',
+    'logs.btn.label': 'Server logs (Ctrl/⌘ J)',
+    'logs.title': 'Server logs',
+    'logs.console': 'Console', 'logs.verbose': 'Verbose', 'logs.follow': 'Follow',
+    'logs.copy': 'Copy', 'logs.download': 'Download', 'logs.clear': 'Clear',
+    'logs.copied': 'Copied {n} log lines.',
+    'logs.search': 'Filter logs…',
+    'logs.empty': 'No matching log lines.',
+    'logs.count': '{shown} / {total} lines',
+    'logs.stream.live': 'live', 'logs.stream.reconnecting': 'reconnecting…',
+    'logs.hint': 'Esc or click outside to close',
   },
   zh: {
     'hdr.loading': '正在读取控制面…',
@@ -744,6 +1085,35 @@ const I18N = {
     'model.label': '模型',
     'status.verified': '已实测', 'status.unmeasured': '未端到端验证', 'status.placeholder': '不可运行',
     'fact.prefill_tps': 'Prefill', 'fact.decode_tps': 'Decode', 'fact.context': '上下文',
+    'fact.intelligence': '智能指数',
+    'gpu.kpi.tps': '生成速度', 'gpu.kpi.intel': '智能指数', 'gpu.kpi.aa': 'AA v5 ↗',
+    'pareto.title': '帕累托前沿 · 成本、智能指数、速度',
+    'pareto.quad': '最佳象限', 'pareto.line': '帕累托前沿线',
+    'pareto.m.ic': '智能 / CU', 'pareto.m.it': '智能 / 速度', 'pareto.m.tc': '速度 / CU',
+    'pareto.x.cu': '成本（Colab Units / 小时，对数刻度）',
+    'pareto.x.tps': '生成速度（Tokens/s，对数刻度）',
+    'pareto.y.intel': 'AA 智能指数 v5',
+    'pareto.y.tps': '生成速度（Tokens/s）',
+    'pareto.size.tps': '点大小 = Tokens/s · 点击圆点切换配方',
+    'pareto.size.cu': '点大小 = 更低 CU/h · 点击圆点切换配方',
+    'pareto.size.intel': '点大小 = 智能指数 · 点击圆点切换配方',
+    'pareto.expand': '放大帕累托图',
+    'pareto.picked': '已选择 {card} 上的 {model}。',
+    'pareto.omitted': '{n} 个暂无 AA v5 分数（可在「速度 / CU」查看）',
+    'pareto.badge': '★ 帕累托前沿',
+    'pareto.hover.hint': '点击圆点打开预填配置 →',
+    'rdlg.sec.info': '模型与硬件',
+    'rdlg.sec.env': '预填启动参数（可编辑以生成 CLI 命令）',
+    'rdlg.sec.cli': '启动命令',
+    'rdlg.sec.clients': '客户端配置 (pi / omp)',
+    'rdlg.f.recipe': '配方 ID', 'rdlg.f.model': '服务模型 ID',
+    'rdlg.f.repo': 'Hugging Face 仓库', 'rdlg.f.rev': '固定提交',
+    'rdlg.f.engine': '推理引擎', 'rdlg.f.ctx': '上下文窗口',
+    'rdlg.btn.select': '在 GPU 列表中选中',
+    'rdlg.btn.start': '在 Colab 启动…',
+    'rdlg.btn.copycmd': '复制启动命令',
+    'rdlg.btn.copypi': '复制 pi JSON', 'rdlg.btn.copyomp': '复制 omp YAML',
+    'rdlg.copied.cmd': '启动命令已复制。',
     'fact.vision': '视觉', 'fact.concurrency': '并发', 'fact.vram_mib': '显存',
     'fact.weights': '权重', 'fact.load_s': '载入', 'fact.eta_min': '就绪用时',
     'fact.measured': '实测：{src}', 'fact.estimate': '未实测：{src}',
@@ -906,6 +1276,30 @@ const I18N = {
     'code.colab_busy': 'Colab 设置正在进行，请稍后再试。',
     'code.colab_stop_first': '有机器正在计费。请先停机再断开——没有登录就无法从这里停掉它。',
     'code.colab_disconnected': '正在退出 Google 登录…',
+    'code.clients_configured': '已更新 {target} 的 collabosm 配置。',
+    'code.clients_removed': '已从 {target} 配置中移除 collabosm。',
+    'code.logs_cleared': '服务端日志已清空。',
+    'sec.clients': '客户端 (pi / omp)',
+    'clients.sum.ready': '{n}/2 已配置',
+    'clients.sum.none': '一键配置',
+    'clients.tag.ok': '已就绪', 'clients.tag.stale': '需更新', 'clients.tag.new': '未配置',
+    'clients.btn.set': '配置 {name}', 'clients.btn.sync': '同步 {name}',
+    'clients.btn.both': '一键配置 pi + omp', 'clients.btn.rm': '移除',
+    'clients.cmd.copied': '命令已复制：{cmd}',
+    'clients.cfg.copied': '已复制 {name} 配置。',
+    'clients.cfg.preview': '{name} 配置（{fmt}）',
+    'clients.copy.cfg': '复制配置',
+    'clients.note': '只写入本机 pi/omp 配置里的 `collabosm` 项，指向 {url}，不影响其他提供商和密钥。',
+    'logs.btn.label': '服务端日志 (Ctrl/⌘ J)',
+    'logs.title': '服务端日志',
+    'logs.console': '控制台', 'logs.verbose': '详细', 'logs.follow': '跟随',
+    'logs.copy': '复制', 'logs.download': '下载', 'logs.clear': '清空',
+    'logs.copied': '已复制 {n} 行日志。',
+    'logs.search': '筛选日志…',
+    'logs.empty': '没有匹配的日志行。',
+    'logs.count': '{shown} / {total} 行',
+    'logs.stream.live': '实时', 'logs.stream.reconnecting': '重连中…',
+    'logs.hint': '按 Esc 或点击外部关闭',
   },
   ja: {
     'hdr.loading': 'コントロールプレーンを読み込み中…',
@@ -997,6 +1391,35 @@ const I18N = {
     'model.label': 'モデル',
     'status.verified': '実測済み', 'status.unmeasured': '一連の起動は未検証', 'status.placeholder': '実行不可',
     'fact.prefill_tps': 'Prefill', 'fact.decode_tps': 'Decode', 'fact.context': 'コンテキスト',
+    'fact.intelligence': '知能指数',
+    'gpu.kpi.tps': 'トークン/秒', 'gpu.kpi.intel': '知能指数', 'gpu.kpi.aa': 'AA v5 ↗',
+    'pareto.title': 'パレートフロンティア · コスト・知能・速度',
+    'pareto.quad': '最適領域', 'pareto.line': 'パレート線',
+    'pareto.m.ic': '知能 / CU', 'pareto.m.it': '知能 / 速度', 'pareto.m.tc': '速度 / CU',
+    'pareto.x.cu': 'コスト（Colab Units / 時間、対数軸）',
+    'pareto.x.tps': '生成速度（Tokens/s、対数軸）',
+    'pareto.y.intel': 'AA 知能指数 v5',
+    'pareto.y.tps': '生成速度（Tokens/s）',
+    'pareto.size.tps': '点の大きさ = Tokens/s · クリックで選択',
+    'pareto.size.cu': '点の大きさ = 低 CU/h · クリックで選択',
+    'pareto.size.intel': '点の大きさ = 知能指数 · クリックで選択',
+    'pareto.expand': 'パレート図を拡大',
+    'pareto.picked': '{card} の {model} を選択しました。',
+    'pareto.omitted': 'AA v5 未記録 {n} 件（速度 / CU で表示）',
+    'pareto.badge': '★ パレート最適',
+    'pareto.hover.hint': 'クリックして設定モーダルを開く →',
+    'rdlg.sec.info': 'モデルとハードウェア',
+    'rdlg.sec.env': 'プリセット起動設定（CLI コマンド用に編集可）',
+    'rdlg.sec.cli': '起動コマンド',
+    'rdlg.sec.clients': 'クライアント設定 (pi / omp)',
+    'rdlg.f.recipe': 'レシピ ID', 'rdlg.f.model': '提供モデル ID',
+    'rdlg.f.repo': 'Hugging Face リポジトリ', 'rdlg.f.rev': '固定リビジョン',
+    'rdlg.f.engine': 'エンジン', 'rdlg.f.ctx': 'コンテキスト長',
+    'rdlg.btn.select': 'GPU リストで選択',
+    'rdlg.btn.start': 'Colab で起動…',
+    'rdlg.btn.copycmd': 'CLI コマンドをコピー',
+    'rdlg.btn.copypi': 'pi JSON をコピー', 'rdlg.btn.copyomp': 'omp YAML をコピー',
+    'rdlg.copied.cmd': '起動コマンドをコピーしました。',
     'fact.vision': 'ビジョン', 'fact.concurrency': '並列', 'fact.vram_mib': 'VRAM',
     'fact.weights': '重み', 'fact.load_s': 'ロード', 'fact.eta_min': '準備完了まで',
     'fact.measured': '実測：{src}', 'fact.estimate': '未実測：{src}',
@@ -1159,6 +1582,30 @@ const I18N = {
     'code.colab_busy': 'Colab の設定を処理中です。少し待ってからもう一度お試しください。',
     'code.colab_stop_first': '課金中のカードがあります。切断する前に停止してください。ログインがないと、ここから停止できなくなります。',
     'code.colab_disconnected': 'Google からログアウトしています…',
+    'code.clients_configured': '{target} の collabosm 設定を更新しました。',
+    'code.clients_removed': '{target} 設定から collabosm を削除しました。',
+    'code.logs_cleared': 'サーバーログをクリアしました。',
+    'sec.clients': 'クライアント (pi / omp)',
+    'clients.sum.ready': '{n}/2 設定済み',
+    'clients.sum.none': 'クイック設定',
+    'clients.tag.ok': '設定済み', 'clients.tag.stale': '要更新', 'clients.tag.new': '未設定',
+    'clients.btn.set': '{name} を設定', 'clients.btn.sync': '{name} を再同期',
+    'clients.btn.both': 'ワンクリックで pi + omp を設定', 'clients.btn.rm': '削除',
+    'clients.cmd.copied': 'コマンドをコピーしました: {cmd}',
+    'clients.cfg.copied': '{name} 設定をコピーしました。',
+    'clients.cfg.preview': '{name} 設定 ({fmt})',
+    'clients.copy.cfg': '設定をコピー',
+    'clients.note': 'ローカルの pi/omp 設定に `collabosm` プロバイダーのみを書き込み（{url}）、他のプロバイダーやキーはそのまま保持します。',
+    'logs.btn.label': 'サーバーログ (Ctrl/⌘ J)',
+    'logs.title': 'サーバーログ',
+    'logs.console': 'コンソール', 'logs.verbose': '詳細', 'logs.follow': '追従',
+    'logs.copy': 'コピー', 'logs.download': '保存', 'logs.clear': '消去',
+    'logs.copied': '{n} 行のログをコピーしました。',
+    'logs.search': 'ログを絞り込み…',
+    'logs.empty': '一致するログ行はありません。',
+    'logs.count': '{shown} / {total} 行',
+    'logs.stream.live': 'ライブ', 'logs.stream.reconnecting': '再接続中…',
+    'logs.hint': 'Esc または外側クリックで閉じる',
   },
 };
 const HTML_LANG = { en: 'en', zh: 'zh-CN', ja: 'ja' };
@@ -1217,6 +1664,9 @@ const ICONS = {
   user: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  trash: '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1249,6 +1699,27 @@ function saveFolds() {
 }
 const choice = loadJSON('collabosm.choice', {});  // GPU id -> the recipe picked in its selector
 let toastTimer = null;
+let clientsState = null;
+let lastClientsModel = undefined;
+const LOG_CATS = ['all', 'proxy', 'ctrl', 'vm', 'colab', 'link', 'money', 'cfg', 'http'];
+const LOG_RANK = { debug: 0, info: 1, warn: 2, error: 3 };
+let logBuf = [];
+let logES = null;
+let logStreamOk = false;
+let logVerbose = true;
+let logCat = 'all';
+let logLevel = 'debug';
+let logQuery = '';
+let logFollow = true;
+let logHasErr = false;
+let paretoMode = 'ic';  // 'ic' (Intel vs CU/h) | 'it' (Intel vs t/s) | 'tc' (t/s vs CU/h)
+const GPU_COLORS = {
+  l4: '#22c55e',
+  'a100-40g': '#f97316',
+  'a100-80g-hm': '#3b82f6',
+  g4: '#a855f7',
+  h100: '#ef4444',
+};
 
 function pickLang() {
   let saved = null;
@@ -1375,6 +1846,7 @@ function factValue(k, f) {
   if (v === null || v === undefined) return '—';
   if (k === 'prefill_tps') return num(v, 0) + ' t/s';
   if (k === 'decode_tps') return num(v, 1) + ' t/s';
+  if (k === 'intelligence') return num(v, 0);
   if (k === 'context') return ktok(v);
   if (k === 'vision') return t(v ? 'vision.on' : 'vision.off');
   if (k === 'vram_mib') return num(v / 1024, 1) + ' GiB';
@@ -1549,6 +2021,10 @@ function renderHeader() {
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   }
   $('langs').setAttribute('aria-label', t('lang.label'));
+  const logsBtn = $('logs-btn');
+  logsBtn.title = t('logs.btn.label');
+  logsBtn.setAttribute('aria-label', logsBtn.title);
+  logsBtn.classList.toggle('has-err', logHasErr);
   const collapsed = $('main').classList.contains('collapsed');
   $('toggle').title = t(collapsed ? 'toggle.show' : 'toggle.hide');
   $('toggle').setAttribute('aria-label', $('toggle').title);
@@ -1690,6 +2166,36 @@ function factsHTML(r) {
   return rows.length ? '<ul class="facts">' + rows.join('') + '</ul>' : '';
 }
 
+function gpuKpisHTML(r) {
+  if (!r) return '';
+  const dec = fact(r, 'decode_tps');
+  const intel = fact(r, 'intelligence');
+  const decTip = dec ? t(dec.measured ? 'fact.measured' : 'fact.estimate', { src: dec.src || '—' }) : t('fact.none');
+  const intelTip = intel ? t(intel.measured ? 'fact.measured' : 'fact.estimate', { src: intel.src || '—' }) : t('fact.none');
+  const decVal = dec && dec.v != null ? num(dec.v, 1) : '—';
+  const intelVal = intel && intel.v != null ? num(intel.v, 0) : '—';
+  return '<div class="gpu-kpis">'
+    + '<div class="gpu-kpi" tabindex="0" data-tip="' + esc(decTip) + '">'
+    + '<div class="khead"><span>' + esc(t('gpu.kpi.tps')) + '</span>'
+    + ico(dec && dec.measured ? 'okc' : 'dashed', dec && dec.measured ? '' : 'est') + '</div>'
+    + '<div class="kval"><b>' + esc(decVal) + '</b><span class="kunit">t/s</span></div></div>'
+    + '<div class="gpu-kpi" tabindex="0" data-tip="' + esc(intelTip) + '">'
+    + '<div class="khead"><span>' + esc(t('gpu.kpi.intel')) + '</span>'
+    + '<a class="klink" href="https://artificialanalysis.ai/models#intelligence" target="_blank" rel="noopener noreferrer">'
+    + esc(t('gpu.kpi.aa')) + '</a></div>'
+    + '<div class="kval"><b>' + esc(intelVal) + '</b><span class="kunit">AA</span></div></div>'
+    + '</div>';
+}
+
+function optionLabel(x) {
+  const parts = [x.model, x.short || x.quant || ''].filter(Boolean);
+  const intel = fact(x, 'intelligence');
+  const dec = fact(x, 'decode_tps');
+  if (intel && intel.v != null) parts.push('AA ' + num(intel.v, 0));
+  if (dec && dec.v != null) parts.push(num(dec.v, 1) + ' t/s');
+  return parts.join(' · ');
+}
+
 function gpuHTML(g, locked) {
   const list = gpuRecipes(g), r = chosenRecipe(g);
   const running = !!r && st.stage === 'ready' && st.selected === r.id;
@@ -1711,11 +2217,11 @@ function gpuHTML(g, locked) {
       + (r ? ' title="' + esc(r.model + ' · ' + (r.quant || '') + ' — ' + t('status.' + r.status, null, r.status)) + '"' : '')
       + '>'
       + list.map((x) => '<option value="' + esc(x.id) + '"' + (r && x.id === r.id ? ' selected' : '') + '>'
-        + esc(x.model + ' · ' + (x.short || x.quant || '')) + '</option>').join('')
+        + esc(optionLabel(x)) + '</option>').join('')
       + '</select>' + ico('chevron', 'r') + '</label>';
   }
   if (r) {
-    h += factsHTML(r) + benchmarkContextHTML(r);
+    h += gpuKpisHTML(r) + factsHTML(r) + benchmarkContextHTML(r);
     if ((fact(r, 'responses_api') || {}).v === false) h += '<p class="fine">' + esc(t('confirm.chat_only')) + '</p>';
   }
   const can = !!r && r.runnable && !locked;
@@ -1726,13 +2232,254 @@ function gpuHTML(g, locked) {
   return h + '</article>';
 }
 
+function paretoPoints(mode) {
+  const list = recipes().filter((r) => r.runnable);
+  const pts = [];
+  let omitted = 0;
+  for (const r of list) {
+    const cu = Number(r.cu_per_hour);
+    const dec = (fact(r, 'decode_tps') || {}).v;
+    const intel = (fact(r, 'intelligence') || {}).v;
+    const hasCu = Number.isFinite(cu) && cu > 0;
+    const hasDec = Number.isFinite(dec) && dec > 0;
+    const hasIntel = Number.isFinite(intel) && intel > 0;
+    if (mode === 'ic') {
+      if (!hasCu || !hasIntel) { omitted++; continue; }
+      pts.push({ r, x: cu, y: intel, z: hasDec ? dec : 30, cu, dec, intel });
+    } else if (mode === 'it') {
+      if (!hasDec || !hasIntel) { omitted++; continue; }
+      pts.push({ r, x: dec, y: intel, z: hasCu ? 1 / cu : 0.1, cu, dec, intel });
+    } else {
+      if (!hasCu || !hasDec) { omitted++; continue; }
+      pts.push({ r, x: cu, y: dec, z: hasIntel ? intel : 18, cu, dec, intel });
+    }
+  }
+  return { pts, omitted };
+}
+
+function paretoFrontier(pts, maximizeX) {
+  if (!pts.length) return [];
+  const sorted = pts.slice().sort((a, b) => {
+    const dx = maximizeX ? (b.x - a.x) : (a.x - b.x);
+    if (Math.abs(dx) > 1e-9) return dx;
+    if (Math.abs(b.y - a.y) > 1e-9) return b.y - a.y;
+    return b.z - a.z;
+  });
+  const front = [];
+  let bestY = -Infinity;
+  for (const p of sorted) {
+    if (p.y > bestY + 1e-9) {
+      front.push(p);
+      bestY = p.y;
+    }
+  }
+  return maximizeX ? front.reverse() : front;
+}
+
+function paretoHTML(wide) {
+  const { pts, omitted } = paretoPoints(paretoMode);
+  if (!pts.length) return '';
+  const maxXBetter = paretoMode === 'it';
+  const front = paretoFrontier(pts, maxXBetter);
+  const frontIds = new Set(front.map((p) => p.r.id));
+
+  const W = wide ? 920 : 316, H = wide ? 440 : 210;
+  const pad = wide ? { l: 48, r: 24, t: 18, b: 38 } : { l: 34, r: 12, t: 12, b: 28 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), zs = pts.map((p) => p.z);
+  const logMin = Math.log10(Math.min(...xs)) - 0.12;
+  const logMax = Math.log10(Math.max(...xs)) + 0.12;
+  const yMaxRaw = Math.max(...ys);
+  const yMin = 0;
+  const yMax = paretoMode === 'tc' ? Math.ceil(yMaxRaw / 20) * 20 + 20 : Math.max(32, Math.ceil(yMaxRaw / 5) * 5 + 4);
+  const zMin = Math.min(...zs), zMax = Math.max(...zs);
+
+  const sx = (v) => pad.l + ((Math.log10(v) - logMin) / Math.max(1e-6, logMax - logMin)) * pw;
+  const sy = (v) => pad.t + ph - ((v - yMin) / Math.max(1e-6, yMax - yMin)) * ph;
+  const sr = (z) => {
+    const lo = wide ? 5.5 : 4, hi = wide ? 11.5 : 8;
+    return zMax > zMin ? lo + ((z - zMin) / (zMax - zMin)) * (hi - lo) : (lo + hi) / 2;
+  };
+
+  // Compute pixel coordinates and gently separate coincident (x, y) points
+  const plotted = pts.map((p) => Object.assign({}, p, { px: sx(p.x), py: sy(p.y), pr: sr(p.z) }));
+  const buckets = new Map();
+  for (const p of plotted) {
+    const k = Math.round(p.px) + ':' + Math.round(p.py);
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(p);
+  }
+  const spread = wide ? 14 : 9;
+  for (const grp of buckets.values()) {
+    if (grp.length < 2) continue;
+    grp.sort((a, b) => b.z - a.z);
+    grp.forEach((p, idx) => {
+      const off = (idx - (grp.length - 1) / 2) * spread;
+      p.px = Math.max(pad.l + 6, Math.min(W - pad.r - 6, p.px + off));
+    });
+  }
+
+  // Axis ticks
+  const xTicks = (paretoMode === 'it' ? [15, 25, 40, 60, 100, 150, 200] : [1.8, 3, 5, 7, 10, 18])
+    .filter((v) => Math.log10(v) >= logMin && Math.log10(v) <= logMax);
+  const yStep = paretoMode === 'tc' ? 40 : 10;
+  const yTicks = [];
+  for (let y = 0; y <= yMax; y += yStep) yTicks.push(y);
+
+  // "Most attractive quadrant" highlight (top-left for cost charts, top-right for speed chart)
+  const qx = maxXBetter ? pad.l + pw * 0.45 : pad.l;
+  const qw = maxXBetter ? pw * 0.55 : pw * 0.55;
+  const qh = ph * 0.55;
+
+  // Build Pareto polyline through frontier vertices (using plotted positions for alignment)
+  const byId = new Map(plotted.map((p) => [p.r.id, p]));
+  const fPts = front.map((p) => byId.get(p.r.id)).filter(Boolean);
+  const poly = fPts.map((p) => p.px.toFixed(1) + ',' + p.py.toFixed(1)).join(' ');
+
+  const activeIds = new Set((st.gpus || []).map((g) => (chosenRecipe(g) || {}).id).filter(Boolean));
+  const gpuColor = (gid) => GPU_COLORS[gid] || 'var(--fg)';
+
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t('pareto.title')) + '">'
+    + '<rect x="' + qx.toFixed(1) + '" y="' + pad.t + '" width="' + qw.toFixed(1) + '" height="' + qh.toFixed(1)
+    + '" fill="rgba(74,222,128,0.13)" rx="4"/>';
+
+  // Grid & Y ticks
+  for (const y of yTicks) {
+    const py = sy(y);
+    svg += '<line x1="' + pad.l + '" y1="' + py.toFixed(1) + '" x2="' + (W - pad.r) + '" y2="' + py.toFixed(1)
+      + '" stroke="var(--line)" stroke-width="1"/>'
+      + '<text x="' + (pad.l - 6) + '" y="' + (py + 3.5).toFixed(1)
+      + '" text-anchor="end" fill="var(--faint)" font-size="' + (wide ? 11 : 9.5) + '">' + y + '</text>';
+  }
+  // X ticks
+  for (const x of xTicks) {
+    const px = sx(x);
+    svg += '<line x1="' + px.toFixed(1) + '" y1="' + pad.t + '" x2="' + px.toFixed(1) + '" y2="' + (pad.t + ph)
+      + '" stroke="var(--line)" stroke-width="1"/>'
+      + '<text x="' + px.toFixed(1) + '" y="' + (pad.t + ph + (wide ? 15 : 12))
+      + '" text-anchor="middle" fill="var(--faint)" font-size="' + (wide ? 11 : 9.5) + '">'
+      + (paretoMode === 'it' ? x : (x < 3 ? x.toFixed(1) : Math.round(x))) + '</text>';
+  }
+  // Axis titles
+  const xTitle = t(paretoMode === 'it' ? 'pareto.x.tps' : 'pareto.x.cu');
+  const yTitle = t(paretoMode === 'tc' ? 'pareto.y.tps' : 'pareto.y.intel');
+  svg += '<text x="' + (pad.l + pw / 2).toFixed(1) + '" y="' + (H - 3)
+    + '" text-anchor="middle" fill="var(--muted)" font-size="' + (wide ? 11.5 : 9.5) + '">' + esc(xTitle) + '</text>';
+  if (wide) {
+    svg += '<text transform="translate(13,' + (pad.t + ph / 2).toFixed(1) + ') rotate(-90)" '
+      + 'text-anchor="middle" fill="var(--muted)" font-size="11.5">' + esc(yTitle) + '</text>';
+  }
+
+  // Dotted Pareto frontier line
+  if (fPts.length >= 2) {
+    svg += '<polyline points="' + poly + '" fill="none" stroke="var(--fg)" stroke-width="' + (wide ? 2 : 1.6)
+      + '" stroke-dasharray="2 4" stroke-linecap="round" opacity="0.82"/>';
+  }
+
+  // Points + collision-free label placement
+  const placedBoxes = plotted.map((p) => ({
+    x0: p.px - p.pr - 3, y0: p.py - p.pr - 3, x1: p.px + p.pr + 3, y1: p.py + p.pr + 3,
+  }));
+  const overlaps = (b) => placedBoxes.some((a) => !(b.x1 < a.x0 || b.x0 > a.x1 || b.y1 < a.y0 || b.y0 > a.y1));
+  const labelNodes = [];
+  const labelOrder = plotted.slice().sort((a, b) => Number(frontIds.has(b.r.id)) - Number(frontIds.has(a.r.id)) || b.z - a.z);
+
+  for (const p of plotted) {
+    const onFront = frontIds.has(p.r.id);
+    const isSel = activeIds.has(p.r.id);
+    const col = gpuColor(p.r.gpu);
+    const tip = p.r.model + ' · ' + (p.r.short || '') + ' (' + p.r.card + ')';
+    svg += '<g class="p-pt" data-act="pareto-pick" data-pareto-id="' + esc(p.r.id)
+      + '" data-pareto-front="' + (onFront ? '1' : '0') + '" data-gpu="' + esc(p.r.gpu) + '" data-r="' + esc(p.r.id)
+      + '" tabindex="0" role="button" aria-label="' + esc(tip) + '">';
+    if (isSel) {
+      svg += '<circle cx="' + p.px.toFixed(1) + '" cy="' + p.py.toFixed(1) + '" r="' + (p.pr + 3.2).toFixed(1)
+        + '" fill="none" stroke="var(--fg)" stroke-width="1.5" opacity="0.85"/>';
+    }
+    svg += '<circle class="p-dot" cx="' + p.px.toFixed(1) + '" cy="' + p.py.toFixed(1) + '" r="' + p.pr.toFixed(1)
+      + '" fill="' + col + '" fill-opacity="' + (onFront ? '0.95' : '0.74')
+      + '" stroke="' + (onFront ? 'var(--bg)' : 'none') + '" stroke-width="1.2"/></g>';
+  }
+
+  const fs = wide ? 11 : 9;
+  const charW = wide ? 6.2 : 5.1;
+  const lh = wide ? 14 : 11;
+  for (const p of labelOrder) {
+    const onFront = frontIds.has(p.r.id);
+    if (!wide && !onFront) continue;
+    const baseName = p.r.model.replace('Nemotron 3.5 ', 'Nem3.5 ').replace('Qwen3.8-', 'Q3.8-');
+    const shortName = wide ? (baseName + (onFront ? ' · ' + p.r.card.split(' ')[0] : '')) : baseName;
+    const tw = shortName.length * charW + 4;
+    const gap = p.pr + 6;
+    const candidates = [
+      { x: p.px + gap, y: p.py + 3.5, anchor: 'start' },
+      { x: p.px, y: p.py - p.pr - 7, anchor: 'middle' },
+      { x: p.px, y: p.py + p.pr + lh + 2, anchor: 'middle' },
+      { x: p.px - gap, y: p.py + 3.5, anchor: 'end' },
+      { x: p.px + gap, y: p.py - p.pr - 6, anchor: 'start' },
+      { x: p.px - gap, y: p.py - p.pr - 6, anchor: 'end' },
+      { x: p.px + gap, y: p.py + p.pr + lh + 2, anchor: 'start' },
+      { x: p.px - gap, y: p.py + p.pr + lh + 2, anchor: 'end' },
+    ];
+    let chosen = null;
+    for (const c of candidates) {
+      const x0 = c.anchor === 'start' ? c.x : c.anchor === 'end' ? c.x - tw : c.x - tw / 2;
+      const x1 = x0 + tw;
+      const y0 = c.y - lh + 2, y1 = c.y + 3;
+      if (x0 < pad.l + 2 || x1 > W - pad.r - 2 || y0 < pad.t + 1 || y1 > pad.t + ph - 2) continue;
+      if (!overlaps({ x0, y0, x1, y1 })) {
+        chosen = { x: c.x, y: c.y, anchor: c.anchor, box: { x0, y0, x1, y1 } };
+        break;
+      }
+    }
+    if (!chosen && onFront) {
+      const anchor = p.px < W - pad.r - tw - 12 ? 'start' : 'end';
+      const x = anchor === 'start' ? p.px + gap : p.px - gap;
+      const y = Math.max(pad.t + lh, Math.min(pad.t + ph - 4, p.py - p.pr - 6));
+      chosen = { x, y, anchor, box: { x0: anchor === 'start' ? x : x - tw, y0: y - lh, x1: anchor === 'start' ? x + tw : x, y1: y + 2 } };
+    }
+    if (chosen) {
+      placedBoxes.push(chosen.box);
+      labelNodes.push('<text pointer-events="none" x="' + chosen.x.toFixed(1) + '" y="' + chosen.y.toFixed(1)
+        + '" text-anchor="' + chosen.anchor + '" fill="' + (onFront ? 'var(--fg)' : 'var(--muted)')
+        + '" font-size="' + fs + '" font-weight="' + (onFront ? '600' : '400') + '">' + esc(shortName) + '</text>');
+    }
+  }
+  svg += labelNodes.join('') + '</svg>';
+
+  const modeBtn = (id) => '<button type="button" data-act="pareto-mode" data-mode="' + id + '" aria-pressed="'
+    + (paretoMode === id) + '">' + esc(t('pareto.m.' + id)) + '</button>';
+  const gpuLeg = (st.gpus || []).map((g) =>
+    '<span><i class="p-dot-sw" style="background:' + gpuColor(g.id) + '"></i>' + esc(g.card.split(' ')[0]) + '</span>'
+  ).join('');
+  const sizeHint = t(paretoMode === 'ic' ? 'pareto.size.tps' : paretoMode === 'it' ? 'pareto.size.cu' : 'pareto.size.intel');
+
+  return '<div class="pareto">'
+    + '<div class="pareto-top">'
+    + '<div class="seg" role="group" aria-label="' + esc(t('pareto.title')) + '">'
+    + modeBtn('ic') + modeBtn('it') + modeBtn('tc') + '</div>'
+    + '<span class="spacer"></span>'
+    + (wide ? '' : '<button type="button" class="icon-btn" data-act="pareto-open" title="' + esc(t('pareto.expand'))
+        + '" aria-label="' + esc(t('pareto.expand')) + '">' + ico('expand') + '</button>')
+    + '</div>'
+    + '<div class="pareto-leg">'
+    + '<span><i class="p-quad-sw"></i>' + esc(t('pareto.quad')) + '</span>'
+    + '<span><i class="p-line-sw"></i>' + esc(t('pareto.line')) + '</span>'
+    + gpuLeg + '</div>'
+    + svg
+    + '<div class="pareto-foot"><span>' + esc(sizeHint) + '</span>'
+    + (omitted ? '<span>' + esc(t('pareto.omitted', { n: omitted })) + '</span>' : '')
+    + '</div></div>';
+}
+
 function gpusHTML() {
   const s = st.stage;
   const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing
     || !colabReady();
   const need = colabReady() || s === 'ready' || s === 'attached' ? ''
     : '<p class="fine">' + esc(t('gpus.need_colab')) + '</p>';
-  return need + (st.gpus || []).map((g) => gpuHTML(g, locked)).join('');
+  return need + paretoHTML(false) + (st.gpus || []).map((g) => gpuHTML(g, locked)).join('');
 }
 
 // ---- speed ------------------------------------------------------------------- //
@@ -1833,8 +2580,59 @@ function connHTML() {
     + details('bill', t('det.billing'), bill.raw || t('det.billing.none'));
 }
 
+function clientsHTML() {
+  if (!clientsState) return '<p class="fine">…</p>';
+  const targets = clientsState.targets || {};
+  const snippets = clientsState.snippets || {};
+  const cards = ['pi', 'omp'].map((id) => {
+    const c = targets[id];
+    if (!c) return '';
+    const tagCls = c.up_to_date ? 'tag solid' : 'tag';
+    const tagTxt = c.up_to_date ? t('clients.tag.ok') : c.configured ? t('clients.tag.stale') : t('clients.tag.new');
+    const actLabel = t(c.up_to_date ? 'clients.btn.sync' : 'clients.btn.set', { name: c.name });
+    return '<article class="client-card">'
+      + '<div class="client-top">' + ico('terminal') + '<b>' + esc(c.name) + '</b>'
+      + '<span class="' + tagCls + '">' + esc(tagTxt) + '</span></div>'
+      + '<div class="client-path" title="' + esc(c.path) + '">' + esc(c.path) + '</div>'
+      + (c.error ? '<p class="note">' + esc(c.error) + '</p>' : '')
+      + '<div class="client-acts">'
+      + btn('client-cfg', actLabel, c.up_to_date ? '' : 'primary', c.up_to_date ? 'refresh' : 'plug', 'data-target="' + id + '"')
+      + (c.configured ? btn('client-rm', t('clients.btn.rm'), 'slim', 'trash', 'data-target="' + id + '"') : '')
+      + '</div>'
+      + '<button type="button" class="chip client-cmd" data-act="copy-cmd" data-cmd="' + esc(c.command) + '">'
+      + ico('copy') + '<b>' + esc(c.command) + '</b></button>'
+      + '</article>';
+  }).join('');
+  const allReady = ['pi', 'omp'].every((id) => targets[id] && targets[id].up_to_date);
+  let h = cards
+    + '<div class="client-foot">'
+    + btn('client-cfg', t('clients.btn.both'), allReady ? '' : 'primary', 'zap', 'data-target="both"')
+    + '</div>'
+    + '<p class="fine">' + esc(t('clients.note', { url: clientsState.base_url || localApi() })) + '</p>';
+  for (const id of ['pi', 'omp']) {
+    const snip = snippets[id];
+    const c = targets[id];
+    if (!snip || !c) continue;
+    const fmt = (c.format || 'json').toUpperCase();
+    h += '<details data-d="cfg-' + id + '"' + (openDetails.has('cfg-' + id) ? ' open' : '') + '>'
+      + '<summary>' + esc(t('clients.cfg.preview', { name: c.name, fmt })) + '</summary>'
+      + '<div class="log-bar" style="margin-top:8px">'
+      + '<button type="button" class="btn" data-act="copy-cfg" data-target="' + id + '">' + ico('copy') + esc(t('clients.copy.cfg')) + '</button>'
+      + '</div><pre>' + esc(snip) + '</pre></details>';
+  }
+  return h;
+}
+
 function logHTML() {
-  return '<pre class="log" data-v="log"></pre><p class="fine" data-v="foot"></p>';
+  return '<div class="log-bar">'
+    + '<button type="button" class="btn primary" data-act="openlogs">' + ico('expand') + esc(t('logs.console')) + '</button>'
+    + '<button type="button" class="btn' + (logVerbose ? ' on' : '') + '" data-act="log-verbose" aria-pressed="' + logVerbose + '">'
+    + esc(t('logs.verbose')) + '</button>'
+    + '<button type="button" class="btn" data-act="log-copy" title="' + esc(t('logs.copy')) + '">' + ico('copy') + '</button>'
+    + '<button type="button" class="btn" data-act="log-clear" title="' + esc(t('logs.clear')) + '">' + ico('trash') + '</button>'
+    + '</div>'
+    + '<div class="log-box" id="rail-log-box" role="log" aria-live="off" data-empty="' + esc(t('log.empty')) + '"></div>'
+    + '<p class="fine" data-v="foot"></p>';
 }
 
 // ---- values that change every poll are bound, not drawn -------------------------- //
@@ -1922,8 +2720,13 @@ function bindValues() {
   v['sum-colab'] = step === 3 ? t('colab.sum.ok', { account: c.account || '—' })
     : t('colab.sum.todo', { n: step + 1, step: t('colab.step.' + ['cli', 'account', 'cu'][step]) });
   v.colablog = (c.log || []).join('\n');
-  v.log = (st.log_tail || []).slice(-10).join('\n') || t('log.empty');
   v.foot = words(st.foot, '');
+  if (clientsState && clientsState.targets) {
+    const readyN = ['pi', 'omp'].filter((id) => clientsState.targets[id] && clientsState.targets[id].up_to_date).length;
+    v['sum-clients'] = readyN ? t('clients.sum.ready', { n: readyN }) : t('clients.sum.none');
+  } else {
+    v['sum-clients'] = t('clients.sum.none');
+  }
 
   const run = currentRecipe(), ref = referenceRecipe();
   v['sum-gpus'] = st.stage === 'ready' && run ? t('gpus.running', { card: run.card })
@@ -1954,7 +2757,8 @@ function bindValues() {
   tips.beat = t('tip.beat');
   v['sum-tunnel'] = tv.state === 'none' ? '—' : tv.state === 'up' ? t('tunnel.up', { ms: num(tv.latency_ms, 0) })
     : tv.state === 'down' ? t('tunnel.sum.down', { for: downFor }) : t('tunnel.checking');
-  v['sum-log'] = (st.log_tail || []).slice(-1)[0] || '';
+  const lastLog = logBuf.length ? logBuf[logBuf.length - 1] : null;
+  v['sum-log'] = lastLog ? ('[' + lastLog.cat + '] ' + lastLog.msg) : ((st.log_tail || []).slice(-1)[0] || '');
 
   // Widths first, before anything below reads layout: a bar that was just drawn
   // must be born at its width. Set after a layout read, it transitions up from 0
@@ -1992,15 +2796,237 @@ function render() {
   put('f-colab', foldHTML('colab', 'compass', t('sec.colab'), colabHTML, colabStep() < 3));
   put('s-status', statusHTML());
   put('f-gpus', foldHTML('gpus', 'cpu', t('sec.gpus'), gpusHTML));
+  put('f-clients', foldHTML('clients', 'terminal', t('sec.clients'), clientsHTML));
   put('f-speed', foldHTML('speed', 'gauge', t('sec.speed'), speedHTML));
   put('f-tunnel', foldHTML('tunnel', 'link', t('sec.tunnel'), tunnelHTML, tunnelView().state === 'down'));
   put('f-conn', foldHTML('conn', 'plug', t('sec.conn'), connHTML));
   put('f-log', foldHTML('log', 'scroll', t('sec.log'), logHTML));
+  const pdlg = $('pareto-dialog');
+  if (pdlg && pdlg.open) {
+    $('pareto-dialog-title').textContent = t('pareto.title');
+    $('pareto-dialog-body').innerHTML = paretoHTML(true);
+  }
+  const rdlg = $('recipe-dialog');
+  if (rdlg && rdlg.open && recipeDlgId) renderRecipeDialog();
   bindValues();
+  renderLogViews();
 }
 
 // ---- tooltips: one floating box, placed where it fits ------------------------------ //
 let tipFor = null, tipTimer = null;
+let paretoHoverFor = null;
+let recipeDlgId = null, recipeDlgFront = false, recipeDlgEnv = {}, lastRecipeDlgSig = '';
+
+function showParetoHover(el) {
+  const rid = el && el.dataset && el.dataset.paretoId;
+  const r = rid ? recipeById(rid) : null;
+  const box = $('pareto-hover');
+  if (!r || !box || !document.contains(el)) return hideParetoHover();
+  const onFront = el.dataset.paretoFront === '1';
+  const intel = fact(r, 'intelligence'), dec = fact(r, 'decode_tps'), ctx = fact(r, 'context');
+  const vram = fact(r, 'vram_mib'), vis = fact(r, 'vision'), env = r.env || {};
+  const col = GPU_COLORS[r.gpu] || 'var(--fg)';
+  const usd = num(r.cu_per_hour * 0.0999, 2);
+  box.innerHTML = '<div class="ph-head">'
+    + '<i class="p-dot-sw" style="background:' + col + '"></i>'
+    + '<b>' + esc(r.model) + '</b>'
+    + (onFront ? '<span class="tag solid">' + esc(t('pareto.badge')) + '</span>' : '')
+    + '</div>'
+    + '<div class="ph-sub"><span>' + esc(r.card) + '</span><span>·</span><span>' + esc(r.short || r.quant || '') + '</span>'
+    + '<span>·</span><span>' + esc(env.ENGINE || 'exl3') + '</span></div>'
+    + '<div class="ph-grid">'
+    + '<div><small>' + esc(t('gpu.kpi.intel')) + '</small><b>' + (intel && intel.v != null ? num(intel.v, 0) + ' AA' : '—') + '</b></div>'
+    + '<div><small>' + esc(t('gpu.kpi.tps')) + '</small><b>' + (dec && dec.v != null ? num(dec.v, 1) + ' t/s' : '—') + '</b></div>'
+    + '<div><small>CU/h</small><b>' + num(r.cu_per_hour, 2) + '</b></div>'
+    + '</div>'
+    + '<div class="ph-meta">'
+    + '<span>~$' + esc(usd) + '/h</span>'
+    + (ctx && ctx.v ? '<span>ctx ' + esc(ktok(ctx.v)) + '</span>' : '')
+    + (vram && vram.v ? '<span>VRAM ' + num(vram.v / 1024, 1) + ' GiB</span>' : '')
+    + (vis ? '<span>' + esc(t('fact.vision') + ': ' + t(vis.v ? 'vision.on' : 'vision.off')) + '</span>' : '')
+    + (r.eta_min ? '<span>~' + num(r.eta_min, 0) + ' min</span>' : '')
+    + '</div>'
+    + '<div class="ph-hint">' + esc(t('pareto.hover.hint')) + '</div>';
+  if (typeof box.showPopover === 'function') {
+    try { if (!box.matches(':popover-open')) box.showPopover(); } catch (e) { box.classList.add('open'); }
+  } else {
+    box.classList.add('open');
+  }
+  paretoHoverFor = el;
+  const rect = el.getBoundingClientRect();
+  const br = box.getBoundingClientRect();
+  let left = rect.right + 12;
+  if (left + br.width > innerWidth - 8) left = rect.left - br.width - 12;
+  if (left < 8) left = Math.max(8, Math.min(rect.left + rect.width / 2 - br.width / 2, innerWidth - br.width - 8));
+  let top = rect.top + rect.height / 2 - br.height / 2;
+  top = Math.max(8, Math.min(top, innerHeight - br.height - 8));
+  box.style.left = Math.round(left) + 'px';
+  box.style.top = Math.round(top) + 'px';
+}
+
+function hideParetoHover() {
+  const box = $('pareto-hover');
+  if (!box) return;
+  if (typeof box.hidePopover === 'function') {
+    try { if (box.matches(':popover-open')) box.hidePopover(); } catch (e) { /* ignore */ }
+  }
+  box.classList.remove('open');
+  paretoHoverFor = null;
+}
+
+function recipeEditableKeys(r) {
+  const env = (r && r.env) || {};
+  const eng = env.ENGINE || 'exl3';
+  if (eng === 'vllm') {
+    return ['VLLM_MAX_LEN', 'VLLM_GPU_UTIL', 'VLLM_KV_DTYPE', 'VLLM_MAX_SEQS', 'VLLM_TOOL_PARSER', 'VLLM_REASONING_PARSER'];
+  }
+  if (eng === 'strata') return ['STRATA_CONTEXT', 'STRATA_KV', 'STRATA_VISION'];
+  if (eng === 'maya') return ['MAYA_CONTEXT', 'MAYA_RESERVE_MB'];
+  return ['CACHE_SIZE', 'CACHE_QUANT', 'YARN_FACTOR', 'CONCURRENCY', 'VISION', 'NDT', 'GCS'];
+}
+
+function recipeCliCommand(r, overrides) {
+  const env = r.env || {};
+  const parts = [];
+  for (const [k, v] of Object.entries(overrides || {})) {
+    const s = String(v ?? '').trim();
+    if (s !== '' && s !== String(env[k] ?? '')) {
+      parts.push(k + '=' + (/^[A-Za-z0-9._/@:-]+$/.test(s) ? s : JSON.stringify(s)));
+    }
+  }
+  return (parts.length ? parts.join(' ') + ' ' : '') + 'python scripts/provision.py up --recipe ' + r.id;
+}
+
+function recipeClientSnippets(r) {
+  const ctx = Number((fact(r, 'context') || {}).v || 262144);
+  const vis = Boolean((fact(r, 'vision') || {}).v);
+  const key = (st && st.local_key) || 'sk-collabosm-local';
+  const url = localApi();
+  const mid = r.served_id || r.model_id || 'collabosm';
+  const modelObj = {
+    id: mid,
+    name: r.model + ' · ' + (r.short || '') + ' (CollabOSM)',
+    reasoning: true,
+    input: vis ? ['text', 'image'] : ['text'],
+    contextWindow: ctx,
+    maxTokens: Math.min(32768, ctx),
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  };
+  const pi = JSON.stringify({
+    providers: { collabosm: { baseUrl: url, api: 'openai-completions', apiKey: key, authHeader: true, models: [modelObj] } },
+  }, null, 2);
+  const omp = 'providers:\n  collabosm:\n'
+    + '    baseUrl: ' + url + '\n'
+    + '    api: openai-completions\n'
+    + '    apiKey: ' + key + '\n'
+    + '    authHeader: true\n'
+    + '    models:\n'
+    + '      - id: ' + mid + '\n'
+    + '        name: ' + JSON.stringify(modelObj.name) + '\n'
+    + '        reasoning: true\n'
+    + '        input:\n          - text\n' + (vis ? '          - image\n' : '')
+    + '        contextWindow: ' + ctx + '\n'
+    + '        maxTokens: ' + modelObj.maxTokens + '\n'
+    + '        cost:\n          input: 0\n          output: 0\n          cacheRead: 0\n          cacheWrite: 0\n';
+  return { pi, omp };
+}
+
+function renderRecipeDialog(force) {
+  const dlg = $('recipe-dialog');
+  const r = recipeDlgId ? recipeById(recipeDlgId) : null;
+  if (!dlg || !r) return;
+  const confirmForThis = st && st.confirm && st.confirm.recipe === r.id ? st.confirm : null;
+  const sig = [r.id, st ? st.stage : '', st ? st.downing : '', colabReady(), pending,
+               confirmForThis ? confirmForThis.recipe : '', lang].join(':');
+  if (!force && sig === lastRecipeDlgSig) return;
+  const focusedInBody = document.activeElement && $('recipe-dialog-body').contains(document.activeElement)
+    && document.activeElement.tagName === 'INPUT';
+  if (!force && focusedInBody) return;
+  lastRecipeDlgSig = sig;
+  const env = r.env || {};
+  const eng = env.ENGINE || 'exl3';
+  const intel = fact(r, 'intelligence'), dec = fact(r, 'decode_tps'), ctx = fact(r, 'context');
+  const vram = fact(r, 'vram_mib'), weights = fact(r, 'weights');
+  const col = GPU_COLORS[r.gpu] || 'var(--fg)';
+  const usd = num(r.cu_per_hour * 0.0999, 2);
+  $('recipe-dialog-title').textContent = r.model + ' · ' + (r.short || r.quant || '');
+
+  const keys = recipeEditableKeys(r).filter((k) => k in env || k in recipeDlgEnv);
+  const envFields = keys.map((k) => {
+    const val = (k in recipeDlgEnv) ? recipeDlgEnv[k] : (env[k] ?? '');
+    return '<div class="rdlg-field"><label for="rf-' + esc(k) + '">' + esc(k) + '</label>'
+      + '<input id="rf-' + esc(k) + '" data-env-key="' + esc(k) + '" value="' + esc(val) + '" /></div>';
+  }).join('');
+
+  const snips = recipeClientSnippets(r);
+  const cliCmd = recipeCliCommand(r, recipeDlgEnv);
+
+  $('recipe-dialog-body').innerHTML =
+    '<div class="rdlg-badges">'
+    + '<span class="tag"><i class="p-dot-sw" style="background:' + col + ';margin-right:5px"></i>' + esc(r.card) + '</span>'
+    + '<span class="tag">' + esc(eng) + '</span>'
+    + '<span class="tag' + (r.verified ? ' solid' : '') + '">' + esc(t('status.' + r.status, null, r.status)) + '</span>'
+    + (recipeDlgFront ? '<span class="tag solid">' + esc(t('pareto.badge')) + '</span>' : '')
+    + '</div>'
+    + '<div class="rdlg-kpis">'
+    + '<div class="rdlg-kpi"><small>' + esc(t('gpu.kpi.intel')) + '</small><b>'
+    + (intel && intel.v != null ? num(intel.v, 0) : '—') + '</b><span>AA v5</span></div>'
+    + '<div class="rdlg-kpi"><small>' + esc(t('gpu.kpi.tps')) + '</small><b>'
+    + (dec && dec.v != null ? num(dec.v, 1) : '—') + '</b><span>' + esc(dec && dec.measured ? 'measured t/s' : 'est. t/s') + '</span></div>'
+    + '<div class="rdlg-kpi"><small>Cost</small><b>' + num(r.cu_per_hour, 2) + '</b><span>CU/h · ~$' + esc(usd) + '/h</span></div>'
+    + '<div class="rdlg-kpi"><small>' + esc(t('fact.eta_min')) + '</small><b>~' + num(r.eta_min, 0) + 'm</b><span>'
+    + (weights && weights.v ? num(weights.v, 1) + ' GiB' : '') + (vram && vram.v ? ' · ' + num(vram.v / 1024, 0) + 'G VRAM' : '') + '</span></div>'
+    + '</div>'
+    + (confirmForThis ? confirmHTML(confirmForThis) : '')
+    + '<div class="rdlg-sec"><h2>' + esc(t('rdlg.sec.info')) + '</h2><div class="rdlg-grid">'
+    + '<div class="rdlg-field"><label>' + esc(t('rdlg.f.recipe')) + '</label><input readonly value="' + esc(r.id) + '" /></div>'
+    + '<div class="rdlg-field"><label>' + esc(t('rdlg.f.model')) + '</label><input readonly value="' + esc(r.served_id || '') + '" /></div>'
+    + '<div class="rdlg-field"><label>' + esc(t('rdlg.f.repo')) + '</label><input readonly value="' + esc(env.MODEL_REPO || '') + '" /></div>'
+    + '<div class="rdlg-field"><label>' + esc(t('rdlg.f.rev')) + '</label><input readonly value="' + esc((env.MODEL_REVISION || '').slice(0, 16)) + '" /></div>'
+    + '<div class="rdlg-field"><label>' + esc(t('rdlg.f.engine')) + '</label><input readonly value="' + esc(eng + ' · ' + (r.quant || '')) + '" /></div>'
+    + '<div class="rdlg-field"><label>' + esc(t('rdlg.f.ctx')) + '</label><input readonly value="' + esc(ctx && ctx.v ? num(ctx.v, 0) + ' (' + ktok(ctx.v) + ')' : '—') + '" /></div>'
+    + '</div></div>'
+    + (envFields ? '<div class="rdlg-sec"><h2>' + esc(t('rdlg.sec.env')) + '</h2><div class="rdlg-grid">' + envFields + '</div></div>' : '')
+    + '<div class="rdlg-sec"><h2>' + esc(t('rdlg.sec.cli')) + '</h2>'
+    + '<pre class="rdlg-pre" id="rdlg-cli-pre">' + esc(cliCmd) + '</pre>'
+    + '<div class="log-bar" style="margin-top:8px">'
+    + '<button type="button" class="btn" data-act="rdlg-copycmd">' + ico('copy') + esc(t('rdlg.btn.copycmd')) + '</button>'
+    + '</div></div>'
+    + '<div class="rdlg-sec"><h2>' + esc(t('rdlg.sec.clients')) + '</h2>'
+    + '<div class="log-bar">'
+    + btn('client-cfg', t('clients.btn.both'), 'primary', 'zap', 'data-target="both"')
+    + '<button type="button" class="btn" data-act="rdlg-copypi">' + ico('copy') + esc(t('rdlg.btn.copypi')) + '</button>'
+    + '<button type="button" class="btn" data-act="rdlg-copyomp">' + ico('copy') + esc(t('rdlg.btn.copyomp')) + '</button>'
+    + '</div>'
+    + details('rdlg-pi', 'pi (~/.pi/agent/models.json)', snips.pi)
+    + details('rdlg-omp', 'omp (~/.omp/agent/models.yml)', snips.omp)
+    + '</div>';
+
+  const s = st ? st.stage : 'idle';
+  const canStart = r.runnable && colabReady() && !BUSY.includes(s) && s !== 'ready' && s !== 'attached' && !st.downing && !confirmForThis;
+  $('recipe-dialog-foot').innerHTML =
+    '<button type="button" class="btn" data-act="rdlg-select">' + ico('check') + esc(t('rdlg.btn.select')) + '</button>'
+    + '<span class="spacer"></span>'
+    + (confirmForThis ? ''
+      : '<button type="button" class="btn primary" data-act="rdlg-start"' + (canStart && !pending ? '' : ' disabled') + '>'
+        + ico('play') + esc(t('rdlg.btn.start')) + '</button>');
+}
+
+function openRecipeDialog(rid, onFront) {
+  const r = recipeById(rid);
+  if (!r) return;
+  hideParetoHover();
+  hideTip();
+  recipeDlgId = rid;
+  recipeDlgFront = !!onFront;
+  recipeDlgEnv = {};
+  for (const k of recipeEditableKeys(r)) {
+    if (r.env && k in r.env) recipeDlgEnv[k] = r.env[k];
+  }
+  renderRecipeDialog(true);
+  const dlg = $('recipe-dialog');
+  if (!dlg.open) dlg.showModal();
+}
 function showTip(el) {
   const text = el.dataset.tip;
   const tip = $('tip');
@@ -2022,31 +3048,223 @@ function hideTip() {
   tipFor = null;
 }
 document.addEventListener('pointerover', (e) => {
+  const pt = e.target.closest && e.target.closest('[data-pareto-id]');
+  if (pt) {
+    hideTip();
+    if (pt !== paretoHoverFor) showParetoHover(pt);
+    return;
+  }
   const el = e.target.closest && e.target.closest('[data-tip]');
   if (!el || el === tipFor) return;
   clearTimeout(tipTimer);
   tipTimer = setTimeout(() => showTip(el), 90);
 });
 document.addEventListener('pointerout', (e) => {
+  const pt = e.target.closest && e.target.closest('[data-pareto-id]');
+  if (pt && !pt.contains(e.relatedTarget)) hideParetoHover();
   const el = e.target.closest && e.target.closest('[data-tip]');
   if (el && !el.contains(e.relatedTarget)) hideTip();
 });
 document.addEventListener('focusin', (e) => {
+  const pt = e.target.closest && e.target.closest('[data-pareto-id]');
+  if (pt) { hideTip(); return showParetoHover(pt); }
   const el = e.target.closest && e.target.closest('[data-tip]');
   if (el) showTip(el);
 });
-document.addEventListener('focusout', hideTip);
-$('rail').addEventListener('scroll', hideTip, { passive: true });
+document.addEventListener('focusout', () => { hideTip(); hideParetoHover(); });
+$('rail').addEventListener('scroll', () => { hideTip(); hideParetoHover(); }, { passive: true });
+
+// ---- live verbose logs (SSE) + modal console ------------------------------------- //
+let lastRailLogSig = '';
+let lastDlgLogSig = '';
+
+function logLineHTML(e) {
+  return '<div class="ll ' + esc(e.level || 'info') + '">'
+    + '<span class="ll-ts">' + esc(e.time || '') + '</span>'
+    + '<span class="ll-cat">' + esc(e.cat || 'ctrl') + '</span>'
+    + '<span class="ll-msg">' + esc(e.msg || '') + '</span></div>';
+}
+
+function logLinePlain(e) {
+  const lvl = e.level === 'error' ? 'ERR  ' : e.level === 'warn' ? 'WARN ' : e.level === 'debug' ? 'DBG  ' : '';
+  return (e.time || '') + ' [' + (e.cat || 'ctrl') + '] ' + lvl + (e.msg || '');
+}
+
+function filteredLogs() {
+  const minR = LOG_RANK[logLevel] ?? 0;
+  const q = logQuery.trim().toLowerCase();
+  return logBuf.filter((e) => {
+    if (logCat !== 'all' && e.cat !== logCat) return false;
+    if ((LOG_RANK[e.level] ?? 1) < minR) return false;
+    if (q && !(e.msg || '').toLowerCase().includes(q) && !(e.cat || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function syncLogDialogChrome() {
+  const dlg = $('log-dialog');
+  if (!dlg) return;
+  $('log-dialog-title').textContent = t('logs.title');
+  const tag = $('log-stream-tag');
+  tag.textContent = t(logStreamOk ? 'logs.stream.live' : 'logs.stream.reconnecting');
+  tag.className = 'tag' + (logStreamOk ? ' solid' : '');
+  $('log-search').placeholder = t('logs.search');
+  $('log-dialog-body').dataset.empty = t('logs.empty');
+  $('log-dialog-hint').textContent = t('logs.hint');
+  const vb = $('log-verbose-btn');
+  vb.textContent = t('logs.verbose');
+  vb.classList.toggle('on', logVerbose);
+  vb.setAttribute('aria-pressed', String(logVerbose));
+  const fb = $('log-follow-btn');
+  fb.textContent = t('logs.follow');
+  fb.classList.toggle('on', logFollow);
+  fb.setAttribute('aria-pressed', String(logFollow));
+  dlg.querySelector('[data-act="log-copy"]').innerHTML = ico('copy') + esc(t('logs.copy'));
+  dlg.querySelector('[data-act="log-download"]').innerHTML = ico('download') + esc(t('logs.download'));
+  dlg.querySelector('[data-act="log-clear"]').innerHTML = ico('trash') + esc(t('logs.clear'));
+  $('log-cats').innerHTML = LOG_CATS.map((c) =>
+    '<button type="button" data-act="log-cat" data-cat="' + c + '" aria-pressed="' + (logCat === c) + '">' + esc(c) + '</button>'
+  ).join('');
+}
+
+function renderLogViews(force) {
+  const lastSeq = logBuf.length ? logBuf[logBuf.length - 1].seq : 0;
+  const railBox = $('rail-log-box');
+  if (railBox) {
+    const sig = lastSeq + ':' + logBuf.length + ':' + lang;
+    if (force || sig !== lastRailLogSig) {
+      lastRailLogSig = sig;
+      const stick = railBox.scrollHeight - railBox.scrollTop - railBox.clientHeight < 16;
+      railBox.innerHTML = logBuf.slice(-80).map(logLineHTML).join('');
+      if (stick) railBox.scrollTop = railBox.scrollHeight;
+    }
+  }
+  const dlg = $('log-dialog');
+  if (dlg && dlg.open) {
+    const items = filteredLogs();
+    const sig = lastSeq + ':' + items.length + ':' + logCat + ':' + logLevel + ':' + logQuery + ':' + lang;
+    if (force || sig !== lastDlgLogSig) {
+      lastDlgLogSig = sig;
+      const body = $('log-dialog-body');
+      body.innerHTML = items.map(logLineHTML).join('');
+      if (logFollow) body.scrollTop = body.scrollHeight;
+    }
+    $('log-dialog-count').textContent = t('logs.count', { shown: items.length, total: logBuf.length });
+  }
+  const sumEl = document.querySelector('[data-v="sum-log"]');
+  if (sumEl && logBuf.length) {
+    const tail = logBuf[logBuf.length - 1];
+    const txt = '[' + tail.cat + '] ' + tail.msg;
+    if (sumEl.textContent !== txt) sumEl.textContent = txt;
+  }
+}
+
+function openLogDialog() {
+  const dlg = $('log-dialog');
+  if (!dlg) return;
+  logHasErr = false;
+  syncLogDialogChrome();
+  if (!dlg.open) dlg.showModal();
+  renderHeader();
+  renderLogViews(true);
+}
+
+function connectLogStream() {
+  if (gone || !window.EventSource) return;
+  if (logES) { try { logES.close(); } catch (e) { /* ignore */ } logES = null; }
+  const es = new EventSource('/control/logs/stream?tail=300');
+  logES = es;
+  es.onopen = () => {
+    logStreamOk = true;
+    syncLogDialogChrome();
+  };
+  es.onmessage = (ev) => {
+    let d = null;
+    try { d = JSON.parse(ev.data); } catch (e) { return; }
+    if (d && d.init) {
+      logBuf = Array.isArray(d.lines) ? d.lines : [];
+      if (typeof d.verbose === 'boolean') logVerbose = d.verbose;
+      renderLogViews(true);
+      return;
+    }
+    if (!d || typeof d.seq !== 'number') return;
+    if (logBuf.length && logBuf[logBuf.length - 1].seq >= d.seq) return;
+    logBuf.push(d);
+    if (logBuf.length > 2000) logBuf.splice(0, logBuf.length - 2000);
+    if (d.level === 'error' && !($('log-dialog') && $('log-dialog').open)) {
+      logHasErr = true;
+      renderHeader();
+    }
+    renderLogViews(false);
+  };
+  es.onerror = () => {
+    logStreamOk = false;
+    syncLogDialogChrome();
+  };
+}
+
+// Fallback for browsers without native <dialog closedby="any"> (e.g. Safari)
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, dlg) => {
+    const r = dlg.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedOutside = false;
+    dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dlg); });
+    dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+  }
+}
+
+$('log-dialog').addEventListener('close', () => { $('log-dialog').returnValue = ''; });
+$('pareto-dialog').addEventListener('close', () => { $('pareto-dialog').returnValue = ''; hideParetoHover(); });
+$('recipe-dialog').addEventListener('close', () => { $('recipe-dialog').returnValue = ''; recipeDlgId = null; });
+$('recipe-dialog-body').addEventListener('input', (e) => {
+  const inp = e.target.closest && e.target.closest('input[data-env-key]');
+  if (!inp || !recipeDlgId) return;
+  recipeDlgEnv[inp.dataset.envKey] = inp.value;
+  const r = recipeById(recipeDlgId);
+  const pre = $('rdlg-cli-pre');
+  if (r && pre) pre.textContent = recipeCliCommand(r, recipeDlgEnv);
+});
+$('log-search').addEventListener('input', (e) => {
+  logQuery = e.target.value;
+  renderLogViews(true);
+});
+$('log-level').addEventListener('change', (e) => {
+  logLevel = e.target.value;
+  renderLogViews(true);
+});
+$('log-dialog-body').addEventListener('scroll', (e) => {
+  const el = e.target;
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 20;
+  if (logFollow !== atBottom) {
+    logFollow = atBottom;
+    syncLogDialogChrome();
+  }
+}, { passive: true });
 
 // ---- talking to the control plane ------------------------------------------------ //
 // After Quit: a page that goes on polling a closed port would only show errors
 function closed() {
   gone = true;
   clearInterval(poller);
+  if (logES) { try { logES.close(); } catch (e) { /* ignore */ } logES = null; }
   hideTip();
   document.body.innerHTML = '<div class="closed"><span class="mark" aria-hidden="true"></span><p>'
     + esc(t('quit.done')) + '</p></div>';
   document.title = 'collabosm';
+}
+
+async function refreshClients() {
+  if (gone) return;
+  try {
+    const r = await fetch('/control/clients', { cache: 'no-store' });
+    if (r.ok) {
+      clientsState = await r.json();
+      render();
+    }
+  } catch (e) { /* ignore */ }
 }
 
 async function refresh() {
@@ -2055,6 +3273,15 @@ async function refresh() {
     const r = await fetch('/control/status', { cache: 'no-store' });
     st = await r.json();
     down = null;
+    if (typeof st.log_verbose === 'boolean' && st.log_verbose !== logVerbose) {
+      logVerbose = st.log_verbose;
+      syncLogDialogChrome();
+    }
+    const modelNow = st.live_model || null;
+    if (modelNow !== lastClientsModel) {
+      lastClientsModel = modelNow;
+      refreshClients();
+    }
   } catch (e) {
     down = String(e);
   }
@@ -2104,6 +3331,7 @@ function setLang(l) {
   document.cookie = 'collabosm_lang=' + l + '; path=/; max-age=31536000; SameSite=Strict';
   document.documentElement.lang = HTML_LANG[l];
   for (const k of Object.keys(drawn)) delete drawn[k];
+  syncLogDialogChrome();
   render();
 }
 
@@ -2119,6 +3347,152 @@ document.addEventListener('click', async (e) => {
     saveFolds();
     hideTip();
     return render();
+  }
+  if (act === 'openlogs') {
+    hideTip();
+    return openLogDialog();
+  }
+  if (act === 'pareto-mode') {
+    paretoMode = b.dataset.mode || 'ic';
+    hideTip();
+    return render();
+  }
+  if (act === 'pareto-open') {
+    hideTip();
+    const dlg = $('pareto-dialog');
+    $('pareto-dialog-title').textContent = t('pareto.title');
+    $('pareto-dialog-body').innerHTML = paretoHTML(true);
+    if (!dlg.open) dlg.showModal();
+    return;
+  }
+  if (act === 'pareto-pick') {
+    const rid = b.dataset.r;
+    if (!rid) return;
+    return openRecipeDialog(rid, b.dataset.paretoFront === '1');
+  }
+  if (act === 'rdlg-select') {
+    const r = recipeDlgId ? recipeById(recipeDlgId) : null;
+    if (!r) return;
+    choice[r.gpu] = r.id;
+    saveJSON('collabosm.choice', choice);
+    $('recipe-dialog').close();
+    const pdlg = $('pareto-dialog');
+    if (pdlg && pdlg.open) pdlg.close();
+    render();
+    toast(t('pareto.picked', { model: r.model + ' · ' + (r.short || ''), card: r.card }));
+    const sel = document.querySelector('select[data-gpu="' + r.gpu + '"]');
+    if (sel) sel.closest('.gpu')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+  if (act === 'rdlg-copycmd') {
+    const r = recipeDlgId ? recipeById(recipeDlgId) : null;
+    if (!r) return;
+    const cmd = recipeCliCommand(r, recipeDlgEnv);
+    const ok = await copyText(cmd);
+    toast(ok ? t('rdlg.copied.cmd') : cmd);
+    return;
+  }
+  if (act === 'rdlg-copypi' || act === 'rdlg-copyomp') {
+    const r = recipeDlgId ? recipeById(recipeDlgId) : null;
+    if (!r) return;
+    const snips = recipeClientSnippets(r);
+    const which = act === 'rdlg-copypi' ? 'pi' : 'omp';
+    const ok = await copyText(snips[which]);
+    toast(ok ? t('clients.cfg.copied', { name: which }) : snips[which].slice(0, 120));
+    return;
+  }
+  if (act === 'rdlg-start') {
+    const r = recipeDlgId ? recipeById(recipeDlgId) : null;
+    if (!r || pending) return;
+    choice[r.gpu] = r.id;
+    saveJSON('collabosm.choice', choice);
+    const res = await post('/control/select', { recipe: r.id });
+    if (res && res.code === 'colab_setup') {
+      $('recipe-dialog').close();
+      const pdlg = $('pareto-dialog');
+      if (pdlg && pdlg.open) pdlg.close();
+      folds.colab = true;
+      saveFolds();
+      render();
+    }
+    say(res);
+    return;
+  }
+  if (act === 'log-cat') {
+    logCat = b.dataset.cat || 'all';
+    syncLogDialogChrome();
+    return renderLogViews(true);
+  }
+  if (act === 'log-follow') {
+    logFollow = !logFollow;
+    syncLogDialogChrome();
+    if (logFollow) {
+      const body = $('log-dialog-body');
+      if (body) body.scrollTop = body.scrollHeight;
+    }
+    return;
+  }
+  if (act === 'log-copy') {
+    const items = ($('log-dialog') && $('log-dialog').open) ? filteredLogs() : logBuf;
+    const text = items.map(logLinePlain).join('\n');
+    if (!text) return;
+    const ok = await copyText(text);
+    toast(ok ? t('logs.copied', { n: items.length }) : text.slice(0, 120));
+    return;
+  }
+  if (act === 'log-download') {
+    const items = filteredLogs();
+    const blob = new Blob([items.map(logLinePlain).join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'collabosm-' + new Date().toISOString().replace(/[:.]/g, '-') + '.log';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return;
+  }
+  if (act === 'log-verbose') {
+    const next = !logVerbose;
+    logVerbose = next;
+    syncLogDialogChrome();
+    render();
+    try {
+      const res = await fetch('/control/logs/config', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verbose: next }),
+      });
+      const j = await res.json();
+      if (typeof j.verbose === 'boolean') logVerbose = j.verbose;
+    } catch (err) { /* ignore */ }
+    syncLogDialogChrome();
+    return render();
+  }
+  if (act === 'log-clear') {
+    logBuf = [];
+    logHasErr = false;
+    renderLogViews(true);
+    renderHeader();
+    try {
+      const res = await fetch('/control/logs/clear', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      say(await res.json());
+    } catch (err) { /* ignore */ }
+    return;
+  }
+  if (act === 'copy-cmd') {
+    const cmd = b.dataset.cmd || '';
+    if (!cmd) return;
+    const ok = await copyText(cmd);
+    toast(ok ? t('clients.cmd.copied', { cmd }) : cmd);
+    return;
+  }
+  if (act === 'copy-cfg') {
+    const id = b.dataset.target;
+    const snip = clientsState && clientsState.snippets && clientsState.snippets[id];
+    if (!snip) return;
+    const ok = await copyText(snip);
+    toast(ok ? t('clients.cfg.copied', { name: id }) : snip.slice(0, 120));
+    return;
   }
   if (act === 'copykey') {
     // Fetched on this click, never kept by the page: /control/status does not carry it.
@@ -2157,6 +3531,13 @@ document.addEventListener('click', async (e) => {
   }
   if (pending) return;
   hideTip();
+  if (act === 'client-cfg' || act === 'client-rm') {
+    const target = b.dataset.target || 'both';
+    const r = await post(act === 'client-cfg' ? '/control/clients/configure' : '/control/clients/remove', { target });
+    if (r && r.clients) clientsState = r.clients;
+    render();
+    return say(r);
+  }
   if (act.startsWith('colab-')) {
     const what = act.slice('colab-'.length);
     if (what === 'disconnect' && !confirm(t('colab.disconnect.confirm'))) return;
@@ -2180,7 +3561,12 @@ document.addEventListener('click', async (e) => {
     }
     say(r);
   } else if (act === 'go' && st && st.confirm) {
-    say(await post('/control/select', { recipe: st.confirm.recipe, confirm: true }));
+    const res = await post('/control/select', { recipe: st.confirm.recipe, confirm: true });
+    if (res && res.ok) {
+      if ($('recipe-dialog').open) $('recipe-dialog').close();
+      if ($('pareto-dialog').open) $('pareto-dialog').close();
+    }
+    say(res);
   } else if (act === 'cancel') say(await post('/control/cancel', {}));
   else if (act === 'stop') say(await post('/control/stop', {}));
   else if (act === 'couple') say(await post('/control/couple', {}));
@@ -2209,6 +3595,15 @@ function toggleRail(force) {
 $('toggle').addEventListener('click', () => toggleRail());
 addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleRail(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+    e.preventDefault();
+    const dlg = $('log-dialog');
+    if (dlg.open) dlg.close(); else openLogDialog();
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('[data-act="pareto-pick"]')) {
+    e.preventDefault();
+    e.target.closest('[data-act="pareto-pick"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }
   if (e.key === 'Escape') hideTip();
 });
 
@@ -2239,6 +3634,8 @@ $('ui').addEventListener('load', () => {
 
 if (innerWidth < 900) $('main').classList.add('collapsed');
 setLang(lang);
+connectLogStream();
+refreshClients();
 refresh();
 const poller = setInterval(refresh, 1500);
 </script>

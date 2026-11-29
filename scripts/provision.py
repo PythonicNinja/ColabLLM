@@ -51,7 +51,7 @@ import recipe as registry  # noqa: E402
 # what serve.sh launches on the VM, and what it reads its state with; api_server.py
 # above all -- the kit once shipped without it, and a fresh clone waited 50 paid
 # minutes for a /health that nothing could answer
-KIT = ("api_server.py", "bootstrap.sh", "serve.sh", "strata.sh", "maya.sh", "status.py", "probe_gpu.py")
+KIT = ("api_server.py", "bootstrap.sh", "serve.sh", "strata.sh", "maya.sh", "vllm.sh", "status.py", "probe_gpu.py")
 
 # Runs on the VM. A re-attached box still has the last run's STATUS and endpoint.json:
 # they go first, so nothing can take the old service for the new one. serve.sh is
@@ -202,6 +202,11 @@ def cmd_up(a) -> int:
                E.get("STRATA_MODEL") or "?", E.get("STRATA_CONTEXT") or "?", E.get("STRATA_KV") or "?",
                E.get("STRATA_VISION") or "none", E.get("STRATA_CUDA") or "?",
                ", engine " + E["STRATA_ENGINE_ARGS"] if E.get("STRATA_ENGINE_ARGS") else ""))
+    elif E.get("ENGINE") == "vllm":
+        say("  vLLM: max_len=%s kv=%s util=%s tool_parser=%s reasoning_parser=%s"
+            % (E.get("VLLM_MAX_LEN") or "?", E.get("VLLM_KV_DTYPE") or "auto",
+               E.get("VLLM_GPU_UTIL") or "0.90", E.get("VLLM_TOOL_PARSER") or "none",
+               E.get("VLLM_REASONING_PARSER") or "none"))
     else:
         say("  cache=%s cq=%s ccs=%sGB rcs=%sGB ndt=%s gcs=%s vision=%s yarn=%s"
             % (E.get("CACHE_SIZE") or "?", E.get("CACHE_QUANT") or "?", E.get("CPU_CACHE_GB") or "0",
