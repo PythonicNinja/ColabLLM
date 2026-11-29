@@ -12,8 +12,9 @@ Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**,
 
 1. **Interactive Pareto frontier selector** — compare **Intelligence (Artificial Analysis v5.0)**, **cost (Colab Units / hour)**, and **speed (Tokens/s)** across `Intel / CU`, `Intel / t/s`, and `t/s / CU` views. Hover any point for full details, or click a point to open a prefilled configuration modal with editable engine flags, `pi`/`omp` snippets, and billing-confirmed start.
 2. **Keyboard-first UX (`⌘K`, `/`, `?`)** — fuzzy-search all 25 GPU & TPU recipes and actions via **`⌘K` / `Ctrl+K`** Command Palette, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open the shortcuts & workflow guide with **`?`**, and monitor live SSE server logs with **`⌘J` / `Ctrl+J`**.
-3. **7 Colab GPU & TPU tiers · 25 pinned recipes (12/2026)** — supports **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `strata`, and `maya` engines.
-4. **One-click `omp` & `pi` client config & `google-colab-cli 0.8+` keyring auth** — merges the local endpoint into `~/.omp/agent/models.yml` and `~/.pi/agent/models.json` without touching other providers or keys, with native OS keyring auth and automatic API-key redaction in logs.
+3. **8 Colab GPU & TPU tiers · 28 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `strata`, and `maya` engines.
+4. **Live Colab VM detection, Refresh & Apply** — started a GPU/TPU directly in the Colab web UI? Click **Refresh** under **Live Colab VMs** (or run it from `⌘K`) to fetch your currently assigned Colab runtime and deploy any fitting recipe straight onto that existing VM without creating a second one.
+5. **One-click `omp` & `pi` client config & `google-colab-cli 0.8+` keyring auth** — merges the local endpoint into `~/.omp/agent/models.yml` and `~/.pi/agent/models.json` without touching other providers or keys, with native OS keyring auth and automatic API-key redaction in logs.
 
 ---
 
@@ -93,10 +94,11 @@ In the right-hand **Colab** section:
 
 ## Supported Hardware & Recipes
 
-Run `python3 scripts/recipe.py list` for the full list of 25 pinned recipes:
+Run `python3 scripts/recipe.py list` for the full list of 28 pinned recipes:
 
 | Accelerator | Type | Memory | Est. CU/h | Engines | Example models |
 |---|---|---:|---:|---|---|
+| **T4-16G** | GPU | 16 GB VRAM | ~1.17 | `vllm` | Qwen3-14B (AWQ), Qwen3.5-9B (AWQ), Qwen3-8B (AWQ) |
 | **L4-24G** | GPU | 24 GB VRAM | ~1.80 | `exl3`, `vllm` | Qwen3.8-27B (4-bit), Gemma 4 26B A4B (AWQ) |
 | **TPU v5e-1** | TPU | 16 GB HBM | ~2.95 | `vllm-tpu` | Qwen3-8B (FP8), Gemma 4 E2B (BF16), Qwen3.5-4B (BF16) |
 | **TPU v6e-1 (Trillium)** | TPU | 32 GB HBM | ~4.05 | `vllm-tpu` | Gemma 4 26B A4B (FP8), Qwen3-14B (FP8), Gemma 4 E4B (BF16), Qwen3.5-9B (BF16) |

@@ -221,12 +221,18 @@ def cmd_up(a) -> int:
                E.get("VISION") or "0", E.get("YARN_FACTOR") or "0"))
 
     # ---- 1. the box
-    say("restoring/creating the %s (%s) box, shape %s (session: %s)"
-        % (E["ACCELERATOR"], variant, E["SHAPE"], session))
+    target_ep = getattr(a, "endpoint", None) or E.get("COLAB_ENDPOINT") or None
+    if target_ep:
+        say("attaching to existing Colab VM %s (session: %s)" % (target_ep, session))
+    else:
+        say("restoring/creating the %s (%s) box, shape %s (session: %s)"
+            % (E["ACCELERATOR"], variant, E["SHAPE"], session))
     restore_args = [cli_python(), os.path.join(HERE, "restore.py"), "-n", session,
                     "--accelerator", E["ACCELERATOR"], "--variant", variant,
                     "--shape", E["SHAPE"], "--min-vram-gib", E["MIN_VRAM_GIB"]]
-    if E.get("STRATA_BUILD") == "1":
+    if target_ep:
+        restore_args.extend(["--endpoint", target_ep])
+    if E.get("STRATA_BUILD") == "1" and not target_ep:
         # This pairing is specifically the 40 GiB card, not the high-memory A100.
         restore_args.extend(["--max-vram-gib", "45"])
     rc = stream(restore_args)
@@ -367,6 +373,7 @@ def main(argv: list) -> int:
     up = sub.add_parser("up", help="restore or create the box, then bootstrap and serve the recipe")
     up.add_argument("--recipe", help="recipe id (default $RECIPE, else %s)" % registry.DEFAULT)
     up.add_argument("--session", help="local session name (default $SESSION, else collabosm)")
+    up.add_argument("--endpoint", help="attach to an already-live Colab endpoint instead of creating a new VM")
     dn = sub.add_parser("down", help="stop the session")
     dn.add_argument("--session", help="default $SESSION, else collabosm")
     dn.add_argument("--endpoint", help="the session's endpoint, to put back a dropped record first")

@@ -182,7 +182,9 @@ NO_BEAT = {"at": None, "ok": None, "err": None, "data": None, "tried_at": None}
 ENDPOINT_ID = re.compile(r"^[A-Za-z0-9-]+$")
 
 SESSION_LINE = re.compile(
-    r"^\s*\[(?P<name>[^\]]+)\]\s+(?P<endpoint>\S+)\s*\|\s*Hardware:\s*(?P<hw>[^|\n]+)", re.M)
+    r"^\s*\[(?P<name>[^\]]+)\]\s+(?P<endpoint>\S+)\s*\|\s*Hardware:\s*(?P<hw>[^|\n]+)"
+    r"(?:\s*\|\s*Shape:\s*(?P<shape>[^|\n]+))?"
+    r"(?:\s*\|\s*Variant:\s*(?P<variant>[^|\n]+))?", re.M)
 
 
 def _note(key: str, **args) -> dict:
@@ -295,17 +297,97 @@ def _needs_sign_in(out: str) -> bool:
     return "To authorize colab-cli" in out or "Enter the authorization code" in out
 
 
+def _session_vram_gb(hardware: str, shape: str | None = None, endpoint: str | None = None) -> int | None:
+    hw = (hardware or "").upper()
+    sh = (shape or "").lower()
+    ep = (endpoint or "").lower()
+    if hw == "T4":
+        return 16
+    if hw == "L4":
+        return 24
+    if hw == "A100":
+        return 80 if ("high" in sh or "hm" in sh or "-hm-" in ep) else 40
+    if hw == "G4":
+        return 96
+    if hw == "H100":
+        return 80
+    if hw == "V6E1":
+        return 32
+    if hw == "V5E1":
+        return 16
+    return None
+
+
+def _fitting_recipes(session: dict, recipes: list | None = None) -> list:
+    """Runnable recipe IDs that fit a live Colab VM, exact-tier matches first."""
+    recs = [r for r in (recipes if recipes is not None else RECIPES) if r.get("runnable")]
+    hw = (session.get("hardware") or "").upper()
+    sh = (session.get("shape") or "").lower()
+    ep = (session.get("endpoint") or "").lower()
+    variant = (session.get("variant") or ("TPU" if hw in ("V5E1", "V6E1") else "GPU")).upper()
+    vram = _session_vram_gb(hw, sh, ep)
+    if not vram or hw in ("NONE", "CPU"):
+        return []
+    is_hm = "high" in sh or "hm" in sh or "-hm-" in ep
+
+    exact = []
+    compatible = []
+    for r in recs:
+        r_var = (r.get("variant") or "GPU").upper()
+        if r_var != variant:
+            continue
+        r_acc = (r.get("accelerator") or "").upper()
+        r_vram = int(r.get("vram_gb") or 0)
+        if r_vram > vram:
+            continue
+        # T4 (sm_75 Turing) needs T4-safe FP16/AWQ recipes; Ampere+/Blackwell/Hopper quants don't run on it
+        if hw == "T4" and r_acc != "T4":
+            continue
+        # Blackwell-only NVFP4 checkpoints require G4 (sm_120)
+        if r_acc == "G4" and "nvfp4" in (r.get("id") or "").lower() and hw != "G4":
+            continue
+        if r_acc == hw:
+            if hw == "A100":
+                if (is_hm and r.get("shape") == "hm") or (not is_hm and r.get("shape") != "hm"):
+                    exact.append(r["id"])
+                elif is_hm:
+                    compatible.append(r["id"])
+            else:
+                exact.append(r["id"])
+        else:
+            compatible.append(r["id"])
+    return exact + compatible
+
+
 def _parse_sessions(out: str) -> list:
-    """`colab sessions` prints `[name] endpoint | Hardware: A100 | Variant: GPU`.
+    """`colab sessions` prints `[name] endpoint | Hardware: A100 | Shape: High-RAM | Variant: GPU`.
 
     The old pattern only counted lines that *start* with an accelerator name, so
     a live A100 read as 0 billing instances -- the one number that must not lie.
     """
-    found = [{"name": m.group("name"), "endpoint": m.group("endpoint"),
-              "hardware": m.group("hw").strip()} for m in SESSION_LINE.finditer(out)]
+    found = []
+    for m in SESSION_LINE.finditer(out):
+        hw = m.group("hw").strip()
+        shape = (m.group("shape") or "").strip() or None
+        variant = (m.group("variant") or "").strip().upper() or ("TPU" if hw.upper() in ("V5E1", "V6E1") else "GPU")
+        rec = {
+            "name": m.group("name"),
+            "endpoint": m.group("endpoint"),
+            "hardware": hw,
+            "shape": shape,
+            "variant": variant,
+        }
+        rec["vram_gb"] = _session_vram_gb(hw, shape, rec["endpoint"])
+        rec["fitting_recipes"] = _fitting_recipes(rec)
+        found.append(rec)
     if not found:        # an older CLI printed one accelerator per line
-        found = [{"name": None, "endpoint": None, "hardware": m.group(1)}
-                 for m in re.finditer(r"^\s*(A100|T4|L4|H100|G4|V5E1|V6E1)\b", out, re.M)]
+        for m in re.finditer(r"^\s*(A100|T4|L4|H100|G4|V5E1|V6E1)\b", out, re.M):
+            hw = m.group(1)
+            variant = "TPU" if hw in ("V5E1", "V6E1") else "GPU"
+            rec = {"name": None, "endpoint": None, "hardware": hw, "shape": None, "variant": variant}
+            rec["vram_gb"] = _session_vram_gb(hw)
+            rec["fitting_recipes"] = _fitting_recipes(rec)
+            found.append(rec)
     return found
 
 
@@ -659,10 +741,13 @@ class Control:
         st["colab"] = self.colab.snapshot()
         return st
 
-    def select(self, recipe_id: str, confirm: bool = False) -> dict:
+    def select(self, recipe_id: str, confirm: bool = False, endpoint: str | None = None) -> dict:
         recipe = next((r for r in RECIPES if r["id"] == recipe_id), None)
         if recipe is None:
             return {"ok": False, "code": "unknown_recipe"}
+        ep = (endpoint or "").strip() or None
+        if ep and not ENDPOINT_ID.match(ep):
+            return {"ok": False, "code": "bad_endpoint"}
         # judged on an answer: a Start pressed while the first look is still out waits
         colab = self.colab.settled(15)
         with self.lock:
@@ -687,10 +772,20 @@ class Control:
             if colab["stage"] != "connected":
                 # no CLI, or no sign-in: `up` would fail at its first Colab call
                 return {"ok": False, "code": "colab_setup", "stage": colab["stage"]}
+            if ep is None and confirm and self.state.get("confirm"):
+                # Carry over target endpoint from the pending confirmation card
+                if self.state["confirm"].get("recipe") == recipe["id"]:
+                    ep = self.state["confirm"].get("existing_endpoint")
+            live_sess = None
+            if ep:
+                live_sess = next(
+                    (s for s in (self.state["billing"].get("sessions") or []) if s.get("endpoint") == ep),
+                    None,
+                )
             bal = self.state.get("balance") or {}
             left = bal["cu"] if bal.get("cu") is not None else self.state["cu_left"]
             need = round(recipe["cu_per_hour"] * ((recipe["eta_min"] + 5) / 60.0), 2)
-            if left < max(3.0, need):
+            if left < max(3.0, need) and not ep:
                 return {"ok": False, "code": "budget", "cu_left": round(left, 1),
                         "cu_need": round(need, 1)}
             warn = {"recipe": recipe["id"], "card": recipe["card"], "model": recipe["model"],
@@ -706,20 +801,25 @@ class Control:
                     "cu_left_after": round(left - need, 2),
                     "balance_real": bal.get("cu") is not None,
                     "idle_stop_min": self.idle_stop_min,
-                    "max_session_h": self.max_session_h}
+                    "max_session_h": self.max_session_h,
+                    "existing_endpoint": ep,
+                    "existing_hardware": (live_sess or {}).get("hardware"),
+                    "reuses_vm": bool(ep)}
             if not confirm:
                 self.state["confirm"] = warn
-                self.emit("ctrl", "info", "select %s (%s · %s, %.2f CU/h) -> awaiting confirmation"
-                          % (recipe["id"], recipe["card"], recipe["model"], recipe["cu_per_hour"]))
+                self.emit("ctrl", "info", "select %s (%s · %s, %.2f CU/h%s) -> awaiting confirmation"
+                          % (recipe["id"], recipe["card"], recipe["model"], recipe["cu_per_hour"],
+                             (", existing VM " + ep) if ep else ""))
                 return {"ok": True, "code": "confirm_required", "warning": warn}
             # taken before the lock is released: a second confirmed select (another
             # tab, a double click) must find the stage busy, not start a second VM
             self.state.update(stage="requesting", confirm=None)
-        self.emit("ctrl", "info", "confirmed start %s (%s · %s, %.2f CU/h, eta ~%d min)"
-                  % (recipe["id"], recipe["card"], recipe["model"],
+        self.emit("ctrl", "info", "confirmed %s %s (%s · %s, %.2f CU/h, eta ~%d min)"
+                  % (("apply to " + ep) if ep else "start",
+                     recipe["id"], recipe["card"], recipe["model"],
                      recipe["cu_per_hour"], recipe["eta_min"]))
-        self._start_job(recipe)
-        return {"ok": True, "code": "started", "recipe": recipe["id"]}
+        self._start_job(recipe, endpoint=ep)
+        return {"ok": True, "code": "started", "recipe": recipe["id"], "endpoint": ep}
 
     def cancel(self) -> dict:
         """Forget a pending confirmation. Nothing was started, so nothing is billed.
@@ -901,7 +1001,7 @@ class Control:
 
     # ---- provisioning ---------------------------------------------------- #
 
-    def _start_job(self, recipe: dict) -> None:
+    def _start_job(self, recipe: dict, endpoint: str | None = None) -> None:
         with self.lock:
             self.epoch += 1
             self.job_recipe = recipe
@@ -912,6 +1012,8 @@ class Control:
             self.charge_started = time.time()
             self.fake_vm_down = False
             self.last_activity = time.time()
+            if endpoint and ENDPOINT_ID.match(endpoint):
+                self.known_endpoint = endpoint
             self.state.update(stage="requesting", progress=0.0,
                               note=_note("stage.requesting"), adopted=False, vm=None,
                               selected=recipe["id"], live_model=None, metrics=None,
@@ -921,23 +1023,25 @@ class Control:
         self._open_session(recipe)
         self._balance_soon()
         threading.Thread(target=self._beat, daemon=True).start()
-        threading.Thread(target=self._run, args=(recipe,), daemon=True).start()
+        threading.Thread(target=self._run, args=(recipe, endpoint), daemon=True).start()
 
-    def _up_argv(self, recipe: dict) -> list:
+    def _up_argv(self, recipe: dict, endpoint: str | None = None) -> list:
         # only the id: provision.py resolves the card, the model and every flag from
         # the same recipes.json, so the rail and a hand-run `up` cannot disagree. It
         # runs with the Colab CLI's interpreter, wherever the guide found it (natively,
         # or inside WSL): arguments, not environment, because nothing crosses into WSL
-        return self.colab.script_argv("provision.py", ["up", "--session", self.session,
-                                                       "--recipe", recipe["id"]])
+        args = ["up", "--session", self.session, "--recipe", recipe["id"]]
+        if endpoint and ENDPOINT_ID.match(endpoint):
+            args += ["--endpoint", endpoint]
+        return self.colab.script_argv("provision.py", args)
 
-    def _spawn(self, recipe: dict):
+    def _spawn(self, recipe: dict, endpoint: str | None = None):
         if self.fake:
             argv = [sys.executable, os.path.join(self.root, "frontend", "fake_provision.py")]
             return subprocess.Popen(argv, cwd=self.root, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                                     errors="replace", bufsize=1)
-        argv = self._up_argv(recipe)
+        argv = self._up_argv(recipe, endpoint=endpoint)
         env = dict(os.environ)
         env["WSL_UTF8"] = "1"        # wsl.exe otherwise prints UTF-16 for its own messages
         env["PYTHONIOENCODING"] = "utf-8"
@@ -951,9 +1055,9 @@ class Control:
                                 text=True, encoding="utf-8", errors="replace", bufsize=1,
                                 env=env, **kwargs)
 
-    def _run(self, recipe: dict) -> None:
+    def _run(self, recipe: dict, endpoint: str | None = None) -> None:
         try:
-            proc = self._spawn(recipe)
+            proc = self._spawn(recipe, endpoint=endpoint)
         except Exception as exc:
             self._fail(_note("fail.spawn", err=repr(exc)), "could not launch: %r" % exc,
                        vm_possible=False)
@@ -1675,7 +1779,7 @@ class Control:
         if not line:
             return
         self._log(line)
-        if "restoring/creating the " in line:
+        if "restoring/creating the " in line or "attaching to existing Colab VM" in line:
             return self._set_stage("requesting", _note("stage.requesting"))
         m = re.search(r"\[restore\] box: (.+)", line)
         if m:
@@ -1963,6 +2067,25 @@ class Control:
 
     def _balance_soon(self) -> None:
         threading.Thread(target=self._probe_balance, daemon=True).start()
+
+    def refresh_sessions(self) -> dict:
+        """Fetch live Colab assignments + balance right now (manual Refresh button)."""
+        if not self.fake and not self.colab.ready():
+            return {"ok": False, "code": "colab_setup", "stage": self.colab.snapshot().get("stage")}
+        self.emit("colab", "info", "refreshing live Colab sessions & balance")
+        sessions = self._probe_sessions()
+        self._probe_balance()
+        if sessions is None:
+            return {"ok": False, "code": "probe_failed"}
+        if any(s.get("ours") for s in sessions):
+            with self.lock:
+                st_stage = self.state["stage"]
+            if st_stage in ("idle", "stopped", "failed"):
+                threading.Thread(target=self.couple, args=("manual",), daemon=True).start()
+        with self.lock:
+            bal = dict(self.state.get("balance") or {})
+        return {"ok": True, "code": "sessions_refreshed", "count": len(sessions),
+                "sessions": sessions, "balance": bal}
 
     def _probe_sessions(self):
         """What the server says is billing, parsed properly, with ours marked --

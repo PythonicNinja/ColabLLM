@@ -503,11 +503,18 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(raw or b"{}")
             except Exception:
                 return self._json(400, {"error": {"message": "bad json"}})
-            res = CONTROL.select(body.get("recipe"), confirm=bool(body.get("confirm")))
-            status = {"unknown_recipe": 404, "busy": 409, "budget": 409, "placeholder": 409,
-                      "stop_first": 409, "stale_ledger": 409, "colab_setup": 409,
-                      "colab_native": 409, "attached": 409}.get(res.get("code"), 200)
+            res = CONTROL.select(
+                body.get("recipe"),
+                confirm=bool(body.get("confirm")),
+                endpoint=body.get("endpoint"),
+            )
+            status = {"unknown_recipe": 404, "bad_endpoint": 400, "busy": 409, "budget": 409,
+                      "placeholder": 409, "stop_first": 409, "stale_ledger": 409,
+                      "colab_setup": 409, "colab_native": 409, "attached": 409}.get(res.get("code"), 200)
             return self._json(status, res)
+        if path == "/control/sessions/refresh":
+            res = CONTROL.refresh_sessions()
+            return self._json(200 if res.get("ok") else 409, res)
         if path.startswith("/control/colab/"):
             # the rail's Colab guide: each answers at once, the work runs behind it
             act = {"install": CONTROL.colab_install, "connect": CONTROL.colab_connect,

@@ -29,7 +29,7 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
         reg = recipe.load(str(ROOT / "recipes.json"))
         self.assertEqual(recipe.validate(reg), [])
         gpu_ids = [g["id"] for g in reg["gpus"]]
-        for gid in ("l4", "a100-40g", "a100-80g-hm", "g4", "h100", "tpu-v5e-1", "tpu-v6e-1"):
+        for gid in ("t4", "l4", "a100-40g", "a100-80g-hm", "g4", "h100", "tpu-v5e-1", "tpu-v6e-1"):
             self.assertIn(gid, gpu_ids)
         flat = {r["id"]: r for r in recipe.flat(reg)}
         # Artificial Analysis v5.0 intelligence scores propagate from models
@@ -72,14 +72,45 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
         self.assertEqual(restore._infer_variant("A100"), "GPU")
         self.assertEqual(restore._infer_variant("G4", "GPU"), "GPU")
 
-        # _parse_sessions recognizes TPU accelerators as active billing sessions
+        # _parse_sessions recognizes TPU & browser-started T4 High-RAM sessions with fitting recipes
         parsed = control._parse_sessions(
             "[collabosm] m-tpu-123 | Hardware: V6E1 | Shape: Standard | Variant: TPU\n"
+            "[?] gpu-t4-hm-ass1c0-qvox6oogm20w | Hardware: T4 | Shape: High-RAM | Variant: GPU\n"
         )
-        self.assertEqual(len(parsed), 1)
+        self.assertEqual(len(parsed), 2)
         self.assertEqual(parsed[0]["hardware"], "V6E1")
+        self.assertEqual(parsed[0]["vram_gb"], 32)
+        self.assertIn("tpu-v6e-1/gemma4-26b-a4b-fp8", parsed[0]["fitting_recipes"])
+        self.assertEqual(parsed[1]["hardware"], "T4")
+        self.assertEqual(parsed[1]["shape"], "High-RAM")
+        self.assertEqual(parsed[1]["variant"], "GPU")
+        self.assertEqual(parsed[1]["vram_gb"], 16)
+        self.assertIn("t4/qwen3-14b-awq", parsed[1]["fitting_recipes"])
+        self.assertIn("t4/qwen35-9b-awq", parsed[1]["fitting_recipes"])
+        self.assertIn("t4/qwen3-8b-awq", parsed[1]["fitting_recipes"])
+        self.assertNotIn("a100-80g/qwen38-fn", parsed[1]["fitting_recipes"])
         parsed_legacy = control._parse_sessions("V5E1  running\n")
         self.assertEqual(parsed_legacy[0]["hardware"], "V5E1")
+
+        # select() with an explicit live endpoint marks reuses_vm=True and propagates --endpoint
+        with tempfile.TemporaryDirectory() as td:
+            c = control.Control(
+                str(ROOT), fake=True, state_dir=td, persist_ledger=False,
+                verbose=False, echo_logs=False,
+            )
+            c.state["billing"]["sessions"] = [parsed[1]]
+            res = c.select("t4/qwen3-8b-awq", confirm=False, endpoint="gpu-t4-hm-ass1c0-qvox6oogm20w")
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["code"], "confirm_required")
+            self.assertTrue(res["warning"]["reuses_vm"])
+            self.assertEqual(res["warning"]["existing_endpoint"], "gpu-t4-hm-ass1c0-qvox6oogm20w")
+            argv = c._up_argv(flat["t4/qwen3-8b-awq"], endpoint="gpu-t4-hm-ass1c0-qvox6oogm20w")
+            joined = " ".join(argv)
+            self.assertIn("--endpoint", joined)
+            self.assertIn("gpu-t4-hm-ass1c0-qvox6oogm20w", joined)
+            ref = c.refresh_sessions()
+            self.assertTrue(ref["ok"])
+            self.assertEqual(ref["code"], "sessions_refreshed")
 
         # Unassigned assign failure (billed=False) records 0 CU in ledger
         with tempfile.TemporaryDirectory() as td:

@@ -280,6 +280,8 @@ def main():
                     help="hold the VM open (bad on a metered plan)")
     ap.add_argument("--force-new", action="store_true",
                     help="create even if an unclaimed assignment is live")
+    ap.add_argument("--endpoint", default=None,
+                    help="attach to this exact live Colab endpoint (never creates a new VM)")
     ap.add_argument("--no-verify", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
@@ -311,8 +313,25 @@ def main():
             print("[restore] cannot read assignments: %r" % exc)
             return 5
 
+    # ---- 0. explicit endpoint attach: bind directly to an already-live Colab VM
+    if args.endpoint:
+        target = next((a for a in live if a.endpoint == args.endpoint), None)
+        if target is None:
+            print("[restore] !! requested endpoint %s is not live on Colab (refusing to create a new VM)"
+                  % args.endpoint)
+            return 4
+        acc_val = getattr(getattr(target, "accelerator", None), "value", args.accelerator)
+        v_attach = _infer_variant(acc_val)
+        keep_alive(state.client, target.endpoint)
+        register(state, SessionState, args.name, target.endpoint, target.runtime_proxy_info.token,
+                 target.runtime_proxy_info.url, acc_val, attached_shape(target), assignment=target,
+                 variant=v_attach)
+        print("[restore] attached to live assignment %s (no new VM, no new billing)"
+              % describe(target))
+        maybe_keepalive(state, args.name, target.endpoint, args.keepalive)
+        endpoint, granted, created = target.endpoint, attached_shape(target), False
     # ---- 1. refresh our own registration, if the VM is still ours
-    if mine and any(a.endpoint == mine.endpoint for a in live):
+    elif mine and any(a.endpoint == mine.endpoint for a in live):
         a = next(a for a in live if a.endpoint == mine.endpoint)
         keep_alive(state.client, mine.endpoint)          # 0.6 only; 0.7 has no ping
         register(state, SessionState, args.name, a.endpoint, a.runtime_proxy_info.token,
@@ -377,7 +396,7 @@ def main():
                       % (vram, args.min_vram_gib))
                 print("[restore]    Its weights and cache must be VRAM-resident, so this box")
                 print("[restore]    cannot load it at all (Flash-Next: ~63.6 GiB of weights).")
-                if created or args.shape == "hm":
+                if created or (args.shape == "hm" and not args.endpoint):
                     print("[restore]    stopping %s now, before any download; exit 6" % args.name)
                     stop_session(colab, args.name)
                     result["stopped"] = True

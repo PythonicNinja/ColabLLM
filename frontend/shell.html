@@ -235,6 +235,28 @@
   .figure.none b { color: var(--faint); font-size: 22px; font-weight: 500; }
   .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 16px; }
   .actions .btn { margin: 0; }
+  .sub-act {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 24px;
+    padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--soft);
+    color: var(--fg); font-size: 11px; font-weight: 550; letter-spacing: 0; text-transform: none;
+    cursor: pointer; transition: border-color .15s, background-color .15s;
+  }
+  .sub-act:hover:not(:disabled) { border-color: var(--fg); background: var(--raise); }
+  .sub-act:disabled { opacity: .45; cursor: not-allowed; }
+  .sub-act .ico { width: 12px; height: 12px; }
+  .live-vm {
+    padding: 12px 13px; border: 1px solid var(--line-strong); border-radius: 12px;
+    background: var(--raise);
+  }
+  .live-vm + .live-vm { margin-top: 8px; }
+  .live-vm-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .live-vm-top b { font-size: 13px; font-weight: 650; }
+  .live-vm-ep {
+    margin-top: 4px; color: var(--muted); font: 11px/1.35 var(--mono);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .live-vm .pick { margin-top: 10px; }
+  .live-vm .btn { margin-top: 10px; height: 32px; font-size: 12px; }
 
   .confirm { margin-top: 16px; padding: 16px; border: 1.5px solid var(--fg); border-radius: 14px; background: var(--raise); }
   .confirm h3 { margin: 0; font-size: 14.5px; font-weight: 650; line-height: 1.4; }
@@ -1058,6 +1080,21 @@ const I18N = {
     'help.s4': 'Point <b>pi</b>, <b>omp</b>, or any OpenAI client at the local proxy, and press <b>Stop</b> when finished.',
     'help.api.title': 'Local OpenAI-compatible endpoint',
     'help.api.note': 'Stays fixed across every GPU/TPU restart; the local proxy injects the real VM key automatically.',
+    'live.title': 'Live Colab VMs',
+    'live.refresh': 'Refresh',
+    'live.refreshing': 'Refreshing…',
+    'live.none': 'No active Colab VMs detected. Click Refresh after starting a runtime in Colab UI.',
+    'live.found': 'Found {n} active Colab VM(s).',
+    'live.found.none': 'No active Colab VMs found on your account.',
+    'live.tag.browser': 'Colab VM',
+    'live.tag.ours': 'Managed',
+    'live.apply': 'Apply recipe to this VM',
+    'live.nofit': 'No recipes fit this runtime (CPU or unsupported hardware).',
+    'confirm.apply.head': 'Apply recipe to your live VM?',
+    'confirm.apply.reuse': 'Reuses your existing live Colab VM ({ep}) — no new VM will be created.',
+    'btn.apply.go': 'Apply to live VM',
+    'cmd.act.refreshvms': 'Refresh live Colab VMs & balance',
+    'cmd.act.refreshvms.sub': 'Fetch currently running Colab UI / CLI sessions now',
     'rdlg.sec.info': 'Model & hardware',
     'rdlg.sec.env': 'Prefilled launch config (editable for CLI command)',
     'rdlg.sec.cli': 'Launch command',
@@ -1397,6 +1434,21 @@ const I18N = {
     'help.s4': '在 <b>pi</b>、<b>omp</b> 或其他客户端使用本地接口，用完点击<b>停止</b>结束计费。',
     'help.api.title': '本地 OpenAI 兼容接口',
     'help.api.note': '切换 GPU/TPU 后地址保持不变，本地代理会自动附带真实密钥。',
+    'live.title': '运行中的 Colab 算力',
+    'live.refresh': '刷新',
+    'live.refreshing': '刷新中…',
+    'live.none': '未检测到运行中的 Colab 实例。在 Colab 网页启动后点击刷新即可发现。',
+    'live.found': '发现 {n} 个运行中的 Colab 实例。',
+    'live.found.none': '当前账号没有运行中的 Colab 实例。',
+    'live.tag.browser': 'Colab 实例',
+    'live.tag.ours': '已接管',
+    'live.apply': '部署配方到此实例',
+    'live.nofit': '暂无适配此硬件的配方（例如纯 CPU 实例）。',
+    'confirm.apply.head': '将配方部署到现有实例？',
+    'confirm.apply.reuse': '复用已运行的 Colab 实例（{ep}），不会新建第二台机器。',
+    'btn.apply.go': '部署到现有实例',
+    'cmd.act.refreshvms': '刷新运行中的 Colab 实例与余额',
+    'cmd.act.refreshvms.sub': '立即拉取 Colab 网页/CLI 当前已分配的算力',
     'rdlg.sec.info': '模型与硬件',
     'rdlg.sec.env': '预填启动参数（可编辑以生成 CLI 命令）',
     'rdlg.sec.cli': '启动命令',
@@ -1735,6 +1787,21 @@ const I18N = {
     'help.s4': '<b>pi</b> や <b>omp</b> からローカル API に接続し、終わったら<b>停止</b>します。',
     'help.api.title': 'ローカル OpenAI 互換エンドポイント',
     'help.api.note': 'GPU/TPU を切り替えても URL は固定され、実キーはローカルプロキシが自動付与します。',
+    'live.title': '稼働中の Colab VM',
+    'live.refresh': '更新',
+    'live.refreshing': '更新中…',
+    'live.none': '稼働中の Colab VM は見つかりません。Colab UI で起動後に更新を押してください。',
+    'live.found': '稼働中の Colab VM を {n} 件検出しました。',
+    'live.found.none': '稼働中の Colab VM はありません。',
+    'live.tag.browser': 'Colab VM',
+    'live.tag.ours': '接続済み',
+    'live.apply': 'この VM にレシピを適用',
+    'live.nofit': 'このハードウェアに適合するレシピがありません（CPU など）。',
+    'confirm.apply.head': '稼働中の VM にレシピを適用しますか？',
+    'confirm.apply.reuse': '既存の Colab VM（{ep}）を再利用します（新しい VM は作成されません）。',
+    'btn.apply.go': 'この VM に適用',
+    'cmd.act.refreshvms': '稼働中の Colab VM と残高を更新',
+    'cmd.act.refreshvms.sub': 'Colab UI / CLI で起動中のセッションを今すぐ取得',
     'rdlg.sec.info': 'モデルとハードウェア',
     'rdlg.sec.env': 'プリセット起動設定（CLI コマンド用に編集可）',
     'rdlg.sec.cli': '起動コマンド',
@@ -2027,6 +2094,8 @@ function saveFolds() {
     Object.entries(folds).filter(([k]) => !SESSION_FOLDS.includes(k))));
 }
 const choice = loadJSON('collabosm.choice', {});  // GPU id -> the recipe picked in its selector
+const liveChoice = loadJSON('collabosm.liveChoice', {});  // live endpoint -> fitting recipe picked
+let refreshingVms = false;
 let toastTimer = null;
 let clientsState = null;
 let lastClientsModel = undefined;
@@ -2050,6 +2119,7 @@ let cmdItems = [];
 let cmdIdx = 0;
 let cmdQuery = '';
 const GPU_COLORS = {
+  t4: '#eab308',
   l4: '#22c55e',
   'a100-40g': '#f97316',
   'a100-80g-hm': '#3b82f6',
@@ -2398,8 +2468,9 @@ function stepsHTML(s) {
 
 function confirmHTML(w) {
   const unmeasured = w.status && w.status !== 'verified';
-  return '<div class="confirm" role="group" aria-label="' + esc(t('confirm.head')) + '">'
-    + '<h3>' + esc(t('confirm.head')) + '</h3>'
+  const reuse = Boolean(w.reuses_vm && w.existing_endpoint);
+  return '<div class="confirm" role="group" aria-label="' + esc(t(reuse ? 'confirm.apply.head' : 'confirm.head')) + '">'
+    + '<h3>' + esc(t(reuse ? 'confirm.apply.head' : 'confirm.head')) + '</h3>'
     + '<div class="who"><b>' + esc(w.card) + '</b><span>' + esc(w.model) + '</span></div>'
     + '<div class="figs">'
     + '<div><b>' + num(w.cu_per_hour, 2) + '</b><small>' + esc(t('confirm.cuph')) + '</small></div>'
@@ -2408,6 +2479,7 @@ function confirmHTML(w) {
     + '</div>'
     + '<p class="usd">' + esc(t('confirm.usd', { usd: num(w.usd_per_hour, 2) })) + '</p>'
     + '<ul>'
+    + (reuse ? '<li class="warn">' + esc(t('confirm.apply.reuse', { ep: w.existing_endpoint })) + '</li>' : '')
     + (unmeasured ? '<li class="warn">' + esc(t('confirm.unmeasured')) + '</li>' : '')
     + (w.chat_only ? '<li class="warn">' + esc(t('confirm.chat_only')) + '</li>' : '')
     + (w.rate_measured === false ? '<li class="warn">' + esc(t('confirm.rate')) + '</li>' : '')
@@ -2418,7 +2490,7 @@ function confirmHTML(w) {
         : t('confirm.budget', { budget: num(w.budget_cu, 0), left: num(w.cu_left, 1),
                                 after: num(w.cu_left_after, 1) })) + '</li>'
     + '</ul>'
-    + '<div class="actions">' + btn('go', t('btn.go'), 'primary', 'play') + btn('cancel', t('btn.cancel')) + '</div>'
+    + '<div class="actions">' + btn('go', t(reuse ? 'btn.apply.go' : 'btn.go'), 'primary', 'play') + btn('cancel', t('btn.cancel')) + '</div>'
     + '</div>';
 }
 
@@ -2472,6 +2544,66 @@ function moneyHTML() {
     + (st.ledger_open ? chip('receipt', 'session') : '') + chip('cloud', 'billing') + '</div></div>';
 }
 
+function liveVmColor(sess) {
+  const hw = (sess.hardware || '').toUpperCase();
+  const sh = (sess.shape || '').toLowerCase();
+  const ep = (sess.endpoint || '').toLowerCase();
+  if (hw === 'T4') return GPU_COLORS.t4;
+  if (hw === 'L4') return GPU_COLORS.l4;
+  if (hw === 'A100') return (sh.includes('high') || ep.includes('-hm-')) ? GPU_COLORS['a100-80g-hm'] : GPU_COLORS['a100-40g'];
+  if (hw === 'G4') return GPU_COLORS.g4;
+  if (hw === 'H100') return GPU_COLORS.h100;
+  if (hw === 'V6E1') return GPU_COLORS['tpu-v6e-1'];
+  if (hw === 'V5E1') return GPU_COLORS['tpu-v5e-1'];
+  return 'var(--fg)';
+}
+
+function liveComputeHTML() {
+  if (!colabReady() && !(st && st.fake)) return '';
+  const sessions = (st.billing && st.billing.sessions) || [];
+  const s = st.stage;
+  const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing;
+  let h = '<div class="blk"><div class="sub">' + ico('cloud')
+    + '<span>' + esc(t('live.title')) + '</span>'
+    + (sessions.length ? '<span class="tag solid" style="margin-left:0">' + sessions.length + '</span>' : '')
+    + '<button type="button" class="sub-act" data-act="refresh-vms"' + (refreshingVms || pending ? ' disabled' : '') + '>'
+    + ico('refresh') + esc(t(refreshingVms ? 'live.refreshing' : 'live.refresh')) + '</button></div>';
+  if (!sessions.length) {
+    return h + '<p class="fine" style="margin-top:0">' + esc(t('live.none')) + '</p></div>';
+  }
+  for (const vm of sessions) {
+    const ep = vm.endpoint || '';
+    const isTpu = (vm.variant || 'GPU').toUpperCase() === 'TPU';
+    const hwLabel = (isTpu ? 'TPU ' : '') + (vm.hardware || '?') + (vm.shape ? ' · ' + vm.shape : '');
+    const memLabel = vm.vram_gb ? (num(vm.vram_gb, 0) + ' GB ' + (isTpu ? 'HBM' : 'VRAM')) : '';
+    const fitIds = vm.fitting_recipes || [];
+    const fitRecs = fitIds.map((id) => recipeById(id)).filter(Boolean);
+    const chosenId = (liveChoice[ep] && fitIds.includes(liveChoice[ep])) ? liveChoice[ep] : (fitRecs[0] && fitRecs[0].id);
+    h += '<div class="live-vm">'
+      + '<div class="live-vm-top">'
+      + '<i class="p-dot-sw" style="background:' + liveVmColor(vm) + ';width:9px;height:9px"></i>'
+      + '<b>' + esc(hwLabel) + '</b>'
+      + (memLabel ? '<span class="tag">' + esc(memLabel) + '</span>' : '')
+      + '<span class="tag' + (vm.ours ? ' solid' : '') + '">' + esc(t(vm.ours ? 'live.tag.ours' : 'live.tag.browser')) + '</span>'
+      + '</div>'
+      + (ep ? '<div class="live-vm-ep" title="' + esc(ep) + '">' + esc(ep) + '</div>' : '');
+    if (fitRecs.length && ep) {
+      h += '<label class="pick">' + ico('box', 'l')
+        + '<select data-live-ep="' + esc(ep) + '" aria-label="Fitting recipe for ' + esc(hwLabel) + '">'
+        + fitRecs.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === chosenId ? ' selected' : '') + '>'
+          + esc(optionLabel(x)) + '</option>').join('')
+        + '</select>' + ico('chevron', 'r') + '</label>'
+        + '<button type="button" class="btn primary" data-act="apply-live" data-ep="' + esc(ep)
+        + '" data-r="' + esc(chosenId || '') + '"' + (locked || pending ? ' disabled' : '') + '>'
+        + ico('play') + esc(t('live.apply')) + '</button>';
+    } else {
+      h += '<p class="fine" style="margin-top:8px">' + esc(t('live.nofit')) + '</p>';
+    }
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+
 function statusHTML() {
   const s = st.stage, moving = BUSY.includes(s) && s !== 'stopping', live = s === 'ready' || s === 'attached';
   const rec = currentRecipe();
@@ -2487,6 +2619,7 @@ function statusHTML() {
   h += '<p class="note" data-v="note"></p>';
   if (s === 'attached') h += '<p class="fine">' + esc(t('attached.body')) + '</p>';
   if (st.confirm) h += confirmHTML(st.confirm);
+  h += liveComputeHTML();
   if (s === 'ready' || st.machine) h += machineHTML();
   h += moneyHTML();
   const acts = [], ep = st.endpoint || {};
@@ -3970,6 +4103,19 @@ document.addEventListener('click', async (e) => {
     if (r && r.code === 'quitting') return closed();
     return say(r);
   }
+  if (act === 'refresh-vms') {
+    await refreshLiveVms();
+    return;
+  }
+  if (act === 'apply-live') {
+    if (pending) return;
+    const ep = b.dataset.ep;
+    const rid = (ep && liveChoice[ep]) || b.dataset.r;
+    if (!ep || !rid) return;
+    const r = await post('/control/select', { recipe: rid, endpoint: ep });
+    say(r);
+    return;
+  }
   if (act === 'pick') {
     const r = await post('/control/select', { recipe: b.dataset.r });
     if (r && r.code === 'colab_setup') {     // the guide is where the next step is
@@ -3979,7 +4125,9 @@ document.addEventListener('click', async (e) => {
     }
     say(r);
   } else if (act === 'go' && st && st.confirm) {
-    const res = await post('/control/select', { recipe: st.confirm.recipe, confirm: true });
+    const payload = { recipe: st.confirm.recipe, confirm: true };
+    if (st.confirm.existing_endpoint) payload.endpoint = st.confirm.existing_endpoint;
+    const res = await post('/control/select', payload);
     if (res && res.ok) {
       if ($('recipe-dialog').open) $('recipe-dialog').close();
       if ($('pareto-dialog').open) $('pareto-dialog').close();
@@ -3990,7 +4138,37 @@ document.addEventListener('click', async (e) => {
   else if (act === 'couple') say(await post('/control/couple', {}));
 });
 
+async function refreshLiveVms() {
+  if (refreshingVms) return;
+  refreshingVms = true;
+  render();
+  try {
+    const res = await fetch('/control/sessions/refresh', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    });
+    const j = await res.json();
+    await refresh();
+    if (j && j.ok) {
+      toast(j.count ? t('live.found', { n: j.count }) : t('live.found.none'));
+    } else {
+      say(j);
+    }
+  } catch (err) {
+    toast(String(err));
+  } finally {
+    refreshingVms = false;
+    render();
+  }
+}
+
 document.addEventListener('change', (e) => {
+  const ls = e.target.closest && e.target.closest('select[data-live-ep]');
+  if (ls) {
+    liveChoice[ls.dataset.liveEp] = ls.value;
+    saveJSON('collabosm.liveChoice', liveChoice);
+    render();
+    return;
+  }
   const s = e.target.closest && e.target.closest('select[data-gpu]');
   if (!s) return;
   choice[s.dataset.gpu] = s.value;
@@ -4075,6 +4253,10 @@ function buildCmdItems(rawQuery) {
 
   // 1. Quick actions
   const actions = [
+    { id: 'refresh-vms', title: t('cmd.act.refreshvms'), sub: t('cmd.act.refreshvms.sub'), ico: 'refresh', run: () => {
+      toggleRail(false);
+      refreshLiveVms();
+    }},
     { id: 'pareto', title: t('cmd.act.pareto'), sub: t('cmd.act.pareto.sub'), ico: 'expand', kbd: '', run: () => {
       const dlg = $('pareto-dialog');
       $('pareto-dialog-title').textContent = t('pareto.title');

@@ -4,6 +4,22 @@
   "about": "Which GPU runs which model, and how. scripts/recipe.py turns a recipe id into the environment scripts/up.sh launches with; the frontend lists what is here. Every number carries {v, measured, src}: measured means read on that card, anything else is an estimate and says so.",
   "gpus": [
     {
+      "id": "t4",
+      "card": "T4-16G",
+      "accelerator": "T4",
+      "variant": "GPU",
+      "shape": "st",
+      "vram_gb": 16,
+      "ram_gb": 51,
+      "min_vram_gib": 13,
+      "cu_per_hour": 1.17,
+      "facts": {
+        "cu_per_hour": {"v": 1.17, "measured": false, "src": "Colab published T4 range (~1.17–1.96 CU/h depending on High-RAM); not measured via ccu-info here"},
+        "vram": {"v": 15.0, "unit": "GiB", "measured": false, "src": "NVIDIA Tesla T4 16 GB GDDR6 (~15.0 GiB usable, sm_75 Turing, 320 GB/s); not probed here"},
+        "ram": {"v": 51, "unit": "GiB", "measured": false, "src": "Colab T4 High-RAM VM host RAM (standard is ~12.7 GiB)"}
+      }
+    },
+    {
       "id": "l4",
       "card": "L4-24G",
       "accelerator": "L4",
@@ -682,9 +698,165 @@
         "tool_call_parser": "qwen3_coder",
         "reasoning_parser": "qwen3"
       }
+    },
+    {
+      "id": "qwen3-14b-awq",
+      "name": "Qwen3-14B",
+      "short": "AWQ 4-bit · vLLM",
+      "params": "14B dense",
+      "quant": "Official AWQ 4-bit (Qwen), FP16 compute on vLLM (T4-safe)",
+      "engine": "vllm",
+      "repo": "Qwen/Qwen3-14B-AWQ",
+      "branch": "main",
+      "revision": "31c69efc29464b6bb0aee1398b5a7b50a99340c3",
+      "dir": "/content/models/qwen3-14b-awq",
+      "served_id": "qwen3-14b-awq",
+      "bytes": 9976690240,
+      "native_ctx": 40960,
+      "vision": false,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "dtype": "half",
+        "max_model_len": 16384,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 1,
+        "max_num_batched_tokens": 4096,
+        "prefix_caching": true,
+        "tool_call_parser": "hermes",
+        "reasoning_parser": "qwen3"
+      }
+    },
+    {
+      "id": "qwen35-9b-awq",
+      "name": "Qwen3.5-9B",
+      "short": "AWQ 4-bit · vLLM",
+      "params": "9B dense multimodal",
+      "quant": "AWQ 4-bit (cyankiwi), FP16 compute on vLLM (T4-safe)",
+      "engine": "vllm",
+      "repo": "cyankiwi/Qwen3.5-9B-AWQ-4bit",
+      "branch": "main",
+      "revision": "e4d2d39cede8c5d1716d824cd843e2889c648083",
+      "dir": "/content/models/qwen35-9b-awq",
+      "served_id": "qwen3.5-9b-awq",
+      "bytes": 9068588904,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": true,
+      "vllm": {
+        "dtype": "half",
+        "max_model_len": 32768,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 1,
+        "max_num_batched_tokens": 4096,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen3_coder",
+        "reasoning_parser": "qwen3"
+      }
+    },
+    {
+      "id": "qwen3-8b-awq",
+      "name": "Qwen3-8B",
+      "short": "AWQ 4-bit · vLLM",
+      "params": "8B dense",
+      "quant": "Official AWQ 4-bit (Qwen), FP16 compute on vLLM (T4-safe)",
+      "engine": "vllm",
+      "repo": "Qwen/Qwen3-8B-AWQ",
+      "branch": "main",
+      "revision": "4da05a8edb55c6046cce958586c33b61da07bb79",
+      "dir": "/content/models/qwen3-8b-awq",
+      "served_id": "qwen3-8b-awq",
+      "bytes": 6098581864,
+      "native_ctx": 40960,
+      "vision": false,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "dtype": "half",
+        "max_model_len": 32768,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 2,
+        "max_num_batched_tokens": 4096,
+        "prefix_caching": true,
+        "tool_call_parser": "hermes",
+        "reasoning_parser": "qwen3"
+      }
     }
   ],
   "recipes": [
+    {
+      "id": "t4/qwen3-14b-awq",
+      "gpu": "t4",
+      "model": "qwen3-14b-awq",
+      "status": "unmeasured",
+      "eta_min": 8,
+      "env": {
+        "VLLM_DTYPE": "half",
+        "VLLM_MAX_LEN": 16384,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 1
+      },
+      "facts": {
+        "weights": {"v": 9.29, "unit": "GiB", "measured": true, "src": "9,976,690,240 B at Qwen/Qwen3-14B-AWQ@31c69efc (Hugging Face tree)"},
+        "vram_mib": {"v": 13200, "measured": false, "src": "estimated: 9.3 GiB AWQ 4-bit weights + FP16 KV at 16K on 15 GiB T4"},
+        "decode_tps": {"v": 24.0, "measured": false, "src": "bandwidth-scaled estimate for 9.3 GiB AWQ on T4 320 GB/s; not yet measured on Colab T4"},
+        "context": {"v": 16384, "measured": false, "src": "conservative 16K context for 15 GiB T4 VRAM headroom"},
+        "vision": {"v": false, "measured": true, "src": "Qwen3-14B is text-only"},
+        "eta_min": {"v": 8, "measured": false, "src": "estimated vLLM install + 9.3 GiB HF download on T4"}
+      }
+    },
+    {
+      "id": "t4/qwen35-9b-awq",
+      "gpu": "t4",
+      "model": "qwen35-9b-awq",
+      "status": "unmeasured",
+      "eta_min": 8,
+      "env": {
+        "VLLM_DTYPE": "half",
+        "VLLM_MAX_LEN": 32768,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 1
+      },
+      "facts": {
+        "weights": {"v": 8.45, "unit": "GiB", "measured": true, "src": "9,068,588,904 B at cyankiwi/Qwen3.5-9B-AWQ-4bit@e4d2d39c (Hugging Face tree)"},
+        "vram_mib": {"v": 12800, "measured": false, "src": "estimated: 8.5 GiB AWQ 4-bit weights + FP16 KV at 32K on 15 GiB T4"},
+        "decode_tps": {"v": 28.0, "measured": false, "src": "bandwidth-scaled estimate for 8.5 GiB AWQ on T4 320 GB/s; not yet measured on Colab T4"},
+        "context": {"v": 32768, "measured": false, "src": "32K context configured (native 262K) for 15 GiB T4 VRAM headroom"},
+        "vision": {"v": true, "measured": false, "src": "Qwen3.5-9B multimodal via vLLM; not yet measured on Colab T4"},
+        "eta_min": {"v": 8, "measured": false, "src": "estimated vLLM install + 8.5 GiB HF download on T4"}
+      }
+    },
+    {
+      "id": "t4/qwen3-8b-awq",
+      "gpu": "t4",
+      "model": "qwen3-8b-awq",
+      "status": "unmeasured",
+      "eta_min": 7,
+      "env": {
+        "VLLM_DTYPE": "half",
+        "VLLM_MAX_LEN": 32768,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 5.68, "unit": "GiB", "measured": true, "src": "6,098,581,864 B at Qwen/Qwen3-8B-AWQ@4da05a8e (Hugging Face tree)"},
+        "vram_mib": {"v": 11500, "measured": false, "src": "estimated: 5.7 GiB AWQ 4-bit weights + FP16 KV at 32K on 15 GiB T4"},
+        "decode_tps": {"v": 38.0, "measured": false, "src": "bandwidth-scaled estimate for 5.7 GiB AWQ on T4 320 GB/s; not yet measured on Colab T4"},
+        "context": {"v": 32768, "measured": false, "src": "32K context configured (native 40K) on 15 GiB T4"},
+        "vision": {"v": false, "measured": true, "src": "Qwen3-8B is text-only"},
+        "eta_min": {"v": 7, "measured": false, "src": "estimated vLLM install + 5.7 GiB HF download on T4"}
+      }
+    },
     {
       "id": "l4/qwen38-27b",
       "gpu": "l4",
