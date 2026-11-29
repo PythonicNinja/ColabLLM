@@ -256,7 +256,49 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .live-vm .pick { margin-top: 10px; }
-  .live-vm .btn { margin-top: 10px; height: 32px; font-size: 12px; }
+  .live-vm-acts { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 10px; }
+  .live-vm-acts .btn { margin: 0; height: 32px; font-size: 12px; width: auto; }
+  .live-vm-acts .btn.danger:hover:not(:disabled) { border-color: #ef4444; color: #ef4444; }
+  .sub-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+  .sub-acts .sub-act { margin-left: 0; }
+  .vm-req-banner {
+    margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line-strong);
+    border-radius: 11px; background: var(--raise); font-size: 12px;
+  }
+  .vm-req-banner .vrb-top { display: flex; align-items: center; gap: 7px; }
+  .vm-req-banner .vrb-top b { font-size: 12.5px; font-weight: 650; }
+  .vm-req-banner .vrb-err {
+    margin-top: 5px; color: var(--muted); font: 11px/1.4 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .vm-req-banner .btn { width: auto; height: 26px; margin-top: 8px; padding: 0 10px; font-size: 11.5px; }
+  dialog#vm-req-dialog {
+    padding: 0; border: 1px solid var(--line-strong); border-radius: 16px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    width: min(560px, calc(100vw - 28px)); max-width: none; max-height: 88vh; overflow: hidden;
+  }
+  dialog#vm-req-dialog[open] { display: flex; flex-direction: column; }
+  dialog#vm-req-dialog:modal { overscroll-behavior: contain; }
+  .vr-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 18px; }
+  .vr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .vr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .vr-field.full { grid-column: 1 / -1; }
+  .vr-field label { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .vr-field input, .vr-field select {
+    height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px;
+    background: var(--raise); color: var(--fg); font: inherit; font-size: 12.5px; min-width: 0;
+  }
+  .vr-field select option { background: var(--raise); color: var(--fg); }
+  .vr-confirm {
+    margin-top: 14px; padding: 12px 14px; border: 1.5px solid var(--fg); border-radius: 12px;
+    background: var(--raise); font-size: 12px; line-height: 1.5;
+  }
+  .vr-confirm b { color: var(--fg); }
+  .vr-foot {
+    flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raise);
+  }
+  .vr-foot .btn { width: auto; height: 34px; margin: 0; padding: 0 14px; font-size: 12.5px; }
 
   .confirm { margin-top: 16px; padding: 16px; border: 1.5px solid var(--fg); border-radius: 14px; background: var(--raise); }
   .confirm h3 { margin: 0; font-size: 14.5px; font-weight: 650; line-height: 1.4; }
@@ -924,6 +966,19 @@
   </div>
   <div class="help-body" id="help-dialog-body"></div>
 </dialog>
+<dialog id="vm-req-dialog" closedby="any" aria-labelledby="vm-req-dialog-title">
+  <div class="dlg-head">
+    <h1 id="vm-req-dialog-title">Request custom Colab VM</h1>
+    <span class="spacer"></span>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="vr-body" id="vm-req-body"></div>
+  <div class="vr-foot" id="vm-req-foot"></div>
+</dialog>
 <div id="pareto-hover" popover="manual" role="tooltip"></div>
 <div id="tip" role="tooltip" hidden></div>
 <script>
@@ -1095,6 +1150,32 @@ const I18N = {
     'btn.apply.go': 'Apply to live VM',
     'cmd.act.refreshvms': 'Refresh live Colab VMs & balance',
     'cmd.act.refreshvms.sub': 'Fetch currently running Colab UI / CLI sessions now',
+    'cmd.act.reqvm': 'Request custom Colab VM (with retry policy)',
+    'cmd.act.reqvm.sub': 'Pick any GPU/TPU/CPU + retries, backoff, and timeout',
+    'live.req.btn': '+ Request VM',
+    'live.term': 'Terminate',
+    'live.term.confirm': 'Terminate Colab VM {hw} ({ep}) and stop its billing?',
+    'live.term.done': 'Terminated Colab VM {ep}.',
+    'live.req.title': 'Request custom Colab VM',
+    'live.req.acc': 'Accelerator',
+    'live.req.shape': 'Machine shape',
+    'live.req.shape.st': 'Standard',
+    'live.req.shape.hm': 'High-RAM (e.g. A100-80G / T4-51G RAM)',
+    'live.req.retries': 'Max attempts (1–60)',
+    'live.req.backoff': 'Initial backoff (s)',
+    'live.req.maxbackoff': 'Max backoff (s)',
+    'live.req.mode': 'Backoff strategy',
+    'live.req.mode.exp': 'Exponential (×2 up to cap)',
+    'live.req.mode.fix': 'Fixed interval',
+    'live.req.timeout': 'Per-attempt read timeout (s)',
+    'live.req.review': 'Review cost & request…',
+    'live.req.confirm': 'Confirm — start requesting',
+    'live.req.cancel': 'Cancel retries',
+    'live.req.running': 'Requesting {acc} ({shape}) · attempt {a}/{max}',
+    'live.req.waiting': 'Retrying in {s}s',
+    'live.req.ok': 'Assigned {acc} ({ep}) — pick a fitting recipe below.',
+    'live.req.fail': 'Custom request failed ({acc})',
+    'live.req.cancelled': 'Custom request cancelled ({acc})',
     'rdlg.sec.info': 'Model & hardware',
     'rdlg.sec.env': 'Prefilled launch config (editable for CLI command)',
     'rdlg.sec.cli': 'Launch command',
@@ -1449,6 +1530,32 @@ const I18N = {
     'btn.apply.go': '部署到现有实例',
     'cmd.act.refreshvms': '刷新运行中的 Colab 实例与余额',
     'cmd.act.refreshvms.sub': '立即拉取 Colab 网页/CLI 当前已分配的算力',
+    'cmd.act.reqvm': '自定义申请 Colab 实例（可配重试策略）',
+    'cmd.act.reqvm.sub': '自由选择 GPU/TPU/CPU 与重试次数、退避间隔和超时',
+    'live.req.btn': '+ 申请实例',
+    'live.term': '终止',
+    'live.term.confirm': '确定终止 Colab 实例 {hw}（{ep}）并停止计费？',
+    'live.term.done': '已终止 Colab 实例 {ep}。',
+    'live.req.title': '自定义申请 Colab 实例',
+    'live.req.acc': '硬件加速器',
+    'live.req.shape': '内存规格',
+    'live.req.shape.st': '标准 (Standard)',
+    'live.req.shape.hm': '高内存 (High-RAM，如 A100-80G / T4-51G)',
+    'live.req.retries': '最大重试次数 (1–60)',
+    'live.req.backoff': '初始退避间隔 (秒)',
+    'live.req.maxbackoff': '最大退避上限 (秒)',
+    'live.req.mode': '退避策略',
+    'live.req.mode.exp': '指数退避（×2 直至上限）',
+    'live.req.mode.fix': '固定间隔',
+    'live.req.timeout': '单次请求超时 (秒)',
+    'live.req.review': '查看费用并确认…',
+    'live.req.confirm': '确认并开始申请',
+    'live.req.cancel': '取消重试',
+    'live.req.running': '正在申请 {acc}（{shape}）· 第 {a}/{max} 次',
+    'live.req.waiting': '{s} 秒后重试',
+    'live.req.ok': '已分配 {acc}（{ep}），可在下方选择配方部署。',
+    'live.req.fail': '自定义申请失败（{acc}）',
+    'live.req.cancelled': '已取消申请（{acc}）',
     'rdlg.sec.info': '模型与硬件',
     'rdlg.sec.env': '预填启动参数（可编辑以生成 CLI 命令）',
     'rdlg.sec.cli': '启动命令',
@@ -1802,6 +1909,32 @@ const I18N = {
     'btn.apply.go': 'この VM に適用',
     'cmd.act.refreshvms': '稼働中の Colab VM と残高を更新',
     'cmd.act.refreshvms.sub': 'Colab UI / CLI で起動中のセッションを今すぐ取得',
+    'cmd.act.reqvm': 'カスタム Colab VM を申請（リトライ設定）',
+    'cmd.act.reqvm.sub': 'GPU/TPU/CPU・リトライ回数・バックオフ・タイムアウトを設定',
+    'live.req.btn': '+ VM 申請',
+    'live.term': '終了',
+    'live.term.confirm': 'Colab VM {hw} ({ep}) を終了して課金を停止しますか？',
+    'live.term.done': 'Colab VM {ep} を終了しました。',
+    'live.req.title': 'カスタム Colab VM を申請',
+    'live.req.acc': 'アクセラレータ',
+    'live.req.shape': 'マシン形状',
+    'live.req.shape.st': 'Standard',
+    'live.req.shape.hm': 'High-RAM (例: A100-80G / T4-51G)',
+    'live.req.retries': '最大試行回数 (1–60)',
+    'live.req.backoff': '初期バックオフ (秒)',
+    'live.req.maxbackoff': '最大バックオフ (秒)',
+    'live.req.mode': 'バックオフ方式',
+    'live.req.mode.exp': '指数バックオフ (×2)',
+    'live.req.mode.fix': '固定間隔',
+    'live.req.timeout': '1回あたりタイムアウト (秒)',
+    'live.req.review': '料金を確認して申請…',
+    'live.req.confirm': '確認して申請開始',
+    'live.req.cancel': '申請をキャンセル',
+    'live.req.running': '{acc} ({shape}) 申請中 · {a}/{max} 回目',
+    'live.req.waiting': '{s} 秒後に再試行',
+    'live.req.ok': '{acc} ({ep}) を確保しました。下でレシピを適用できます。',
+    'live.req.fail': 'カスタム申請に失敗 ({acc})',
+    'live.req.cancelled': '申請をキャンセル ({acc})',
     'rdlg.sec.info': 'モデルとハードウェア',
     'rdlg.sec.env': 'プリセット起動設定（CLI コマンド用に編集可）',
     'rdlg.sec.cli': '起動コマンド',
@@ -2096,6 +2229,13 @@ function saveFolds() {
 const choice = loadJSON('collabosm.choice', {});  // GPU id -> the recipe picked in its selector
 const liveChoice = loadJSON('collabosm.liveChoice', {});  // live endpoint -> fitting recipe picked
 let refreshingVms = false;
+let terminatingEp = null;
+let dismissedVmReqAt = 0;
+let vmReqForm = loadJSON('collabosm.vmReq', {
+  accelerator: 'A100', shape: 'hm', retries: 10, backoff_s: 15, max_backoff_s: 60,
+  backoff_mode: 'exponential', read_timeout_s: 180,
+});
+let vmReqConfirm = null;
 let toastTimer = null;
 let clientsState = null;
 let lastClientsModel = undefined;
@@ -2558,16 +2698,53 @@ function liveVmColor(sess) {
   return 'var(--fg)';
 }
 
+function vmReqBannerHTML() {
+  const req = st && st.vm_request;
+  if (!req) return '';
+  if (req.status !== 'running' && req.finished_at && req.finished_at <= dismissedVmReqAt) return '';
+  const shapeLabel = req.shape === 'hm' ? 'High-RAM' : 'Standard';
+  if (req.status === 'running') {
+    return '<div class="vm-req-banner">'
+      + '<div class="vrb-top"><i class="dot busy"></i><b>'
+      + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: req.attempt || 1, max: req.max_attempts || req.retries }))
+      + '</b>'
+      + (req.delay_s ? '<span class="tag" style="margin-left:auto">' + esc(t('live.req.waiting', { s: req.delay_s })) + '</span>' : '')
+      + '</div>'
+      + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
+      + '<button type="button" class="btn" data-act="cancel-vm-req">' + ico('x') + esc(t('live.req.cancel')) + '</button>'
+      + '</div>';
+  }
+  const msg = req.status === 'succeeded'
+    ? t('live.req.ok', { acc: req.accelerator, ep: req.endpoint || '' })
+    : req.status === 'cancelled'
+      ? t('live.req.cancelled', { acc: req.accelerator })
+      : t('live.req.fail', { acc: req.accelerator });
+  return '<div class="vm-req-banner">'
+    + '<div class="vrb-top">'
+    + ico(req.status === 'succeeded' ? 'okc' : 'alert')
+    + '<b>' + esc(msg) + '</b>'
+    + '<button type="button" class="sub-act" data-act="dismiss-vm-req" aria-label="Dismiss">' + ico('x') + '</button>'
+    + '</div>'
+    + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
+    + '</div>';
+}
+
 function liveComputeHTML() {
   if (!colabReady() && !(st && st.fake)) return '';
   const sessions = (st.billing && st.billing.sessions) || [];
   const s = st.stage;
   const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing;
+  const reqBusy = Boolean(st.vm_request && st.vm_request.status === 'running');
   let h = '<div class="blk"><div class="sub">' + ico('cloud')
     + '<span>' + esc(t('live.title')) + '</span>'
     + (sessions.length ? '<span class="tag solid" style="margin-left:0">' + sessions.length + '</span>' : '')
+    + '<span class="sub-acts">'
+    + '<button type="button" class="sub-act" data-act="open-vm-req"' + (reqBusy || pending ? ' disabled' : '') + '>'
+    + esc(t('live.req.btn')) + '</button>'
     + '<button type="button" class="sub-act" data-act="refresh-vms"' + (refreshingVms || pending ? ' disabled' : '') + '>'
-    + ico('refresh') + esc(t(refreshingVms ? 'live.refreshing' : 'live.refresh')) + '</button></div>';
+    + ico('refresh') + esc(t(refreshingVms ? 'live.refreshing' : 'live.refresh')) + '</button>'
+    + '</span></div>'
+    + vmReqBannerHTML();
   if (!sessions.length) {
     return h + '<p class="fine" style="margin-top:0">' + esc(t('live.none')) + '</p></div>';
   }
@@ -2579,6 +2756,7 @@ function liveComputeHTML() {
     const fitIds = vm.fitting_recipes || [];
     const fitRecs = fitIds.map((id) => recipeById(id)).filter(Boolean);
     const chosenId = (liveChoice[ep] && fitIds.includes(liveChoice[ep])) ? liveChoice[ep] : (fitRecs[0] && fitRecs[0].id);
+    const isTerm = terminatingEp === ep;
     h += '<div class="live-vm">'
       + '<div class="live-vm-top">'
       + '<i class="p-dot-sw" style="background:' + liveVmColor(vm) + ';width:9px;height:9px"></i>'
@@ -2593,11 +2771,22 @@ function liveComputeHTML() {
         + fitRecs.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === chosenId ? ' selected' : '') + '>'
           + esc(optionLabel(x)) + '</option>').join('')
         + '</select>' + ico('chevron', 'r') + '</label>'
+        + '<div class="live-vm-acts">'
         + '<button type="button" class="btn primary" data-act="apply-live" data-ep="' + esc(ep)
-        + '" data-r="' + esc(chosenId || '') + '"' + (locked || pending ? ' disabled' : '') + '>'
-        + ico('play') + esc(t('live.apply')) + '</button>';
+        + '" data-r="' + esc(chosenId || '') + '"' + (locked || pending || isTerm ? ' disabled' : '') + '>'
+        + ico('play') + esc(t('live.apply')) + '</button>'
+        + '<button type="button" class="btn danger" data-act="terminate-vm" data-ep="' + esc(ep)
+        + '" data-hw="' + esc(hwLabel) + '"' + (pending || isTerm ? ' disabled' : '')
+        + ' title="' + esc(t('live.term')) + '">' + ico('trash') + esc(t('live.term')) + '</button>'
+        + '</div>';
     } else {
       h += '<p class="fine" style="margin-top:8px">' + esc(t('live.nofit')) + '</p>';
+      if (ep) {
+        h += '<div class="live-vm-acts" style="grid-template-columns:auto;justify-content:end">'
+          + '<button type="button" class="btn danger" data-act="terminate-vm" data-ep="' + esc(ep)
+          + '" data-hw="' + esc(hwLabel) + '"' + (pending || isTerm ? ' disabled' : '') + '>'
+          + ico('trash') + esc(t('live.term')) + '</button></div>';
+      }
     }
     h += '</div>';
   }
@@ -4107,6 +4296,41 @@ document.addEventListener('click', async (e) => {
     await refreshLiveVms();
     return;
   }
+  if (act === 'open-vm-req') {
+    openVmReqDialog();
+    return;
+  }
+  if (act === 'vm-req-review') {
+    await submitVmReq(false);
+    return;
+  }
+  if (act === 'vm-req-go') {
+    await submitVmReq(true);
+    return;
+  }
+  if (act === 'cancel-vm-req') {
+    try {
+      const res = await fetch('/control/sessions/request/cancel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      await res.json();
+      await refresh();
+    } catch (err) { toast(String(err)); }
+    return;
+  }
+  if (act === 'dismiss-vm-req') {
+    dismissedVmReqAt = (st && st.vm_request && st.vm_request.finished_at) || Date.now() / 1000;
+    render();
+    return;
+  }
+  if (act === 'terminate-vm') {
+    const ep = b.dataset.ep;
+    const hw = b.dataset.hw || ep;
+    if (!ep) return;
+    if (!confirm(t('live.term.confirm', { hw, ep }))) return;
+    await terminateLiveVm(ep);
+    return;
+  }
   if (act === 'apply-live') {
     if (pending) return;
     const ep = b.dataset.ep;
@@ -4161,7 +4385,145 @@ async function refreshLiveVms() {
   }
 }
 
+async function terminateLiveVm(ep) {
+  if (terminatingEp) return;
+  terminatingEp = ep;
+  render();
+  try {
+    const res = await fetch('/control/sessions/terminate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint: ep }),
+    });
+    const j = await res.json();
+    await refresh();
+    if (j && j.ok) toast(t('live.term.done', { ep }));
+    else toast((j && j.err) || (j && j.code) || 'Terminate failed');
+  } catch (err) {
+    toast(String(err));
+  } finally {
+    terminatingEp = null;
+    render();
+  }
+}
+
+function renderVmReqDialog() {
+  $('vm-req-dialog-title').textContent = t('live.req.title');
+  const f = vmReqForm;
+  const singleShape = ['L4', 'V5E1', 'V6E1'].includes(f.accelerator);
+  const accOpts = [
+    ['T4', 'T4 GPU (16 GB VRAM · ~1.17–1.87 CU/h)'],
+    ['L4', 'L4 GPU (24 GB VRAM · ~1.80 CU/h)'],
+    ['A100', 'A100 GPU (40 GB / 80 GB High-RAM · ~5.37–6.77 CU/h)'],
+    ['G4', 'G4 · RTX PRO 6000 (96 GB VRAM · ~8.50 CU/h)'],
+    ['H100', 'H100 GPU (80 GB VRAM · ~18.00 CU/h)'],
+    ['V5E1', 'TPU v5e-1 (16 GB HBM · ~2.95 CU/h)'],
+    ['V6E1', 'TPU v6e-1 Trillium (32 GB HBM · ~4.05 CU/h)'],
+    ['NONE', 'CPU only (~0.15 CU/h)'],
+  ];
+  $('vm-req-body').innerHTML =
+    '<div class="vr-grid">'
+    + '<div class="vr-field full"><label for="vr-acc">' + esc(t('live.req.acc')) + '</label>'
+    + '<select id="vr-acc" data-vr="accelerator">'
+    + accOpts.map(([v, lbl]) => '<option value="' + v + '"' + (f.accelerator === v ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('')
+    + '</select></div>'
+    + '<div class="vr-field full"><label for="vr-shape">' + esc(t('live.req.shape')) + '</label>'
+    + '<select id="vr-shape" data-vr="shape"' + (singleShape ? ' disabled' : '') + '>'
+    + '<option value="st"' + (singleShape || f.shape === 'st' ? ' selected' : '') + '>' + esc(t('live.req.shape.st')) + '</option>'
+    + '<option value="hm"' + (!singleShape && f.shape === 'hm' ? ' selected' : '') + '>' + esc(t('live.req.shape.hm')) + '</option>'
+    + '</select></div>'
+    + '<div class="vr-field"><label for="vr-retries">' + esc(t('live.req.retries')) + '</label>'
+    + '<input id="vr-retries" type="number" min="1" max="60" step="1" data-vr="retries" value="' + esc(f.retries) + '" /></div>'
+    + '<div class="vr-field"><label for="vr-mode">' + esc(t('live.req.mode')) + '</label>'
+    + '<select id="vr-mode" data-vr="backoff_mode">'
+    + '<option value="exponential"' + (f.backoff_mode !== 'fixed' ? ' selected' : '') + '>' + esc(t('live.req.mode.exp')) + '</option>'
+    + '<option value="fixed"' + (f.backoff_mode === 'fixed' ? ' selected' : '') + '>' + esc(t('live.req.mode.fix')) + '</option>'
+    + '</select></div>'
+    + '<div class="vr-field"><label for="vr-backoff">' + esc(t('live.req.backoff')) + '</label>'
+    + '<input id="vr-backoff" type="number" min="1" max="600" step="1" data-vr="backoff_s" value="' + esc(f.backoff_s) + '" /></div>'
+    + '<div class="vr-field"><label for="vr-maxbackoff">' + esc(t('live.req.maxbackoff')) + '</label>'
+    + '<input id="vr-maxbackoff" type="number" min="1" max="600" step="1" data-vr="max_backoff_s" value="' + esc(f.max_backoff_s) + '" /></div>'
+    + '<div class="vr-field full"><label for="vr-timeout">' + esc(t('live.req.timeout')) + '</label>'
+    + '<input id="vr-timeout" type="number" min="15" max="600" step="5" data-vr="read_timeout_s" value="' + esc(f.read_timeout_s) + '" /></div>'
+    + '</div>'
+    + (vmReqConfirm ? '<div class="vr-confirm">'
+        + '<b>' + esc(vmReqConfirm.accelerator) + ' (' + esc(vmReqConfirm.shape === 'hm' ? 'High-RAM' : 'Standard') + ')</b> · '
+        + '<b>~' + num(vmReqConfirm.cu_per_hour, 2) + ' CU/h</b> (~$' + num(vmReqConfirm.usd_per_hour, 2) + '/h)<br/>'
+        + 'Retry policy: up to <b>' + esc(vmReqConfirm.retries) + '</b> attempts · '
+        + esc(vmReqConfirm.backoff_mode) + ' backoff ' + esc(vmReqConfirm.backoff_s) + 's → ' + esc(vmReqConfirm.max_backoff_s) + 's · '
+        + 'timeout ' + esc(vmReqConfirm.read_timeout_s) + 's.'
+        + '</div>' : '');
+  $('vm-req-foot').innerHTML =
+    '<form method="dialog"><button type="submit" class="btn">' + esc(t('btn.cancel')) + '</button></form>'
+    + (vmReqConfirm
+      ? '<button type="button" class="btn primary" data-act="vm-req-go">' + ico('play') + esc(t('live.req.confirm')) + '</button>'
+      : '<button type="button" class="btn primary" data-act="vm-req-review">' + ico('zap') + esc(t('live.req.review')) + '</button>');
+}
+
+function openVmReqDialog() {
+  hideTip();
+  hideParetoHover();
+  vmReqConfirm = null;
+  renderVmReqDialog();
+  const dlg = $('vm-req-dialog');
+  if (!dlg.open) dlg.showModal();
+}
+
+async function submitVmReq(confirmFlag) {
+  try {
+    const payload = Object.assign({}, vmReqForm, { confirm: !!confirmFlag });
+    const res = await fetch('/control/sessions/request', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const j = await res.json();
+    if (!j.ok) {
+      toast(j.code || 'Request failed');
+      return;
+    }
+    if (j.code === 'confirm_required') {
+      vmReqConfirm = j.warning;
+      renderVmReqDialog();
+      return;
+    }
+    const dlg = $('vm-req-dialog');
+    if (dlg && dlg.open) closeTopLayer(dlg);
+    vmReqConfirm = null;
+    await refresh();
+  } catch (err) {
+    toast(String(err));
+  }
+}
+
+document.addEventListener('input', (e) => {
+  const vr = e.target && e.target.dataset && e.target.dataset.vr;
+  if (!vr) return;
+  const val = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
+  vmReqForm[vr] = val;
+  saveJSON('collabosm.vmReq', vmReqForm);
+  if (vmReqConfirm) {
+    vmReqConfirm = null;
+    const c = $('vm-req-body') && $('vm-req-body').querySelector('.vr-confirm');
+    if (c) c.remove();
+    $('vm-req-foot').innerHTML =
+      '<form method="dialog"><button type="submit" class="btn">' + esc(t('btn.cancel')) + '</button></form>'
+      + '<button type="button" class="btn primary" data-act="vm-req-review">' + ico('zap') + esc(t('live.req.review')) + '</button>';
+  }
+});
+
 document.addEventListener('change', (e) => {
+  const vr = e.target && e.target.dataset && e.target.dataset.vr;
+  if (vr) {
+    vmReqForm[vr] = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
+    if (vr === 'accelerator') {
+      const isTpu = vmReqForm.accelerator === 'V5E1' || vmReqForm.accelerator === 'V6E1';
+      vmReqForm.read_timeout_s = isTpu ? 360 : 180;
+      if (['L4', 'V5E1', 'V6E1'].includes(vmReqForm.accelerator)) vmReqForm.shape = 'st';
+    }
+    vmReqConfirm = null;
+    saveJSON('collabosm.vmReq', vmReqForm);
+    renderVmReqDialog();
+    return;
+  }
   const ls = e.target.closest && e.target.closest('select[data-live-ep]');
   if (ls) {
     liveChoice[ls.dataset.liveEp] = ls.value;
@@ -4257,6 +4619,7 @@ function buildCmdItems(rawQuery) {
       toggleRail(false);
       refreshLiveVms();
     }},
+    { id: 'req-vm', title: t('cmd.act.reqvm'), sub: t('cmd.act.reqvm.sub'), ico: 'zap', run: () => openVmReqDialog() },
     { id: 'pareto', title: t('cmd.act.pareto'), sub: t('cmd.act.pareto.sub'), ico: 'expand', kbd: '', run: () => {
       const dlg = $('pareto-dialog');
       $('pareto-dialog-title').textContent = t('pareto.title');

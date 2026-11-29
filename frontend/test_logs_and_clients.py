@@ -112,6 +112,41 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
             self.assertTrue(ref["ok"])
             self.assertEqual(ref["code"], "sessions_refreshed")
 
+            # Custom VM request enforces confirm gate, runs in fake mode, and terminate removes it
+            import colab_vm
+            self.assertEqual(colab_vm.compute_delay(0, 15, 60, "exponential"), 15.0)
+            self.assertEqual(colab_vm.compute_delay(2, 15, 60, "exponential"), 60.0)
+            self.assertEqual(colab_vm.compute_delay(3, 15, 60, "fixed"), 15.0)
+            self.assertEqual(colab_vm.infer_variant("V6E1"), "TPU")
+            self.assertEqual(colab_vm.infer_variant("CPU"), "DEFAULT")
+
+            req_preview = c.request_vm({
+                "accelerator": "A100", "shape": "hm", "retries": 12,
+                "backoff_s": 10, "max_backoff_s": 45, "backoff_mode": "exponential",
+                "read_timeout_s": 180,
+            }, confirm=False)
+            self.assertTrue(req_preview["ok"])
+            self.assertEqual(req_preview["code"], "confirm_required")
+            self.assertEqual(req_preview["warning"]["retries"], 12)
+            self.assertIsNone(c.state.get("vm_request"))
+
+            req_go = c.request_vm({
+                "accelerator": "T4", "shape": "hm", "retries": 3,
+                "backoff_s": 5, "max_backoff_s": 15, "backoff_mode": "fixed",
+                "read_timeout_s": 120,
+            }, confirm=True)
+            self.assertTrue(req_go["ok"])
+            self.assertEqual(req_go["code"], "vm_request_started")
+            deadline = time.time() + 3.0
+            while time.time() < deadline and c.state["vm_request"]["status"] == "running":
+                time.sleep(0.05)
+            self.assertEqual(c.state["vm_request"]["status"], "succeeded")
+            ep = c.state["vm_request"]["endpoint"]
+            self.assertTrue(ep)
+            term = c.terminate_session(ep)
+            self.assertTrue(term["ok"])
+            self.assertEqual(term["code"], "vm_terminated")
+
         # Unassigned assign failure (billed=False) records 0 CU in ledger
         with tempfile.TemporaryDirectory() as td:
             c = control.Control(

@@ -515,6 +515,25 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/control/sessions/refresh":
             res = CONTROL.refresh_sessions()
             return self._json(200 if res.get("ok") else 409, res)
+        if path == "/control/sessions/terminate":
+            try:
+                body = json.loads(raw or b"{}")
+            except Exception:
+                return self._json(400, {"error": {"message": "bad json"}})
+            res = CONTROL.terminate_session(body.get("endpoint"))
+            status = {"bad_endpoint": 400, "colab_setup": 409, "terminate_failed": 502}.get(res.get("code"), 200)
+            return self._json(status, res)
+        if path == "/control/sessions/request":
+            try:
+                body = json.loads(raw or b"{}")
+            except Exception:
+                return self._json(400, {"error": {"message": "bad json"}})
+            res = CONTROL.request_vm(body, confirm=bool(body.get("confirm")))
+            status = {"bad_accelerator": 400, "bad_retry_policy": 400,
+                      "colab_setup": 409, "request_busy": 409}.get(res.get("code"), 200)
+            return self._json(status, res)
+        if path == "/control/sessions/request/cancel":
+            return self._json(200, CONTROL.cancel_vm_request())
         if path.startswith("/control/colab/"):
             # the rail's Colab guide: each answers at once, the work runs behind it
             act = {"install": CONTROL.colab_install, "connect": CONTROL.colab_connect,
