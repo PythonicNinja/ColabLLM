@@ -273,13 +273,35 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
             self.assertEqual(cu, 0.0)
             self.assertEqual(c.ledger["closed_cu"], 0.0)
 
-        # vllm.sh, bootstrap.sh, serve.sh parse cleanly and never pass --api-key on CLI
+        # vllm.sh, bootstrap.sh, serve.sh parse cleanly, never pass --api-key on CLI,
+        # and ensure FlashInfer precompiled kernels + ninja on PATH for GPU recipes.
         vllm_sh = (ROOT / "scripts" / "vllm.sh").read_text(encoding="utf-8")
         self.assertIn('VLLM_API_KEY="$KEY"', vllm_sh)
         self.assertNotIn("--api-key", vllm_sh)
+        self.assertIn("download-kernels", vllm_sh)
+        self.assertIn("ninja", vllm_sh)
+        self.assertIn('VIRTUAL_ENV="$VLLM_VENV" PATH="$run_path"', vllm_sh)
         for sh_name in ("vllm.sh", "bootstrap.sh", "serve.sh"):
             chk = subprocess.run(["bash", "-n", str(ROOT / "scripts" / sh_name)], capture_output=True, text=True)
             self.assertEqual(chk.returncode, 0, f"{sh_name}: {chk.stderr}")
+
+        # provision._excerpt_log surfaces buried EngineCore root causes and redacts keys
+        import provision
+        fake_log = "\n".join(
+            [f"info line {i}" for i in range(10)]
+            + [
+                "EngineCore failed to start.",
+                "Traceback (most recent call last):",
+                *[f"  File 'x.py', line {i}, in fn" for i in range(60)],
+                "FileNotFoundError: [Errno 2] No such file or directory: 'ninja'",
+                "leaked key sk-colabllm-deadbeef1234567890",
+            ]
+            + [f"outer trace {i}" for i in range(120)]
+        )
+        excerpt = provision._excerpt_log(fake_log, tail_n=30)
+        self.assertIn("FileNotFoundError", excerpt)
+        self.assertIn("outer trace 119", excerpt)
+        self.assertNotIn("sk-colabllm-deadbeef1234567890", excerpt)
 
 
 class ClientConfigTests(unittest.TestCase):

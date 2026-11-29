@@ -43,19 +43,46 @@ vllm_install() {
     say "creating $VLLM_VENV and installing $VLLM_PKG (device=${VLLM_DEVICE:-cuda})"
     local t0
     t0=$(date +%s)
+    local extra_pkgs=("huggingface-hub")
+    [[ "$VLLM_DEVICE" != "tpu" ]] && extra_pkgs+=("ninja")
     if command -v uv >/dev/null 2>&1; then
       [[ -x "$VLLM_PY" ]] || uv venv "$VLLM_VENV" || { vllm_fail "uv venv failed"; return 1; }
-      uv pip install --python "$VLLM_PY" "$VLLM_PKG" huggingface-hub || { vllm_fail "uv pip install failed"; return 1; }
+      uv pip install --python "$VLLM_PY" "$VLLM_PKG" "${extra_pkgs[@]}" || { vllm_fail "uv pip install failed"; return 1; }
     else
       [[ -x "$VLLM_PY" ]] || python3 -m venv "$VLLM_VENV" || { vllm_fail "venv creation failed"; return 1; }
       "$VLLM_PY" -m pip install --no-cache-dir --upgrade pip || true
-      "$VLLM_PY" -m pip install --no-cache-dir "$VLLM_PKG" huggingface-hub || { vllm_fail "pip install failed"; return 1; }
+      "$VLLM_PY" -m pip install --no-cache-dir "$VLLM_PKG" "${extra_pkgs[@]}" || { vllm_fail "pip install failed"; return 1; }
     fi
     "$VLLM_PY" -c "import vllm" || { vllm_fail "vllm still not importable after install"; return 1; }
     say "vllm installed in $(( $(date +%s) - t0 ))s: $("$VLLM_PY" -c 'import vllm; print(vllm.__version__)' 2>/dev/null)"
   fi
   if [[ "$VLLM_DEVICE" == "tpu" ]]; then
     "$VLLM_PY" -c "import jax; print('[vllm-tpu] jax devices:', jax.devices())" || true
+  else
+    # Ensure ninja is present in $VLLM_VENV (even when reusing a venv from an earlier run)
+    # so FlashInfer / TorchInductor JIT compilation never dies with FileNotFoundError: 'ninja'.
+    if [[ ! -x "$VLLM_VENV/bin/ninja" ]] && ! command -v ninja >/dev/null 2>&1; then
+      say "installing ninja into $VLLM_VENV for FlashInfer/JIT kernels"
+      if command -v uv >/dev/null 2>&1; then
+        uv pip install --python "$VLLM_PY" ninja || say "warn: ninja install failed; FlashInfer JIT may fail"
+      else
+        "$VLLM_PY" -m pip install --no-cache-dir ninja || say "warn: ninja install failed; FlashInfer JIT may fail"
+      fi
+    fi
+    # Pull precompiled FlashInfer kernels (flashinfer-cubin / flashinfer-jit-cache) so
+    # Blackwell/Hopper FP4 & FP8 KV-cache kernels run natively without slow/fragile JIT builds.
+    if ! "$VLLM_PY" -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('flashinfer_cubin') else 1)" 2>/dev/null; then
+      local kt0
+      kt0=$(date +%s)
+      say "downloading precompiled FlashInfer kernels (vllm download-kernels)"
+      if VIRTUAL_ENV="$VLLM_VENV" PATH="$VLLM_VENV/bin:$PATH" "$VLLM_BIN" download-kernels; then
+        say "FlashInfer kernels ready in $(( $(date +%s) - kt0 ))s"
+      else
+        say "warn: vllm download-kernels failed; falling back to JIT (ninja on PATH)"
+      fi
+    else
+      say "FlashInfer kernels (flashinfer-cubin) already installed"
+    fi
   fi
 
   status "stage=weights"
@@ -89,8 +116,17 @@ vllm_start() {
   [[ -x "$VLLM_BIN" ]] || { vllm_fail "$VLLM_BIN missing"; return 1; }
   [[ -d "$MODEL_DIR" ]] || { vllm_fail "model directory $MODEL_DIR missing"; return 1; }
   say "starting vLLM on loopback :$PORT (api key via VLLM_API_KEY env)"
+  local run_path="$VLLM_VENV/bin:$PATH"
+  local cuda_home="${CUDA_HOME:-}"
+  if [[ -z "$cuda_home" && -d /usr/local/cuda ]]; then
+    cuda_home=/usr/local/cuda
+  fi
+  if [[ -n "$cuda_home" && -d "$cuda_home/bin" && ":$run_path:" != *":$cuda_home/bin:"* ]]; then
+    run_path="$run_path:$cuda_home/bin"
+  fi
   # Build argv safely via Python so optional JSON/quoted flags never break quoting,
   # and pass the API key solely through VLLM_API_KEY (never on the command line).
+  VIRTUAL_ENV="$VLLM_VENV" PATH="$run_path" CUDA_HOME="$cuda_home" \
   VLLM_API_KEY="$KEY" nohup "$VLLM_PY" - "$VLLM_BIN" "$MODEL_DIR" "$MODEL_ID" "$PORT" <<'PY' > "$LOG" 2>&1 &
 import os, shlex, sys
 vllm_bin, model_dir, model_id, port = sys.argv[1:5]
@@ -136,6 +172,16 @@ if os.environ.get("VLLM_TRUST_REMOTE_CODE", "0") == "1":
 extra = os.environ.get("VLLM_EXTRA_ARGS", "").strip()
 if extra:
     argv += shlex.split(extra)
+# Remove colabllm's wrapper-only VLLM_* config vars so vLLM doesn't emit unknown-env warnings.
+for k in (
+    "VLLM_PKG", "VLLM_DEVICE", "VLLM_DTYPE", "VLLM_TP_SIZE", "VLLM_ATTENTION_BACKEND",
+    "VLLM_MAX_LEN", "VLLM_GPU_UTIL", "VLLM_KV_DTYPE", "VLLM_MAX_SEQS",
+    "VLLM_MAX_BATCHED_TOKENS", "VLLM_PREFIX_CACHE", "VLLM_TOOL_PARSER",
+    "VLLM_REASONING_PARSER", "VLLM_TRUST_REMOTE_CODE", "VLLM_EXTRA_ARGS",
+):
+    os.environ.pop(k, None)
+if not os.environ.get("CUDA_HOME"):
+    os.environ.pop("CUDA_HOME", None)
 os.execv(vllm_bin, argv)
 PY
   SERVER_PID=$!

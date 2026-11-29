@@ -129,6 +129,55 @@ def say(msg: str) -> None:
     print("[up %s] %s" % (time.strftime("%H:%M:%S", time.gmtime()), msg), flush=True)
 
 
+_SECRET_RE = re.compile(r"sk-colabllm-[A-Za-z0-9_-]+")
+_ROOT_CAUSE_RE = re.compile(
+    r"(EngineCore failed to start|Traceback \(most recent call last\):|"
+    r"(?:FileNotFound|Runtime|Value|Import|ModuleNotFound|Assertion|NotImplemented|Key|OutOfMemory)Error:|"
+    r"CUDA out of memory)"
+)
+_EXC_LINE_RE = re.compile(r"(?:^|\s)[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception):")
+
+
+def _excerpt_log(text: str, tail_n: int = 60) -> str:
+    """Return a concise failure excerpt that keeps both an earlier root-cause traceback
+    (e.g. vLLM v1 EngineCore crash buried 250 lines above EOF) and the tail of the log."""
+    clean = _SECRET_RE.sub("[REDACTED]", text)
+    lines = clean.splitlines()
+    if len(lines) <= tail_n + 20:
+        return "\n".join(lines)
+    tail_start = len(lines) - tail_n
+    head = lines[:tail_start]
+    hit = next((i for i, ln in enumerate(head) if _ROOT_CAUSE_RE.search(ln)), None)
+    if hit is None:
+        return "\n".join(lines[tail_start:])
+    # Find the exception summary line ending this first traceback (stop before any repeat traceback).
+    end = min(tail_start, hit + 180)
+    exc_idx = None
+    for j in range(hit + 1, end):
+        if "Traceback (most recent call last):" in lines[j] and j > hit + 3:
+            break
+        if _EXC_LINE_RE.search(lines[j]):
+            exc_idx = j
+    lo = max(0, hit - 4)
+    hi = min(tail_start, (exc_idx + 2) if exc_idx is not None else (hit + 35))
+    out: list[str] = []
+    if lo > 0:
+        out.append("... (%d earlier lines omitted) ..." % lo)
+    if hi - lo <= 40:
+        out.extend(lines[lo:hi])
+    else:
+        out.extend(lines[lo:lo + 10])
+        mid_skip = (hi - 18) - (lo + 10)
+        if mid_skip > 0:
+            out.append("... (%d traceback lines omitted) ..." % mid_skip)
+        out.extend(lines[max(lo + 10, hi - 18):hi])
+    gap = tail_start - hi
+    if gap > 0:
+        out.append("... (%d lines omitted) ..." % gap)
+    out.extend(lines[tail_start:])
+    return "\n".join(out)
+
+
 def indented(text: str) -> None:
     for line in (text or "").splitlines() or [""]:
         print("  " + line, flush=True)
@@ -309,9 +358,9 @@ def cmd_up(a) -> int:
                     dest = os.path.join(ld, os.path.basename(rpath))
                     colab(["download", "-s", session, rpath, dest], timeout=45)
                     if os.path.exists(dest) and os.path.getsize(dest) > 0:
-                        lines = open(dest, encoding="utf-8", errors="replace").read().splitlines()[-60:]
+                        raw = open(dest, encoding="utf-8", errors="replace").read()
                         say("--- tail %s ---" % rpath)
-                        indented("\n".join(lines))
+                        indented(_excerpt_log(raw, 60))
             return 8
         if stage == "ready_no_tunnel":
             say("!! the API is healthy on the VM but no tunnel URL was published - fetching /content/tunnel.log")
