@@ -4,7 +4,7 @@ Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**,
 
 > You pay Google directly in Colab compute units only while a VM is running; **ColabLLM** itself is free, local, and MIT-licensed.
 
-![Workbench UI with Pareto launcher, unified themes, language selector, and Cmd+K command palette](docs/images/workbench-ui.png)
+![Workbench UI with Pareto launcher, unified themes, language selector, and Cmd+K command palette](docs/images/workbench-ui.png?v=1.0.1)
 
 ---
 
@@ -25,19 +25,19 @@ Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**,
 ## Screenshots
 
 ### 14 Unified Developer Themes (9 Dark · 4 Light · Auto)
-![Dark Terminal unified theme with header theme picker open](docs/images/themes-terminal.png)
+![Dark Terminal unified theme with header theme picker open](docs/images/themes-terminal.png?v=1.0.1)
 
 ### Multi-Strategy Custom VM Request (Parallel Race & Priority Waterfall)
-![Multi-strategy custom Colab VM request modal in Everforest theme](docs/images/vm-request-strategies.png)
+![Multi-strategy custom Colab VM request modal in Everforest theme](docs/images/vm-request-strategies.png?v=1.0.1)
 
 ### Pareto Frontier (Cost · Intelligence · Tokens/s)
-![Interactive Pareto frontier chart comparing Intelligence (AA v5), Colab Units/hour, and Tokens/s](docs/images/pareto-frontier.png)
+![Interactive Pareto frontier chart comparing Intelligence (AA v5), Colab Units/hour, and Tokens/s](docs/images/pareto-frontier.png?v=1.0.1)
 
 ### Command Palette (`⌘K` / `Ctrl+K`)
-![Command palette fuzzy searching Gemma 4 recipes across GPU and TPU tiers](docs/images/command-palette.png)
+![Command palette fuzzy searching Gemma 4 recipes across GPU and TPU tiers](docs/images/command-palette.png?v=1.0.1)
 
 ### Help & Keyboard Shortcuts (`?`)
-![Help and keyboard shortcuts dialog with quick workflow and local API endpoint](docs/images/help-shortcuts.png)
+![Help and keyboard shortcuts dialog with quick workflow and local API endpoint](docs/images/help-shortcuts.png?v=1.0.1)
 
 ---
 
