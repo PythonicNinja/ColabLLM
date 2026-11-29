@@ -33,7 +33,7 @@ try {
     --shadow: 0 18px 48px rgba(0, 0, 0, .14);
     --cjk: "PingFang SC", "Hiragino Sans", "Microsoft YaHei UI", "Microsoft YaHei",
            "Yu Gothic UI", "Noto Sans CJK SC";
-    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "JetBrains Mono", Menlo, monospace;
+    --mono: "JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NFM", "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, var(--cjk), monospace;
     color-scheme: light;
   }
   :root:lang(ja) {
@@ -105,9 +105,6 @@ try {
     --shadow: 0 18px 48px rgba(0, 0, 0, .46);
     color-scheme: dark;
   }
-  :root[data-theme="dark-terminal"] .brand,
-  :root[data-theme="dark-terminal"] .status,
-  :root[data-theme="dark-terminal"] .fold-head { font-family: var(--mono); }
   ::selection { background: var(--inv-bg); color: var(--inv-fg); }
 
   * { box-sizing: border-box; }
@@ -115,11 +112,12 @@ try {
   html, body { height: 100%; }
   body {
     margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
-    font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-          Arial, var(--cjk), sans-serif;
+    font: 12.5px/1.5 var(--mono);
+    font-size-adjust: from-font;
     -webkit-font-smoothing: antialiased;
   }
   :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  button, input, select, textarea { font-family: inherit; }
   button { font: inherit; color: inherit; }
 
   /* ---- icons ---------------------------------------------------------- */
@@ -273,7 +271,8 @@ try {
     letter-spacing: 0; text-transform: none; white-space: nowrap;
   }
   .tag.solid { background: var(--inv-bg); border-color: var(--inv-bg); color: var(--inv-fg); }
-  .mono { font-family: var(--mono); font-size: 11.5px; }
+  .mono, code, pre, kbd { font-family: var(--mono); font-size-adjust: from-font; }
+  .mono { font-size: 11.5px; }
 
   /* ---- chips: an icon and a value; the words are in the tooltip ------- */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -482,13 +481,127 @@ try {
   }
   .vrb-hdr .sub-act { height: 22px; padding: 0 8px; font-size: 11px; }
   .vm-req-banner {
-    margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line-strong);
-    border-radius: 11px; background: var(--raise); font-size: 12px;
+    --vrb-accent: var(--muted);
+    margin-bottom: 8px; padding: 11px 12px; border: 1px solid var(--line-strong);
+    border-radius: 12px; background: var(--raise); font-size: 12px;
+    position: relative;
   }
-  .vm-req-banner .vrb-top { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-  .vm-req-banner .vrb-top b { font-size: 12px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .vm-req-banner[data-state="failed"] {
+    --vrb-accent: #f87171;
+    border-color: color-mix(in srgb, var(--vrb-accent) 34%, var(--line-strong));
+    background: color-mix(in srgb, var(--vrb-accent) 7%, var(--raise));
+  }
+  :root[data-theme="light"] .vm-req-banner[data-state="failed"] { --vrb-accent: #dc2626; }
+  .vm-req-banner[data-state="succeeded"] {
+    --vrb-accent: #34d399;
+    border-color: color-mix(in srgb, var(--vrb-accent) 34%, var(--line-strong));
+    background: color-mix(in srgb, var(--vrb-accent) 7%, var(--raise));
+  }
+  :root[data-theme="light"] .vm-req-banner[data-state="succeeded"] { --vrb-accent: #16a34a; }
+  .vm-req-banner[data-state="running"] {
+    --vrb-accent: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line-strong));
+  }
+  .vm-req-banner .vrb-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+  .vm-req-banner .vrb-ico {
+    width: 22px; height: 22px; flex: none; border-radius: 7px; margin-top: 1px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--vrb-accent);
+    background: color-mix(in srgb, var(--vrb-accent) 14%, transparent);
+  }
+  .vm-req-banner .vrb-ico svg { width: 13px; height: 13px; }
+  .vm-req-banner .vrb-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; flex-wrap: wrap; }
+  .vm-req-banner .vrb-top b { font-size: 12px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+  .vm-req-banner .vrb-code {
+    display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
+    font: 600 10px/1.4 var(--mono); letter-spacing: .02em; white-space: nowrap;
+    color: var(--vrb-accent);
+    background: color-mix(in srgb, var(--vrb-accent) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--vrb-accent) 28%, transparent);
+  }
+  .vm-req-banner[data-state="running"] .vrb-code {
+    --vrb-code-c: #f59e0b;
+    color: var(--vrb-code-c);
+    background: color-mix(in srgb, var(--vrb-code-c) 14%, transparent);
+    border-color: color-mix(in srgb, var(--vrb-code-c) 30%, transparent);
+  }
+  :root[data-theme="light"] .vm-req-banner[data-state="running"] .vrb-code { --vrb-code-c: #b45309; }
+  .vm-req-banner .vrb-close {
+    margin-left: auto; flex: none; width: 24px; height: 24px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 7px; background: transparent;
+    color: var(--muted); cursor: pointer; transition: color .12s, background-color .12s, border-color .12s;
+  }
+  .vm-req-banner .vrb-close:hover { color: var(--fg); background: var(--soft); border-color: var(--line); }
+  .vm-req-banner .vrb-close svg { width: 13px; height: 13px; }
+  .vm-req-banner .vrb-summary {
+    margin: 6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45;
+  }
+  .vm-req-banner .vrb-loop {
+    margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--muted);
+  }
+  .vm-req-banner .vrb-loop-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; color: var(--fg);
+    background: var(--soft); border: 1px solid var(--line-strong); white-space: nowrap;
+  }
+  .vm-req-banner .vrb-loop-pill svg { width: 11px; height: 11px; color: var(--vrb-accent); }
+  .vm-req-banner[data-state="running"] .vrb-loop-pill svg {
+    animation: vrb-spin 2.4s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vm-req-banner[data-state="running"] .vrb-loop-pill svg { animation: none; }
+  }
+  @keyframes vrb-spin { to { rotate: 360deg; } }
+  .vm-req-banner .vrb-policy {
+    font: 500 10.5px/1.3 var(--mono); color: var(--faint); margin-left: auto; white-space: nowrap;
+  }
+  .vm-req-banner .vrb-siblings {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 550;
+    color: var(--fg); margin-top: 6px; padding: 3px 8px; border-radius: 7px;
+    background: var(--soft); border: 1px solid var(--line);
+  }
+  .vm-req-banner .vrb-siblings .dot { width: 6px; height: 6px; }
+  progress.vrb-prog {
+    appearance: none; display: block; inline-size: 100%; block-size: 4px;
+    margin-top: 7px; border: 0 solid; overflow: clip; container-type: inline-size;
+    --progress-bar-radius: 1e5px;
+    --progress-bar-fill: var(--vrb-accent);
+    --progress-bar-indeterminate-size: 32%;
+    --progress-bar-indeterminate-animation-duration: 1.5s;
+    border-radius: var(--progress-bar-radius);
+    background: var(--soft);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    progress.vrb-prog { --progress-bar-indeterminate-animation-duration: 10s; }
+  }
+  progress.vrb-prog:indeterminate {
+    --progress-bar-animation: progress-bar-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear;
+  }
+  progress.vrb-prog:dir(rtl):indeterminate {
+    --progress-bar-animation: progress-bar-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear reverse;
+  }
+  progress.vrb-prog::-webkit-progress-bar { background: transparent; }
+  progress.vrb-prog::-webkit-progress-value {
+    background: var(--progress-bar-fill);
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size .3s ease;
+    animation: var(--progress-bar-animation, revert-rule);
+  }
+  progress.vrb-prog::-moz-progress-bar {
+    background: var(--progress-bar-fill);
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size .3s ease;
+    animation: var(--progress-bar-animation, revert-rule);
+  }
+  @keyframes progress-bar-indeterminate {
+    from, to { inline-size: var(--progress-bar-indeterminate-size); margin-right: auto; }
+    from { translate: -100%; }
+    to { translate: 100cqi; }
+  }
   .vm-req-banner .vrb-chain {
-    margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
     font-size: 11px; color: var(--muted);
   }
   .vm-req-banner .vrb-step {
@@ -496,11 +609,46 @@ try {
     font-weight: 550; white-space: nowrap;
   }
   .vm-req-banner .vrb-step.now { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
-  .vm-req-banner .vrb-err {
-    margin-top: 5px; color: var(--muted); font: 11px/1.4 var(--mono);
-    overflow-wrap: anywhere;
+  .vm-req-banner .vrb-details { margin-top: 7px; padding-top: 0; border-top: 0; }
+  .vm-req-banner .vrb-details > summary {
+    list-style: none; display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px;
+    font-size: 11px; font-weight: 550; color: var(--faint); cursor: pointer;
+    user-select: none; padding: 2px 0; border-radius: 5px;
   }
-  .vm-req-banner .vrb-acts { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .vm-req-banner .vrb-details > summary::-webkit-details-marker { display: none; }
+  .vm-req-banner .vrb-details > summary::after,
+  .vm-req-banner .vrb-details[open] > summary::after { content: none; }
+  .vm-req-banner .vrb-details > summary:hover { color: var(--fg); }
+  .vm-req-banner .vrb-details > summary::before {
+    content: ""; inline-size: 12px; block-size: 12px; flex-shrink: 0;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+    rotate: -90deg;
+  }
+  .vm-req-banner .vrb-details[open] > summary::before { rotate: 0deg; }
+  .vm-req-banner .vrb-details::details-content {
+    interpolate-size: allow-keywords; overflow: clip; contain: layout;
+  }
+  .vm-req-banner .vrb-details:not([open])::details-content { block-size: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .vm-req-banner .vrb-details > summary::before { transition: rotate .18s ease; }
+    .vm-req-banner .vrb-details::details-content {
+      transition: block-size .22s ease, content-visibility .22s ease;
+      transition-behavior: allow-discrete;
+    }
+  }
+  .vm-req-banner .vrb-raw {
+    margin: 6px 0 0; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--muted);
+    font: 10.5px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+    max-height: 112px; overflow-y: auto;
+  }
+  .vm-req-banner .vrb-ep {
+    display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--line);
+    font: 11px/1.35 var(--mono); color: var(--muted);
+  }
+  .vm-req-banner .vrb-acts { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   .vm-req-banner .btn { width: auto; height: 26px; margin: 0; padding: 0 10px; font-size: 11.5px; }
   dialog#vm-req-dialog {
     padding: 0; border: 1px solid var(--line-strong); border-radius: 16px;
@@ -630,13 +778,29 @@ try {
   .guide .gi { display: grid; place-items: center; height: 19px; color: var(--faint); }
   .guide li.done .gi, .guide li.now .gi, .guide li.warn .gi { color: var(--fg); }
   .guide li.busy .gi .ico { border-radius: 50%; animation: breathe 1.4s ease-in-out infinite; }
-  .guide .gh { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .guide .gh { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .guide .gh b { flex: none; font-size: 12.5px; font-weight: 600; }
   .guide li.todo .gh b { color: var(--faint); font-weight: 500; }
   .guide .gh span {
     margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
   }
+  .guide .gh-act {
+    flex: none; width: 24px; height: 24px; padding: 0; margin-left: 2px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 7px; background: transparent;
+    color: var(--muted); cursor: pointer;
+    transition: color .14s, background-color .14s, border-color .14s;
+  }
+  .guide .gh-act:hover:not(:disabled) {
+    color: #f87171; background: color-mix(in srgb, #f87171 12%, transparent);
+    border-color: color-mix(in srgb, #f87171 28%, transparent);
+  }
+  :root[data-theme="light"] .guide .gh-act:hover:not(:disabled) {
+    color: #dc2626; background: color-mix(in srgb, #dc2626 10%, transparent);
+    border-color: color-mix(in srgb, #dc2626 24%, transparent);
+  }
+  .guide .gh-act svg { width: 13px; height: 13px; }
   .guide p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
   .guide p.warn { color: var(--fg); }
   .guide .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
@@ -1497,6 +1661,9 @@ const I18N = {
     'live.req.waiting': 'Retrying in {s}s',
     'live.req.ok': 'Assigned {acc} ({ep}) — pick a fitting recipe below.',
     'live.req.fail': 'Custom request failed ({acc})',
+    'live.req.retry': 'Retry',
+    'live.req.details': 'Technical details',
+    'live.req.copied_err': 'Error details copied.',
     'live.req.cancelled': 'Custom request cancelled ({acc})',
     'live.req.cancel_all': 'Cancel all',
     'live.req.strat': 'Strategy mode',
@@ -1941,6 +2108,9 @@ const I18N = {
     'live.req.waiting': '{s} 秒后重试',
     'live.req.ok': '已分配 {acc}（{ep}），可在下方选择配方部署。',
     'live.req.fail': '自定义申请失败（{acc}）',
+    'live.req.retry': '重试',
+    'live.req.details': '技术详情',
+    'live.req.copied_err': '已复制错误详情。',
     'live.req.cancelled': '已取消申请（{acc}）',
     'live.req.cancel_all': '全部取消',
     'live.req.strat': '请求策略',
@@ -2384,6 +2554,9 @@ const I18N = {
     'live.req.waiting': '{s} 秒後に再試行',
     'live.req.ok': '{acc} ({ep}) を確保しました。下でレシピを適用できます。',
     'live.req.fail': 'カスタム申請に失敗 ({acc})',
+    'live.req.retry': '再試行',
+    'live.req.details': '技術詳細',
+    'live.req.copied_err': 'エラー詳細をコピーしました。',
     'live.req.cancelled': '申請をキャンセル ({acc})',
     'live.req.cancel_all': 'すべてキャンセル',
     'live.req.strat': '要求戦略',
@@ -2827,6 +3000,9 @@ const I18N = {
     'live.req.waiting': 'Ponowna próba za {s}s',
     'live.req.ok': 'Przydzielono {acc} ({ep}) — wybierz pasujący przepis poniżej.',
     'live.req.fail': 'Nie udało się zamówić VM ({acc})',
+    'live.req.retry': 'Ponów',
+    'live.req.details': 'Szczegóły techniczne',
+    'live.req.copied_err': 'Skopiowano szczegóły błędu.',
     'live.req.cancelled': 'Anulowano zamawianie VM ({acc})',
     'live.req.cancel_all': 'Anuluj wszystkie',
     'live.req.strat': 'Strategia żądań',
@@ -3271,6 +3447,9 @@ const I18N = {
     'live.req.waiting': 'Nouvel essai dans {s}s',
     'live.req.ok': '{acc} attribuée ({ep}) — choisissez une recette compatible ci-dessous.',
     'live.req.fail': 'Échec de la demande personnalisée ({acc})',
+    'live.req.retry': 'Réessayer',
+    'live.req.details': 'Détails techniques',
+    'live.req.copied_err': 'Détails de l’erreur copiés.',
     'live.req.cancelled': 'Demande personnalisée annulée ({acc})',
     'live.req.cancel_all': 'Tout annuler',
     'live.req.strat': 'Stratégie de demande',
@@ -3715,6 +3894,9 @@ const I18N = {
     'live.req.waiting': 'Prøver igjen om {s}s',
     'live.req.ok': 'Tildelt {acc} ({ep}) — velg en passende oppskrift under.',
     'live.req.fail': 'Egendefinert forespørsel feilet ({acc})',
+    'live.req.retry': 'Prøv igjen',
+    'live.req.details': 'Tekniske detaljer',
+    'live.req.copied_err': 'Feildetaljer kopiert.',
     'live.req.cancelled': 'Egendefinert forespørsel avbrutt ({acc})',
     'live.req.cancel_all': 'Avbryt alle',
     'live.req.strat': 'Forespørselsstrategi',
@@ -4159,6 +4341,9 @@ const I18N = {
     'live.req.waiting': 'Reintentando en {s}s',
     'live.req.ok': 'Asignada {acc} ({ep}) — elige una receta compatible abajo.',
     'live.req.fail': 'Solicitud personalizada fallida ({acc})',
+    'live.req.retry': 'Reintentar',
+    'live.req.details': 'Detalles técnicos',
+    'live.req.copied_err': 'Detalles del error copiados.',
     'live.req.cancelled': 'Solicitud personalizada cancelada ({acc})',
     'live.req.cancel_all': 'Cancelar todas',
     'live.req.strat': 'Estrategia de solicitud',
@@ -4603,6 +4788,9 @@ const I18N = {
     'live.req.waiting': 'Neuer Versuch in {s}s',
     'live.req.ok': '{acc} zugewiesen ({ep}) — wähle unten ein passendes Rezept.',
     'live.req.fail': 'Anforderung fehlgeschlagen ({acc})',
+    'live.req.retry': 'Erneut versuchen',
+    'live.req.details': 'Technische Details',
+    'live.req.copied_err': 'Fehlerdetails kopiert.',
     'live.req.cancelled': 'Anforderung abgebrochen ({acc})',
     'live.req.cancel_all': 'Alle abbrechen',
     'live.req.strat': 'Anforderungsstrategie',
@@ -5205,9 +5393,11 @@ function colabStep() {
   return 3;
 }
 
-function gstep(cls, icon, title, value, body) {
+function gstep(cls, icon, title, value, body, act) {
   return '<li class="' + cls + '"><span class="gi">' + ico(icon) + '</span><div>'
-    + '<div class="gh"><b>' + esc(title) + '</b>' + (value ? '<span>' + esc(value) + '</span>' : '') + '</div>'
+    + '<div class="gh"><b>' + esc(title) + '</b>'
+    + (value ? '<span title="' + esc(value) + '">' + esc(value) + '</span>' : '')
+    + (act || '') + '</div>'
     + (body || '') + '</div></li>';
 }
 
@@ -5271,11 +5461,16 @@ function colabHTML() {
       + row(btn('colab-connect', t('btn.colab.reconnect'), 'primary', 'user'), scopes));
   } else {
     const unverified = c.verified === false;
-    h += gstep(unverified ? 'warn' : 'done', unverified ? 'alert' : 'okc', t('colab.step.account'), c.account || '',
-      (unverified ? '<p class="warn">' + esc(t('colab.account.unverified', { why: colabWhy(err) })) + '</p>' : '')
-      + row((unverified ? small('colab-check', t('btn.colab.check'), 'refresh') : ''),
-            small('colab-disconnect', t('btn.colab.disconnect'), 'logout',
-                  'data-tip="' + esc(t('tip.colab.disconnect')) + '"')));
+    const discTip = t('btn.colab.disconnect') + ' — ' + t('tip.colab.disconnect');
+    const discBtn = '<button type="button" class="gh-act" data-act="colab-disconnect"'
+      + ' aria-label="' + esc(t('btn.colab.disconnect')) + '"'
+      + ' data-tip="' + esc(discTip) + '">' + ico('logout') + '</button>';
+    const body = unverified
+      ? '<p class="warn">' + esc(t('colab.account.unverified', { why: colabWhy(err) })) + '</p>'
+        + row(small('colab-check', t('btn.colab.check'), 'refresh'))
+      : '';
+    h += gstep(unverified ? 'warn' : 'done', unverified ? 'alert' : 'okc',
+      t('colab.step.account'), c.account || '', body, discBtn);
   }
 
   // 3 -- compute units: an A100 needs paid ones
@@ -5497,6 +5692,52 @@ function vmReqList() {
   return st.vm_request ? [st.vm_request] : [];
 }
 
+function parseVmReqError(raw, acc) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  const hw = acc || 'VM';
+  const httpM = s.match(/\[HTTP\s+(\d{3})\]|\bHTTP\s+(\d{3})\b|\bError\s+(\d{3})\b/i);
+  const status = httpM ? (httpM[1] || httpM[2] || httpM[3]) : '';
+  if (/auto-released duplicate race win/i.test(s)) {
+    return { code: 'Race', summary: 'Released duplicate race win automatically to prevent double billing.', raw: s };
+  }
+  if (status === '503' || /Service Unavailable/i.test(s)) {
+    return { code: 'HTTP 503', summary: 'Colab ' + hw + ' pool is temporarily out of capacity. No VM started · 0 CU billed.', raw: s };
+  }
+  if (status === '502' || status === '504' || status === '500') {
+    return { code: 'HTTP ' + status, summary: 'Temporary Google Colab backend error while assigning ' + hw + '. No VM started · 0 CU billed.', raw: s };
+  }
+  if (status === '412' || /too many active assignments/i.test(s)) {
+    return { code: 'HTTP 412', summary: 'Colab active VM limit reached. Terminate an active VM below, then retry.', raw: s };
+  }
+  if (status === '429' || /Too Many Requests|rate.?limit|quota/i.test(s)) {
+    return { code: status ? ('HTTP ' + status) : 'Rate limit', summary: 'Colab rate-limited assign requests. Wait briefly or increase backoff.', raw: s };
+  }
+  if (status === '401' || status === '403' || /Unauthorized|Forbidden/i.test(s)) {
+    return { code: 'HTTP ' + (status || '401'), summary: 'Google Colab authorization expired or denied. Reconnect your account above.', raw: s };
+  }
+  if (/timeout|timed out/i.test(s)) {
+    return { code: 'Timeout', summary: 'Timed out waiting for Colab to assign ' + hw + '. No VM started · 0 CU billed.', raw: s };
+  }
+  if (/ConnectionError|NameResolution|Failed to establish|network/i.test(s)) {
+    return { code: 'Network', summary: 'Could not reach Google Colab. Check your internet connection and retry.', raw: s };
+  }
+  if (/exhausted retries/i.test(s)) {
+    return { code: 'Retries', summary: 'No ' + hw + ' became available within the configured retry limit. 0 CU billed.', raw: s };
+  }
+  // Clean up any verbose URL/body boilerplate for unknown errors
+  const cleaned = s
+    .replace(/https?:\/\/\S+/g, 'Colab API')
+    .replace(/\bbody=.*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return {
+    code: status ? ('HTTP ' + status) : '',
+    summary: cleaned.length > 140 ? cleaned.slice(0, 137) + '…' : cleaned,
+    raw: s,
+  };
+}
+
 function vmReqBannerHTML() {
   const all = vmReqList().filter((r) => r && (r.status === 'running' || !dismissedVmReqIds.has(r.id || String(r.finished_at))));
   if (!all.length) return '';
@@ -5508,44 +5749,113 @@ function vmReqBannerHTML() {
       + ico('x') + esc(t('live.req.cancel_all')) + '</button></div>';
   }
   const modeTag = (m) => m === 'waterfall' ? t('live.req.m.waterfall') : m === 'independent' ? t('live.req.m.independent') : t('live.req.m.race');
+  const allReqs = vmReqList().filter(Boolean);
+  const groupStats = (req) => {
+    if (!req.group_id) return { total: 1, active: req.status === 'running' ? 1 : 0, otherActive: 0 };
+    const peers = allReqs.filter((x) => x.group_id === req.group_id);
+    const active = peers.filter((x) => x.status === 'running').length;
+    const otherActive = peers.filter((x) => x.status === 'running' && x.id !== req.id).length;
+    return { total: peers.length, active, otherActive };
+  };
+  const policyText = (req) => {
+    const bm = req.backoff_mode === 'fixed' ? 'fixed' : 'exp';
+    const b = req.backoff_s ?? 15, mb = req.max_backoff_s ?? 60;
+    return bm === 'fixed' ? ('fixed ' + b + 's') : ('exp ' + b + 's→' + mb + 's');
+  };
+  const errDetails = (rid, raw) => {
+    const dk = 'vrb-err-' + rid;
+    return '<details class="vrb-details" data-d="' + esc(dk) + '"' + (openDetails.has(dk) ? ' open' : '') + '>'
+      + '<summary>' + esc(t('live.req.details')) + '</summary>'
+      + '<pre class="vrb-raw">' + esc(raw) + '</pre>'
+      + '</details>';
+  };
   for (const req of all) {
     const rid = req.id || String(req.finished_at || '');
     const shapeLabel = req.shape === 'hm' ? 'High-RAM' : 'Standard';
     const col = liveVmColor({ hardware: req.accelerator, shape: shapeLabel });
     const isWf = req.mode === 'waterfall' && Array.isArray(req.targets) && req.targets.length > 1;
+    const grp = groupStats(req);
+    const maxAtt = req.max_attempts ?? req.retries;
+    const curAtt = req.attempt || 1;
+    const attLabel = maxAtt === 0 ? (curAtt + '/∞') : (curAtt + '/' + maxAtt);
     const chain = isWf
       ? '<div class="vrb-chain">' + req.targets.map((tg, i) =>
           '<span class="vrb-step' + (req.status === 'running' && i === (req.active_target_idx || 0) ? ' now' : '') + '">'
           + '#' + (i + 1) + ' ' + esc(tg.accelerator + (tg.shape === 'hm' ? ' HM' : '')) + '</span>'
         ).join('<span>→</span>') + '</div>'
       : '';
+    const errInfo = req.last_error ? parseVmReqError(req.last_error, req.accelerator) : null;
     if (req.status === 'running') {
-      const maxAtt = req.max_attempts ?? req.retries;
-      out += '<div class="vm-req-banner">'
+      const stratDetail = isWf
+        ? modeTag(req.mode) + ' · step ' + ((req.active_target_idx || 0) + 1) + '/' + req.targets.length
+        : (grp.total > 1 ? modeTag(req.mode) + ' · ' + grp.active + '/' + grp.total + ' active' : modeTag(req.mode));
+      const loopLabel = maxAtt === 0 ? 'Looping (' + attLabel + ')' : 'Retry loop ' + attLabel;
+      const progHTML = maxAtt > 0
+        ? '<progress class="vrb-prog" value="' + Math.min(curAtt, maxAtt) + '" max="' + maxAtt + '" aria-label="' + esc(stratDetail + ' ' + loopLabel) + '"></progress>'
+        : '<progress class="vrb-prog" aria-label="' + esc(stratDetail + ' ' + loopLabel) + '"></progress>';
+      out += '<div class="vm-req-banner" data-state="running">'
         + '<div class="vrb-top"><i class="dot busy"></i>'
         + '<i class="p-dot-sw" style="background:' + col + ';flex:none"></i>'
-        + '<b>' + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: req.attempt || 1, max: maxAtt === 0 ? '∞' : maxAtt })) + '</b>'
-        + '<span class="tag">' + esc(modeTag(req.mode)) + '</span>'
+        + '<div class="vrb-title-wrap">'
+        + '<b>' + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: curAtt, max: maxAtt === 0 ? '\u2060∞' : maxAtt })) + '</b>'
+        + (errInfo && errInfo.code ? '<span class="vrb-code">' + esc(errInfo.code) + '</span>' : '')
+        + '</div>'
         + (req.delay_s ? '<span class="tag" style="margin-left:auto">' + esc(t('live.req.waiting', { s: req.delay_s })) + '</span>' : '')
         + '</div>'
+        + '<div class="vrb-loop">'
+        + '<span class="vrb-loop-pill">' + ico('refresh') + esc(stratDetail) + '</span>'
+        + '<span class="vrb-policy">' + esc(policyText(req)) + '</span>'
+        + '</div>'
+        + progHTML
         + chain
-        + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
+        + (errInfo ? '<p class="vrb-summary">' + esc(errInfo.summary) + '</p>' : '')
+        + (errInfo && errInfo.raw !== errInfo.summary ? errDetails(rid, errInfo.raw) : '')
         + '<div class="vrb-acts"><button type="button" class="btn" data-act="cancel-vm-req" data-req-id="' + esc(rid) + '">'
         + ico('x') + esc(t('live.req.cancel')) + '</button></div>'
         + '</div>';
     } else {
-      const msg = req.status === 'succeeded'
-        ? t('live.req.ok', { acc: req.accelerator, ep: req.endpoint || '' })
-        : req.status === 'cancelled'
+      const stKey = req.status === 'succeeded' ? 'succeeded' : req.status === 'cancelled' ? 'cancelled' : 'failed';
+      const msg = stKey === 'succeeded'
+        ? t('live.req.ok', { acc: req.accelerator, ep: '' }).replace(/\s*·\s*$/, '')
+        : stKey === 'cancelled'
           ? t('live.req.cancelled', { acc: req.accelerator })
           : t('live.req.fail', { acc: req.accelerator });
-      out += '<div class="vm-req-banner">'
+      const showRaw = errInfo && errInfo.raw && errInfo.raw !== errInfo.summary;
+      const metaStrat = modeTag(req.mode)
+        + (req.attempt ? ' · ' + (maxAtt > 0 ? (req.attempt + '/' + maxAtt + ' attempts') : (req.attempt + ' attempts')) : '');
+      const sibHTML = grp.otherActive > 0
+        ? '<div class="vrb-siblings"><i class="dot busy"></i><span>'
+          + esc(grp.otherActive + ' other ' + (grp.otherActive === 1 ? 'target' : 'targets') + ' still running in ' + modeTag(req.mode))
+          + '</span></div>'
+        : '';
+      out += '<div class="vm-req-banner" data-state="' + stKey + '">'
         + '<div class="vrb-top">'
-        + ico(req.status === 'succeeded' ? 'okc' : 'alert')
+        + '<span class="vrb-ico">' + ico(stKey === 'succeeded' ? 'okc' : 'alert') + '</span>'
+        + '<div class="vrb-title-wrap">'
         + '<b>' + esc(msg) + '</b>'
-        + '<button type="button" class="sub-act" style="margin-left:auto" data-act="dismiss-vm-req" data-req-id="' + esc(rid) + '" aria-label="Dismiss">' + ico('x') + '</button>'
+        + (errInfo && errInfo.code ? '<span class="vrb-code">' + esc(errInfo.code) + '</span>' : '')
         + '</div>'
-        + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
+        + '<button type="button" class="vrb-close" data-act="dismiss-vm-req" data-req-id="' + esc(rid) + '" aria-label="Dismiss">' + ico('x') + '</button>'
+        + '</div>'
+        + '<div class="vrb-loop">'
+        + '<span class="vrb-loop-pill">' + esc(metaStrat) + '</span>'
+        + (stKey === 'failed' ? '<span class="vrb-policy">' + esc(policyText(req)) + '</span>' : '')
+        + '</div>'
+        + (stKey === 'succeeded' && req.endpoint ? '<span class="vrb-ep">' + esc(req.endpoint) + '</span>' : '')
+        + chain
+        + sibHTML
+        + (errInfo ? '<p class="vrb-summary">' + esc(errInfo.summary) + '</p>' : '')
+        + (showRaw ? errDetails(rid, errInfo.raw) : '')
+        + (stKey === 'failed'
+          ? '<div class="vrb-acts">'
+            + '<button type="button" class="btn" data-act="retry-vm-req" data-req-id="' + esc(rid) + '">'
+            + ico('refresh') + esc(t('live.req.retry')) + '</button>'
+            + (errInfo && errInfo.raw
+              ? '<button type="button" class="btn" data-act="copy-vm-err" data-req-id="' + esc(rid) + '">'
+                + ico('copy') + esc(t('logs.copy')) + '</button>'
+              : '')
+            + '</div>'
+          : '')
         + '</div>';
     }
   }
@@ -7429,6 +7739,31 @@ document.addEventListener('click', async (e) => {
     render();
     return;
   }
+  if (act === 'retry-vm-req') {
+    const rid = b.dataset.reqId;
+    const req = vmReqList().find((r) => r && (r.id || String(r.finished_at || '')) === rid);
+    if (req) {
+      const tgs = Array.isArray(req.targets) && req.targets.length
+        ? req.targets.map((x) => ({ accelerator: x.accelerator, shape: x.shape === 'hm' ? 'hm' : 'st' }))
+        : [{ accelerator: req.accelerator || 'G4', shape: req.shape === 'hm' ? 'hm' : 'st' }];
+      vmReqForm.targets = tgs;
+      if (['race', 'waterfall', 'independent'].includes(req.mode)) vmReqForm.mode = req.mode;
+      saveJSON('colabllm.vmReq', vmReqForm);
+      if (rid) dismissedVmReqIds.add(rid);
+      render();
+    }
+    openVmReqDialog();
+    return;
+  }
+  if (act === 'copy-vm-err') {
+    const rid = b.dataset.reqId;
+    const req = vmReqList().find((r) => r && (r.id || String(r.finished_at || '')) === rid);
+    if (req && req.last_error) {
+      const ok = await copyText(req.last_error);
+      if (ok) toast(t('live.req.copied_err'));
+    }
+    return;
+  }
   if (act === 'terminate-vm') {
     const ep = b.dataset.ep;
     const hw = b.dataset.hw || ep;
@@ -7960,8 +8295,10 @@ function openCmdDialog() {
   inp.placeholder = t('cmd.placeholder');
   $('cmd-dialog-title').textContent = t('cmd.title');
   renderCmdList();
+  try { window.focus(); } catch (e) { /* ignore */ }
   dlg.showModal();
   inp.focus();
+  requestAnimationFrame(() => { if (dlg.open) inp.focus(); });
 }
 
 $('cmd-input').addEventListener('input', (e) => {
@@ -8081,32 +8418,50 @@ function anyDialogOpen() {
   return Boolean(document.querySelector('dialog[open]'));
 }
 
-addEventListener('keydown', (e) => {
-  const mod = e.metaKey || e.ctrlKey;
-  if (mod && e.key.toLowerCase() === 'k') {
+function isShortcutKey(e, ch, code) {
+  return (e.key && e.key.toLowerCase() === ch) || e.code === code;
+}
+
+function handleGlobalKeydown(e, fromIframe) {
+  const mod = (e.metaKey || e.ctrlKey) && !e.altKey;
+  if (mod && isShortcutKey(e, 'k', 'KeyK')) {
     e.preventDefault();
+    e.stopImmediatePropagation();
     openCmdDialog();
     return;
   }
-  if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleRail(); return; }
-  if (mod && e.key.toLowerCase() === 'j') {
+  if (mod && isShortcutKey(e, 'b', 'KeyB')) {
     e.preventDefault();
-    const dlg = $('log-dialog');
-    if (dlg.open) closeTopLayer(dlg); else openLogDialog();
+    e.stopImmediatePropagation();
+    toggleRail();
     return;
   }
-  if (!mod && !e.altKey && !isTypingTarget(e.target) && !anyDialogOpen()) {
+  if (mod && isShortcutKey(e, 'j', 'KeyJ')) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const dlg = $('log-dialog');
+    if (dlg.open) closeTopLayer(dlg);
+    else {
+      if (fromIframe) { try { window.focus(); } catch (err) { /* ignore */ } }
+      openLogDialog();
+    }
+    return;
+  }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !isTypingTarget(e.target) && !anyDialogOpen()) {
     if (e.key === '/') {
       e.preventDefault();
+      if (fromIframe) { try { window.focus(); } catch (err) { /* ignore */ } }
       focusQuickFilter();
       return;
     }
     if (e.key === '?' || (e.shiftKey && e.key === '/')) {
       e.preventDefault();
+      if (fromIframe) { try { window.focus(); } catch (err) { /* ignore */ } }
       openHelpDialog();
       return;
     }
   }
+  if (fromIframe) return;
   if (e.key === 'Escape' && e.target && e.target.id === 'gpu-search' && hwQuery) {
     e.preventDefault();
     hwQuery = '';
@@ -8119,7 +8474,20 @@ addEventListener('keydown', (e) => {
     e.target.closest('[data-act="pareto-pick"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
   }
   if (e.key === 'Escape') hideTip();
-});
+}
+
+window.addEventListener('keydown', (e) => handleGlobalKeydown(e, false), true);
+
+function bridgeIframeKeys() {
+  try {
+    const frame = $('ui');
+    const iw = frame && frame.contentWindow;
+    const doc = frame && frame.contentDocument;
+    if (!iw || !doc || iw.__colabllmKeysBound) return;
+    iw.__colabllmKeysBound = true;
+    iw.addEventListener('keydown', (e) => handleGlobalKeydown(e, true), true);
+  } catch (e) { /* iframe not ready or cross-origin */ }
+}
 
 // ---- Unified developer theme engine + same-origin chat iframe bridge ----------- //
 const THEMES = {
@@ -8159,10 +8527,9 @@ function bridgeIframeTheme(resolvedId) {
       stEl.id = 'colabllm-theme-bridge';
       (doc.head || doc.documentElement).appendChild(stEl);
     }
-    const monoRule = resolvedId === 'dark-terminal'
-      ? 'body, textarea, input { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace !important; }'
-      : '';
-    stEl.textContent = resolvedId === 'light' || resolvedId === 'dark'
+    const monoStack = '"JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NFM", "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace';
+    const fontRule = 'body, button, textarea, input, select, code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }';
+    stEl.textContent = (resolvedId === 'light' || resolvedId === 'dark'
       ? ''
       : ':root, .dark { --background: ' + meta.page + ' !important; --card: ' + meta.card
         + ' !important; --popover: ' + meta.card + ' !important; --secondary: ' + meta.card
@@ -8170,8 +8537,8 @@ function bridgeIframeTheme(resolvedId) {
         + ' !important; --muted-foreground: ' + meta.muted + ' !important; --border: ' + meta.border
         + ' !important; --input: ' + meta.border + ' !important;'
         + (meta.accent ? ' --ring: ' + meta.accent + ' !important;' : '')
-        + ' } html, body { background-color: ' + meta.page + ' !important; color: ' + meta.fg + ' !important; } '
-        + monoRule;
+        + ' } html, body { background-color: ' + meta.page + ' !important; color: ' + meta.fg + ' !important; } ')
+      + fontRule;
   } catch (e) { /* iframe not ready yet */ }
 }
 
@@ -8196,8 +8563,10 @@ function setTheme(id) {
 
 $('ui').addEventListener('load', () => {
   bridgeIframeTheme(resolvedThemeId());
-  setTimeout(() => bridgeIframeTheme(resolvedThemeId()), 250);
+  bridgeIframeKeys();
+  setTimeout(() => { bridgeIframeTheme(resolvedThemeId()); bridgeIframeKeys(); }, 250);
 });
+bridgeIframeKeys();
 if (window.matchMedia) {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (themePref === 'system') applyTheme();
