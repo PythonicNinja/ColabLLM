@@ -20,7 +20,7 @@ import time
 import uuid
 
 TPU_ACCELERATORS = frozenset({"V5E1", "V6E1"})
-SINGLE_SHAPE_ACCELERATORS = frozenset({"L4", "V5E1", "V6E1"})
+SINGLE_SHAPE_ACCELERATORS = frozenset({"L4", "G4", "H100", "V5E1", "V6E1"})
 STOP_REQUESTED = False
 
 

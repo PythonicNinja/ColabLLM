@@ -169,7 +169,7 @@ def create_high_ram(state, SessionState, name, accelerator, shape_code, variant_
           % (getattr(accelerator, "value", accelerator), vname, shape_code,
              os.environ["COLAB_CLI_REQUEST_TIMEOUT"]))
     send_hm = (shape_code == "hm" and vname != "TPU"
-               and getattr(accelerator, "value", "").upper() not in ("L4", "V5E1", "V6E1"))
+               and getattr(accelerator, "value", "").upper() not in ("L4", "G4", "H100", "V5E1", "V6E1"))
     assign_sig = inspect.signature(state.client.assign)
     native_shape = "shape" in assign_sig.parameters and hasattr(C, "Shape")
 

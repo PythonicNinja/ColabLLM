@@ -2137,7 +2137,7 @@ class Control:
         variant = "DEFAULT" if acc == "NONE" else ("TPU" if acc in ("V5E1", "V6E1") else "GPU")
         raw_shape = str(body.get("shape") or "st").strip().lower()
         shape = "hm" if raw_shape in ("hm", "high", "high_ram", "high-ram") else "st"
-        if acc in ("L4", "V5E1", "V6E1"):
+        if acc in ("L4", "G4", "H100", "V5E1", "V6E1"):
             shape = "st"
         try:
             retries = max(1, min(60, int(body.get("retries", 10))))

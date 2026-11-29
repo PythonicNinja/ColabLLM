@@ -4423,7 +4423,7 @@ async function terminateLiveVm(ep) {
 function renderVmReqDialog() {
   $('vm-req-dialog-title').textContent = t('live.req.title');
   const f = vmReqForm;
-  const singleShape = ['L4', 'V5E1', 'V6E1'].includes(f.accelerator);
+  const singleShape = ['L4', 'G4', 'H100', 'V5E1', 'V6E1'].includes(f.accelerator);
   const accOpts = [
     ['T4', 'T4 GPU (16 GB VRAM · ~1.17–1.87 CU/h)'],
     ['L4', 'L4 GPU (24 GB VRAM · ~1.80 CU/h)'],
@@ -4531,7 +4531,7 @@ document.addEventListener('change', (e) => {
     if (vr === 'accelerator') {
       const isTpu = vmReqForm.accelerator === 'V5E1' || vmReqForm.accelerator === 'V6E1';
       vmReqForm.read_timeout_s = isTpu ? 360 : 180;
-      if (['L4', 'V5E1', 'V6E1'].includes(vmReqForm.accelerator)) vmReqForm.shape = 'st';
+      if (['L4', 'G4', 'H100', 'V5E1', 'V6E1'].includes(vmReqForm.accelerator)) vmReqForm.shape = 'st';
     }
     vmReqConfirm = null;
     saveJSON('collabosm.vmReq', vmReqForm);
