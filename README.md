@@ -157,9 +157,27 @@ python3 -m unittest discover -s frontend -p 'test_*.py' -v
 
 ---
 
+## Session keep-alive, timeouts & cost guardrails
+
+Google Colab does **not** count Cloudflare tunnel / LLM API traffic or an open ColabLLM browser tab as runtime activity — headless CLI VMs are reclaimed after ~20–25 minutes (and web UI tabs after ~90 minutes) without notebook kernel execution.
+
+ColabLLM manages runtime lifetime automatically from its local Python backend (`frontend/colabllm.py`):
+
+- **Automatic kernel heartbeat (every 10 min while in use):** as long as any API or chat request happened within `--idle-stop-min`, ColabLLM runs `scripts/heartbeat.py` directly on Colab's notebook kernel (`scripts/colab_keepalive.py --heartbeat`). This resets Colab's inactivity timer, refreshes the ~hourly runtime-proxy token, and logs GPU/RAM/disk/tunnel health to `~/.colabllm/heartbeat.jsonl`.
+- **Browser tab optional:** closing the ColabLLM browser tab does **not** disconnect the VM — heartbeats continue as long as the local `colabllm.py` process stays running on an awake machine. Conversely, if your computer sleeps or `colabllm.py` exits for >20 minutes, heartbeats stop and Colab reclaims the VM.
+- **Idle auto-stop & session guardrails:** when no requests arrive for `--idle-stop-min`, ColabLLM stops heartbeating and shuts down the VM automatically so you do not burn compute units while away. Override any guardrail when starting the app:
+
+| Flag | Default | What it controls |
+|---|---|---|
+| `--idle-stop-min` | `20` | Minutes of zero chat/API traffic before stopping heartbeats and shutting down the VM (e.g. `make dev_run ARGS="--idle-stop-min 90"` for longer breaks) |
+| `--max-session-h` | `6.0` | Hard maximum hours per VM session before auto-stop (Colab Pro/Pro+ also enforces its own ~12–24 h max runtime ceiling) |
+| `--budget-cu` | `200.0` | Local compute-unit budget guardrail tracked in `~/.colabllm/ledger.json` |
+
+---
+
 ## Troubleshooting
 
-- **`503 Service Unavailable` (`rc=4`) when starting G4 or A100-80G High-RAM**: Google Colab's scarce GPU pools occasionally run out of capacity in a region (~30s backend timeout). No VM is left running and 0 CU are billed by Colab — use **+ Request** in **Race (Parallel)** or **Waterfall (Priority)** mode (e.g. `G4` + `A100 High-RAM` + `L4`) with exponential backoff, or pick **A100-40G**, **L4-24G**, or **TPU v6e-1 / v5e-1**.
+- **`503 Service Unavailable` (`rc=4`) when starting G4 or A100-80G High-RAM**: Google Colab's scarce GPU pools occasionally run out of capacity in a region (~30s backend timeout). No VM is left running and 0 CU are billed by Colab — use **+ Request** in **Race (Parallel)** or **Waterfall (Priority)** mode (e.g. `G4` + `A100 High-RAM` + `L4`) with exponential backoff and **Max attempts `0–1000`** (`0` = unlimited until assigned or cancelled), or pick **A100-40G**, **L4-24G**, or **TPU v6e-1 / v5e-1**.
 - **TPU first-run startup takes longer**: `vllm-tpu` (`tpu-inference`) runs XLA graph compilation on first boot (~3–8 extra minutes). Watch live progress with `Ctrl/⌘ + J`.
 - **Closing the app does not stop a running VM**: always click **Stop** (or run `provision.py down`) before closing the terminal or clicking **Quit** (`⏻`).
 - **Update**: stop any running VM, run `git pull`, and restart `python3 frontend/colabllm.py`.
