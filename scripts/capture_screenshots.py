@@ -126,7 +126,7 @@ ws.onopen = async () => {
     await wait(200);
 
     // 6. Help & Keyboard Shortcuts (?)
-    await evalJS("openHelpDialog();");
+    await evalJS("openHelpDialog(); const ep = document.querySelector('#help-dialog .help-card .mono'); if (ep) ep.textContent = 'http://127.0.0.1:3020/v1';");
     await wait(300);
     await snap('help-shortcuts.png');
     await evalJS("document.getElementById('help-dialog').close();");
