@@ -2120,7 +2120,7 @@ class Control:
         if a == "A100":
             return 6.77 if shape == "hm" else 5.37
         if a == "G4":
-            return 8.50
+            return 11.20
         if a == "H100":
             return 18.00
         if a == "V5E1":

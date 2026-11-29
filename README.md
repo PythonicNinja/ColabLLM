@@ -114,7 +114,7 @@ Run `python3 scripts/recipe.py list` for the full list of 28 pinned recipes:
 | **TPU v6e-1 (Trillium)** | TPU | 32 GB HBM | ~4.05 | `vllm-tpu` | Gemma 4 26B A4B (FP8), Qwen3-14B (FP8), Gemma 4 E4B (BF16), Qwen3.5-9B (BF16) |
 | **A100-40G** | GPU | 40 GB VRAM | ~5.37 | `exl3`, `vllm`, `strata` | Qwen3.8-27B (4/6-bit), Qwen3.8-Flash-Next (Strata), Gemma 4 31B & 26B A4B |
 | **A100-80G High-RAM** | GPU | 80 GB VRAM | 6.77* | `exl3`, `vllm`, `maya` | Qwen3.8-Flash-Next (500K ctx), Nemotron 3.5 Lightning (BF16), GLM-5.3-Flash (Maya-L) |
-| **G4 · RTX PRO 6000** | GPU | 96 GB VRAM | ~8.50 | `exl3`, `vllm` | Qwen3.8-Flash-Next, Nemotron 3.5 Super VL (NVFP4), Nemotron 3.5 Lightning (NVFP4), Qwen3.8-27B (6-bit) |
+| **G4 · RTX PRO 6000** | GPU | 96 GB VRAM | 11.20* | `exl3`, `vllm` | Qwen3.8-Flash-Next, Nemotron 3.5 Super VL (NVFP4), Nemotron 3.5 Lightning (NVFP4), Qwen3.8-27B (6-bit) |
 | **H100-80G** | GPU | 80 GB VRAM | ~18.00 | `exl3`, `vllm` | Qwen3.8-Flash-Next, Nemotron 3.5 Lightning (BF16), Qwen3.8-27B (FP8) |
 
 *\*Measured via Colab `/tun/m/ccu-info`; other rates are Colab published/reported estimates.*

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-10-10",
+  "updated": "2026-11-29",
   "about": "Which GPU runs which model, and how. scripts/recipe.py turns a recipe id into the environment scripts/up.sh launches with; the frontend lists what is here. Every number carries {v, measured, src}: measured means read on that card, anything else is an estimate and says so.",
   "gpus": [
     {
@@ -70,12 +70,13 @@
       "accelerator": "G4",
       "shape": "st",
       "vram_gb": 96,
-      "ram_gb": 167,
+      "ram_gb": 176,
       "min_vram_gib": 88,
-      "cu_per_hour": 8.50,
+      "cu_per_hour": 11.2,
       "facts": {
-        "cu_per_hour": {"v": 8.50, "measured": false, "src": "Colab Pro+ G4 (NVIDIA RTX PRO 6000 Blackwell 96 GB) reported range (~6.7–10.1 CU/h); not measured via ccu-info here"},
-        "vram": {"v": 96, "unit": "GiB", "measured": false, "src": "NVIDIA RTX PRO 6000 Blackwell Server Edition 96 GB GDDR7 (1,792 GB/s, native FP4/FP8); not probed here"}
+        "cu_per_hour": {"v": 11.2, "measured": true, "src": "Colab /tun/m/ccu-info consumptionRateHourly = 11.2 (assignments: 1) during live G4 session 2026-11-29; corroborated by 9.61 CU accrued over 51.5 min (~11.2 CU/h)"},
+        "vram": {"v": 95.6, "unit": "GiB", "measured": true, "src": "nvidia-smi via heartbeat 2026-11-29: 97,887 MiB total (RTX PRO 6000 Blackwell Server Edition, 1,792 GB/s GDDR7, native FP4/FP8)"},
+        "ram": {"v": 176.9, "unit": "GiB", "measured": true, "src": "heartbeat + UI panel 2026-11-29 on the live G4 VM; 167 was the old estimate"}
       }
     },
     {
@@ -1185,7 +1186,7 @@
       "id": "g4/qwen38-fn",
       "gpu": "g4",
       "model": "qwen38-fn",
-      "status": "unmeasured",
+      "status": "verified",
       "eta_min": 12,
       "env": {
         "CACHE_SIZE": 786432,
@@ -1201,10 +1202,13 @@
       },
       "facts": {
         "weights": {"v": 100.1, "unit": "GiB", "measured": true, "src": "107,463,600,896 B at branch 4.05bpw_h6_ng6 (~63.6 GiB GPU weights + 36.4 GiB host-RAM n-gram table)"},
-        "vram_mib": {"v": 82000, "measured": false, "src": "derived: ~63.6 GiB weights + larger 786K Q4 KV cache inside 96 GB Blackwell VRAM; not yet measured on G4"},
-        "decode_tps": {"v": 90.0, "measured": false, "src": "estimated on RTX PRO 6000 Blackwell 1,792 GB/s (A100-80G measured 97.4 t/s at 2 TB/s); not measured on G4"},
+        "vram_mib": {"v": 79701, "measured": true, "src": "heartbeat + UI panel in the live ColabLLM session 2026-11-29: 77.8 GiB of 95.6 GiB used across 48 requests with VISION 1 (tower pinned) and 786K Q4 cache at gcs 8192 (~17.8 GiB headroom)"},
+        "host_ram": {"v": "96.7 GiB used of 176.9", "measured": true, "src": "UI panel + heartbeat in the live ColabLLM session 2026-11-29 (ngr 36.4 + ccs 32 + rcs 24 config plus caches; grew 90.6→96.7 GiB across 48 requests; 129.2 / 235.7 GiB disk free)"},
+        "prefill_tps": {"v": 3081.6, "measured": true, "src": "server metrics in a live ColabLLM session 2026-11-29 (gcs 8192; 3,081.6 t/s on 1,103 fresh / 36,864 cached and 3,047.7 t/s on 1,140 fresh / 56,064 cached; A100-80G measured 3,882)"},
+        "decode_tps": {"v": 145.0, "measured": true, "src": "representative code-agent decode in a live ColabLLM session 2026-11-29 (ndt 4): 128.3 t/s at 57K context (319 tokens, TTFT 0.827s), 154.6 t/s client probe through tunnel, up to 182.8 t/s server peak on high MTP accept (observed 120–183 t/s; A100-80G measured 97.4)"},
         "context": {"v": 524288, "measured": false, "src": "YaRN x2 over 262K native with 786K KV cache headroom"},
         "vision": {"v": true, "measured": false, "src": "6-bit vision tower in pinned host RAM"},
+        "concurrency": {"v": 1, "measured": true, "src": "one job per engine step (CONCURRENCY 1) in the live 48-request G4 session"},
         "eta_min": {"v": 12, "measured": false, "src": "estimated download + load on Colab G4"}
       }
     },
