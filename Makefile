@@ -1,7 +1,7 @@
 .PHONY: help dev_install dev_run dev_mock test check clean
 
 UV ?= uv
-PYTHON_VERSION ?= 3.12
+PYTHON_VERSION ?= 3.15
 VENV ?= .venv
 VENV_PY := $(VENV)/bin/python
 HOST ?= 127.0.0.1

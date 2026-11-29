@@ -52,7 +52,7 @@ make dev_run       # launches the workbench at http://127.0.0.1:3020
 
 | Make target | What it does |
 |---|---|
-| `make dev_install` | Creates an isolated `.venv` via `uv` (Python 3.12), installs/upgrades `google-colab-cli`, and validates `recipes.json` |
+| `make dev_install` | Creates an isolated `.venv` via `uv` (Python 3.15, override with `PYTHON_VERSION=`), installs/upgrades `google-colab-cli`, and validates `recipes.json` |
 | `make dev_run` | Launches the app using `.venv/bin/python` at `http://127.0.0.1:3020` (override with `PORT=`, `HOST=`, `ARGS="--no-browser"`) |
 | `make dev_mock` | Starts rehearsal mode (`--mock`) — explore the full UI with **0 CU billed** |
 | `make test` | Runs `recipe.py check` plus all offline `scripts` & `frontend` unit tests |
