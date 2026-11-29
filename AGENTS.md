@@ -1,6 +1,6 @@
-# colabllm — for agents
+# ColabLLM — for agents
 
-How to install colabllm and use it on someone's behalf, for an AI coding agent (Codex, Claude
+How to install ColabLLM and use it on someone's behalf, for an AI coding agent (Codex, Claude
 Code, …). The user guide is [README.md](README.md) and the internals are
 [docs/DEVELOPER.md](docs/DEVELOPER.md). This file is the short version, plus the rules that matter
 when you act for the user.

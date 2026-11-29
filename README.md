@@ -1,8 +1,8 @@
-# colabllm — Colab GPU/TPU OpenAI-Compatible LLM Workbench
+# ColabLLM — Colab GPU/TPU OpenAI-Compatible LLM Workbench
 
 Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**, **Nemotron 3.5**, **GLM-5.3-Flash**) on your own **Google Colab GPUs & TPUs**, exposed as a stable local OpenAI-compatible API at `http://127.0.0.1:3020/v1` with a **main-stage Pareto launcher**, **multi-strategy VM requester** (*Parallel Race* & *Priority Waterfall*), **8 unified developer themes**, **8-language UI** (`EN`, `PL`, `FR`, `NO`, `ES`, `DE`, `ZH`, `JA`), live SSE logs, and one-click **`pi`** / **`omp`** setup.
 
-> You pay Google directly in Colab compute units only while a VM is running; `colabllm` itself is free, local, and MIT-licensed.
+> You pay Google directly in Colab compute units only while a VM is running; **ColabLLM** itself is free, local, and MIT-licensed.
 
 ![Workbench UI with Pareto launcher, unified themes, language selector, and Cmd+K command palette](docs/images/workbench-ui.png)
 

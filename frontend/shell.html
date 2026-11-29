@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
-<title>colabllm</title>
+<title>ColabLLM</title>
 <link rel="icon" type="image/svg+xml" href="/colabllm-icon.svg">
 <link rel="apple-touch-icon" href="/colabllm-icon.png">
 <script>
@@ -1121,7 +1121,7 @@ try {
 </head>
 <body>
 <header>
-  <div class="brand"><span class="mark" aria-hidden="true"></span><span>colabllm</span></div>
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span>ColabLLM</span></div>
   <div class="status" id="status"><i class="dot" id="dot" aria-hidden="true"></i><span id="status-text"></span></div>
   <span class="tag solid" id="rehearsal" hidden></span>
   <span class="spacer"></span>
@@ -1189,7 +1189,7 @@ try {
 <main id="main">
   <div id="stage-col">
     <section id="stage-hero" aria-label="VM launcher" hidden></section>
-    <iframe id="ui" src="/?embed=1" title="colabllm chat" allow="clipboard-write; clipboard-read"></iframe>
+    <iframe id="ui" src="/?embed=1" title="ColabLLM chat" allow="clipboard-write; clipboard-read"></iframe>
   </div>
   <aside id="rail">
     <p id="toast" role="status" aria-live="polite" hidden></p>
@@ -1324,13 +1324,13 @@ const I18N = {
     'badge.rehearsal': 'Rehearsal · nothing billed',
     'btn.stop': 'Stop', 'btn.detach': 'Detach',
     'toggle.hide': 'Hide panel (Ctrl/⌘ B)', 'toggle.show': 'Show panel (Ctrl/⌘ B)',
-    'quit.label': 'Quit colabllm',
-    'quit.confirm': 'Quit colabllm? Start it again from its desktop shortcut.',
-    'quit.confirm.gpu': 'A GPU is still running. Quitting colabllm does not stop it: it keeps billing until Colab takes it back, about 20 minutes after it was last used. Quit anyway?',
-    'quit.done': 'colabllm is closed. Start it again from its desktop shortcut.',
+    'quit.label': 'Quit ColabLLM',
+    'quit.confirm': 'Quit ColabLLM? Start it again from its desktop shortcut.',
+    'quit.confirm.gpu': 'A GPU is still running. Quitting ColabLLM does not stop it: it keeps billing until Colab takes it back, about 20 minutes after it was last used. Quit anyway?',
+    'quit.done': 'ColabLLM is closed. Start it again from its desktop shortcut.',
     'lang.label': 'Language', 'copied': 'Public address copied.',
     'tip.local.url': 'API address for programs on this computer: {url}. Click to copy. It stays the same for every GPU.',
-    'tip.local.key': 'API key for programs on this computer. Click to copy. colabllm does not check it: it puts the real key of the GPU in its place on the way, so any key works, and this one is here to paste.',
+    'tip.local.key': 'API key for programs on this computer. Click to copy. ColabLLM does not check it: it puts the real key of the GPU in its place on the way, so any key works, and this one is here to paste.',
     'copied.local.url': 'Address copied: {url}',
     'copied.local.key': 'Key copied. It works for every program on this computer, and it never changes.',
     'tunnel.copy.addr': 'Copy address', 'tunnel.key.btn': 'Copy key',
@@ -1564,7 +1564,7 @@ const I18N = {
     'colab.step.account': 'Google account',
     'colab.step.cu': 'Compute units',
     'colab.cli.checking': 'Looking for the Colab CLI…',
-    'colab.cli.missing': 'Google’s official command-line tool; colabllm reaches your Colab through it. It installs into colabllm’s own folder and changes nothing else on this computer.',
+    'colab.cli.missing': 'Google’s official command-line tool; ColabLLM reaches your Colab through it. It installs into ColabLLM’s own folder and changes nothing else on this computer.',
     'colab.cli.broken': 'Found, but it does not start: {why}. Installing again repairs it.',
     'colab.cli.installing': 'Installing google-colab-cli…',
     'colab.cli.failed': 'The install stopped at {step} (exit {rc}).',
@@ -1599,7 +1599,7 @@ const I18N = {
     'btn.colab.disconnect': 'Disconnect',
     'btn.colab.python': 'Get Python',
     'tip.colab.disconnect': 'Revoke the sign-in at Google and delete the token from this computer. The Colab CLI shares it.',
-    'colab.disconnect.confirm': 'Disconnect this Google account from colabllm? The Colab CLI on this computer is signed out too.',
+    'colab.disconnect.confirm': 'Disconnect this Google account from ColabLLM? The Colab CLI on this computer is signed out too.',
     'gpus.need_colab': 'Finish the Colab section above to start a card.',
     'session.ours': 'ours',
     'det.command': 'Command it runs', 'det.command.none': 'Generated when you first start a recipe.',
@@ -1724,7 +1724,7 @@ const I18N = {
     'tip.btn.logs': 'Open live real-time server logs & SSE stream console (Ctrl/⌘ J)',
     'tip.btn.help': 'View keyboard shortcuts, quick workflow, and local API details (?)',
     'tip.btn.toggle': 'Show or hide the right-hand hardware & control panel (Ctrl/⌘ B)',
-    'tip.btn.quit': 'Shut down the local colabllm app (a running VM is not stopped)',
+    'tip.btn.quit': 'Shut down the local ColabLLM app (a running VM is not stopped)',
     'tip.btn.hero_toggle': 'Show or hide the interactive Pareto GPU/TPU comparison chart above chat',
     'tip.btn.req_vm': 'Request any Colab GPU, TPU, or CPU VM with a custom retry & backoff policy',
     'tip.btn.refresh_vms': 'Fetch currently running Colab UI / CLI VMs and refresh your CU balance',
@@ -1748,7 +1748,7 @@ const I18N = {
     'tip.btn.copy_cfg': 'Copy this client configuration snippet to your clipboard',
     'tip.btn.copy_addr': 'Copy the public Cloudflare tunnel URL for use on another device',
     'tip.btn.copy_key': 'Copy the real VM API key for use on another device',
-    'tip.btn.colab_install': 'Install Google’s official Colab CLI into colabllm’s isolated folder',
+    'tip.btn.colab_install': 'Install Google’s official Colab CLI into ColabLLM’s isolated folder',
     'tip.btn.colab_connect': 'Sign in with Google in your browser to link your Colab compute units',
     'tip.btn.colab_check': 'Re-check Colab CLI, Google authentication, and compute unit balance',
     'tip.btn.colab_cancel': 'Cancel the in-progress Google sign-in attempt',
@@ -5326,7 +5326,7 @@ function renderHeader() {
   $('dot').className = cls;
   if ($('status-text').textContent !== label) $('status-text').textContent = label;
   $('status').title = label;
-  document.title = 'colabllm · ' + label;
+  document.title = 'ColabLLM · ' + label;
   $('rehearsal').hidden = !(st && st.fake);
   $('rehearsal').textContent = t('badge.rehearsal');
   $('stop').hidden = !(st && stoppable(st));
@@ -6940,7 +6940,7 @@ function closed() {
   hideTip();
   document.body.innerHTML = '<div class="closed"><span class="mark" aria-hidden="true"></span><p>'
     + esc(t('quit.done')) + '</p></div>';
-  document.title = 'colabllm';
+  document.title = 'ColabLLM';
 }
 
 async function refreshClients() {
