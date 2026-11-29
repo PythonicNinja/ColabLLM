@@ -89,6 +89,7 @@ ws.onopen = async () => {
     });
     await send('Page.navigate', { url: appUrl });
     await wait(2400);
+    await evalJS("document.fonts ? document.fonts.ready : Promise.resolve()");
 
     // 1. Hero Workbench UI (unified Obsidian Dark + main-stage Pareto launcher)
     await evalJS("setTheme('dark'); stageParetoOpen = true; render();");

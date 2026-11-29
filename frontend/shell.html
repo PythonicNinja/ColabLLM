@@ -1925,7 +1925,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Fetch currently running Colab UI / CLI sessions now',
     'cmd.act.reqvm': 'Request custom Colab VM (with retry policy)',
     'cmd.act.reqvm.sub': 'Pick any GPU/TPU/CPU + retries, backoff, and timeout',
-    'live.req.btn': '+ Request',
+    'live.req.btn': '+ VM',
     'live.term': 'Terminate',
     'live.term.confirm': 'Terminate Colab VM {hw} ({ep}) and stop its billing?',
     'live.term.done': 'Terminated Colab VM {ep}.',
@@ -2372,7 +2372,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': '立即拉取 Colab 网页/CLI 当前已分配的算力',
     'cmd.act.reqvm': '自定义申请 Colab 实例（可配重试策略）',
     'cmd.act.reqvm.sub': '自由选择 GPU/TPU/CPU 与重试次数、退避间隔和超时',
-    'live.req.btn': '+ 申请实例',
+    'live.req.btn': '+ VM',
     'live.term': '终止',
     'live.term.confirm': '确定终止 Colab 实例 {hw}（{ep}）并停止计费？',
     'live.term.done': '已终止 Colab 实例 {ep}。',
@@ -2818,7 +2818,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Colab UI / CLI で起動中のセッションを今すぐ取得',
     'cmd.act.reqvm': 'カスタム Colab VM を申請（リトライ設定）',
     'cmd.act.reqvm.sub': 'GPU/TPU/CPU・リトライ回数・バックオフ・タイムアウトを設定',
-    'live.req.btn': '+ VM 申請',
+    'live.req.btn': '+ VM',
     'live.term': '終了',
     'live.term.confirm': 'Colab VM {hw} ({ep}) を終了して課金を停止しますか？',
     'live.term.done': 'Colab VM {ep} を終了しました。',
@@ -3264,7 +3264,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Pobierz aktualnie uruchomione sesje Colab UI / CLI',
     'cmd.act.reqvm': 'Zamów niestandardową VM Colab (z ponawianiem)',
     'cmd.act.reqvm.sub': 'Wybierz GPU/TPU/CPU oraz liczbę prób, backoff i limit czasu',
-    'live.req.btn': '+ Zamów',
+    'live.req.btn': '+ VM',
     'live.term': 'Zakończ',
     'live.term.confirm': 'Zakończyć VM Colab {hw} ({ep}) i zatrzymać jej naliczanie?',
     'live.term.done': 'Zakończono VM Colab {ep}.',
@@ -3711,7 +3711,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Récupérer immédiatement les sessions Colab UI / CLI en cours',
     'cmd.act.reqvm': 'Demander une VM Colab personnalisée (avec essais)',
     'cmd.act.reqvm.sub': 'Choisir GPU/TPU/CPU + essais, délai et expiration',
-    'live.req.btn': '+ Demander',
+    'live.req.btn': '+ VM',
     'live.term': 'Terminer',
     'live.term.confirm': 'Terminer la VM Colab {hw} ({ep}) et arrêter sa facturation ?',
     'live.term.done': 'VM Colab {ep} terminée.',
@@ -4158,7 +4158,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Hent kjørende Colab UI / CLI-økter nå',
     'cmd.act.reqvm': 'Be om egendefinert Colab VM (med nye forsøk)',
     'cmd.act.reqvm.sub': 'Velg GPU/TPU/CPU + forsøk, ventetid og tidsavbrudd',
-    'live.req.btn': '+ Be om',
+    'live.req.btn': '+ VM',
     'live.term': 'Avslutt',
     'live.term.confirm': 'Avslutte Colab VM {hw} ({ep}) og stoppe faktureringen?',
     'live.term.done': 'Avsluttet Colab VM {ep}.',
@@ -4605,7 +4605,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Consultar ahora sesiones activas de Colab UI / CLI',
     'cmd.act.reqvm': 'Solicitar VM de Colab personalizada (con reintentos)',
     'cmd.act.reqvm.sub': 'Elige GPU/TPU/CPU + reintentos, espera y tiempo límite',
-    'live.req.btn': '+ Solicitar',
+    'live.req.btn': '+ VM',
     'live.term': 'Terminar',
     'live.term.confirm': '¿Terminar la VM de Colab {hw} ({ep}) y detener su facturación?',
     'live.term.done': 'VM de Colab {ep} terminada.',
@@ -5052,7 +5052,7 @@ const I18N = {
     'cmd.act.refreshvms.sub': 'Laufende Colab-UI- / CLI-Sitzungen jetzt abrufen',
     'cmd.act.reqvm': 'Eigene Colab-VM anfordern (mit Wiederholung)',
     'cmd.act.reqvm.sub': 'GPU/TPU/CPU + Versuche, Backoff und Timeout wählen',
-    'live.req.btn': '+ Anfordern',
+    'live.req.btn': '+ VM',
     'live.term': 'Beenden',
     'live.term.confirm': 'Colab-VM {hw} ({ep}) beenden und Abrechnung stoppen?',
     'live.term.done': 'Colab-VM {ep} beendet.',
@@ -5486,9 +5486,8 @@ const paretoModelFilter = new Set();
 let paretoQuery = '';
 let stageParetoOpen = (() => {
   try {
-    const v = localStorage.getItem('colabllm.stagePareto');
-    return v === null ? true : v === '1';
-  } catch (e) { return true; }
+    return localStorage.getItem('colabllm.stagePareto') === '1';
+  } catch (e) { return false; }
 })();
 let hwFilter = 'all';   // 'all' | 'gpu' | 'tpu'
 let hwQuery = '';
@@ -6155,7 +6154,7 @@ function vmReqBannerHTML() {
     } else {
       const stKey = req.status === 'succeeded' ? 'succeeded' : req.status === 'cancelled' ? 'cancelled' : 'failed';
       const msg = stKey === 'succeeded'
-        ? t('live.req.ok', { acc: req.accelerator, ep: '' }).replace(/\s*·\s*$/, '')
+        ? t('live.req.ok', { acc: req.accelerator, ep: '' }).replace(/\s*\(\s*\)|\s*（\s*）/g, '').replace(/\s*·\s*$/, '')
         : stKey === 'cancelled'
           ? t('live.req.cancelled', { acc: req.accelerator })
           : t('live.req.fail', { acc: req.accelerator });

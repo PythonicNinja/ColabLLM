@@ -1,6 +1,6 @@
 # ColabLLM — Colab GPU/TPU OpenAI-Compatible LLM Workbench
 
-Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**, **Nemotron 3.5**, **GLM-5.3-Flash**) on your own **Google Colab GPUs & TPUs**, exposed as a stable local OpenAI-compatible API at `http://127.0.0.1:3020/v1` with a **main-stage Pareto launcher**, **multi-strategy VM requester** (*Parallel Race* & *Priority Waterfall*), **8 unified developer themes**, **8-language UI** (`EN`, `PL`, `FR`, `NO`, `ES`, `DE`, `ZH`, `JA`), live SSE logs, and one-click **`pi`** / **`omp`** setup.
+Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**, **Nemotron 3.5**, **GLM-5.3-Flash**) on your own **Google Colab GPUs & TPUs**, exposed as a stable local OpenAI-compatible API at `http://127.0.0.1:3020/v1` with an **interactive Pareto launcher** (GPU/TPU & model filters + omni-search), **multi-strategy VM requester** (*Parallel Race*, *Priority Waterfall*, unlimited `0–1000` retries), **one-click recipe hot-swap & disk flush**, **full-screen Mermaid diagram viewer**, **14 unified developer themes**, **8-language UI** (`EN`, `PL`, `FR`, `NO`, `ES`, `DE`, `ZH`, `JA`), live SSE logs, and one-click **`pi`** / **`omp`** setup.
 
 > You pay Google directly in Colab compute units only while a VM is running; **ColabLLM** itself is free, local, and MIT-licensed.
 
@@ -14,8 +14,8 @@ Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**,
 2. **Multi-strategy Custom Colab VM requests & Live VMs panel** — allocate scarce Colab GPUs/TPUs without babysitting retries:
    - **Race (Parallel, default):** probe multiple targets at once (e.g. `G4` + `A100 High-RAM` + `H100`); the first VM assigned wins and all other in-flight requests cancel automatically (with duplicate-win auto-termination so you never double-bill).
    - **Waterfall (Priority):** try an ordered list (`#1 → #2 → #3`) each round with custom exponential or fixed backoff until one succeeds.
-   - **Live VMs Refresh, Apply & Terminate:** started a GPU/TPU directly in Colab UI? Click **Refresh** to detect it, **Apply recipe** to deploy directly onto it without spawning a second VM, or **Terminate** to stop billing immediately.
-3. **8 unified developer themes (zero flash, synced with chat)** — switch seamlessly via the header **Theme Picker** or `⌘K`: **System (Auto)**, **Obsidian Dark**, **Paper Light**, **Dark Terminal**, **Everforest**, **Tokyo Night**, **Catppuccin**, and **Nord**. Header, Pareto launcher, chat pane, and control rail all share one cohesive palette.
+   - **Live VMs Refresh, Hot-Swap / Flush & Terminate:** started a GPU/TPU directly in Colab UI or want to switch models on a running VM? Click **Refresh** to detect it, **Hot-swap** / **Apply recipe** (with live disk-space checks and optional **Flush all** cache cleanup) without spawning a second VM, or **Terminate** to stop billing immediately.
+3. **14 unified developer themes (zero flash, synced with chat)** — switch seamlessly via the grouped header **Theme Picker** or `⌘K`: **System (Auto)**, **9 Dark** (**Obsidian Dark**, **Dark Terminal**, **Everforest**, **Tokyo Night**, **Catppuccin Mocha**, **Nord**, **Dracula**, **Gruvbox Dark**, **Rosé Pine**) and **4 Light** (**Paper Light**, **Catppuccin Latte**, **Solarized Light**, **GitHub Light**), paired with **Inter** + **JetBrainsMono Nerd Font**.
 4. **8-language UI & full button tooltips** — compact globe dropdown supporting **English (`EN`)**, **Polski (`PL`)**, **Français (`FR`)**, **Norsk (`NO`)**, **Español (`ES`)**, **Deutsch (`DE`)**, **中文 (`中`)**, and **日本語 (`日`)**, with descriptive tooltips on every action button.
 5. **Keyboard-first UX (`⌘K`, `/`, `?`, `⌘J`, `⌘B`)** — fuzzy-search all **28 GPU & TPU recipes**, themes, and actions via **`⌘K` / `Ctrl+K`**, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open shortcuts & local API info with **`?`**, and stream live server logs via **`⌘J` / `Ctrl+J`**.
 6. **8 Colab GPU & TPU tiers · 28 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `strata`, and `maya` engines, plus one-click **`pi` / `omp`** config and `google-colab-cli 0.8+` OS keyring auth.
@@ -24,7 +24,7 @@ Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**,
 
 ## Screenshots
 
-### Unified Developer Themes (Dark Terminal · Everforest · Tokyo Night · Catppuccin · Nord)
+### 14 Unified Developer Themes (9 Dark · 4 Light · Auto)
 ![Dark Terminal unified theme with header theme picker open](docs/images/themes-terminal.png)
 
 ### Multi-Strategy Custom VM Request (Parallel Race & Priority Waterfall)
@@ -177,7 +177,7 @@ ColabLLM manages runtime lifetime automatically from its local Python backend (`
 
 ## Troubleshooting
 
-- **`503 Service Unavailable` (`rc=4`) when starting G4 or A100-80G High-RAM**: Google Colab's scarce GPU pools occasionally run out of capacity in a region (~30s backend timeout). No VM is left running and 0 CU are billed by Colab — use **+ Request** in **Race (Parallel)** or **Waterfall (Priority)** mode (e.g. `G4` + `A100 High-RAM` + `L4`) with exponential backoff and **Max attempts `0–1000`** (`0` = unlimited until assigned or cancelled), or pick **A100-40G**, **L4-24G**, or **TPU v6e-1 / v5e-1**.
+- **`503 Service Unavailable` (`rc=4`) when starting G4 or A100-80G High-RAM**: Google Colab's scarce GPU pools occasionally run out of capacity in a region (~30s backend timeout). No VM is left running and 0 CU are billed by Colab — use **+ VM** in **Race (Parallel)** or **Waterfall (Priority)** mode (e.g. `G4` + `A100 High-RAM` + `L4`) with exponential backoff and **Max attempts `0–1000`** (`0` = unlimited until assigned or cancelled), or pick **A100-40G**, **L4-24G**, or **TPU v6e-1 / v5e-1**.
 - **TPU first-run startup takes longer**: `vllm-tpu` (`tpu-inference`) runs XLA graph compilation on first boot (~3–8 extra minutes). Watch live progress with `Ctrl/⌘ + J`.
 - **Closing the app does not stop a running VM**: always click **Stop** (or run `provision.py down`) before closing the terminal or clicking **Quit** (`⏻`).
 - **Update**: stop any running VM, run `git pull`, and restart `python3 frontend/colabllm.py`.
