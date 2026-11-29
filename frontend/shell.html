@@ -7,17 +7,25 @@
 <title>ColabLLM</title>
 <link rel="icon" type="image/svg+xml" href="/colabllm-icon.svg">
 <link rel="apple-touch-icon" href="/colabllm-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
 <script>
 // Apply saved theme synchronously before first paint (zero light/dark flash)
 try {
   var _t = localStorage.getItem('colabllm.theme') || 'system';
-  var _ok = ['system', 'dark', 'light', 'dark-terminal', 'forest', 'tokyo-night', 'catppuccin', 'nord'];
+  var _ok = [
+    'system', 'dark', 'light', 'dark-terminal', 'forest', 'tokyo-night', 'catppuccin', 'nord',
+    'dracula', 'gruvbox-dark', 'rose-pine', 'catppuccin-latte', 'solarized-light', 'github-light'
+  ];
   if (_ok.indexOf(_t) < 0) _t = 'system';
   var _resolved = _t === 'system'
     ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     : _t;
+  var _lights = { light: 1, 'catppuccin-latte': 1, 'solarized-light': 1, 'github-light': 1 };
   document.documentElement.dataset.themePref = _t;
   document.documentElement.dataset.theme = _resolved;
+  document.documentElement.dataset.scheme = _lights[_resolved] ? 'light' : 'dark';
 } catch (e) {}
 </script>
 <style>
@@ -33,6 +41,7 @@ try {
     --shadow: 0 18px 48px rgba(0, 0, 0, .14);
     --cjk: "PingFang SC", "Hiragino Sans", "Microsoft YaHei UI", "Microsoft YaHei",
            "Yu Gothic UI", "Noto Sans CJK SC";
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, var(--cjk), sans-serif;
     --mono: "JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NFM", "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, var(--cjk), monospace;
     color-scheme: light;
   }
@@ -105,6 +114,67 @@ try {
     --shadow: 0 18px 48px rgba(0, 0, 0, .46);
     color-scheme: dark;
   }
+  :root[data-theme="dracula"] {
+    --page: #1e1f29; --page-scheme: dark;
+    --bg: #282a36; --raise: #343746; --fg: #f8f8f2; --muted: #b6b9d4; --faint: #7b81a6;
+    --line: rgba(248, 248, 242, .10); --line-strong: rgba(189, 147, 249, .26);
+    --soft: rgba(189, 147, 249, .08); --ring: rgba(189, 147, 249, .30);
+    --inv-bg: #bd93f9; --inv-fg: #191a21; --accent: #bd93f9;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .54);
+    color-scheme: dark;
+  }
+  :root[data-theme="gruvbox-dark"] {
+    --page: #1d2021; --page-scheme: dark;
+    --bg: #282828; --raise: #32302f; --fg: #ebdbb2; --muted: #bdae93; --faint: #8c7f6a;
+    --line: rgba(235, 219, 178, .10); --line-strong: rgba(250, 189, 47, .24);
+    --soft: rgba(250, 189, 47, .07); --ring: rgba(250, 189, 47, .28);
+    --inv-bg: #fabd2f; --inv-fg: #1d2021; --accent: #fabd2f;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .52);
+    color-scheme: dark;
+  }
+  :root[data-theme="rose-pine"] {
+    --page: #12101b; --page-scheme: dark;
+    --bg: #191724; --raise: #26233a; --fg: #e0def4; --muted: #908caa; --faint: #6e6a86;
+    --line: rgba(224, 222, 244, .10); --line-strong: rgba(235, 188, 186, .26);
+    --soft: rgba(235, 188, 186, .075); --ring: rgba(235, 188, 186, .30);
+    --inv-bg: #ebbcba; --inv-fg: #191724; --accent: #ebbcba;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .54);
+    color-scheme: dark;
+  }
+  :root[data-theme="catppuccin-latte"] {
+    --page: #e6e9ef; --page-scheme: light;
+    --bg: #eff1f5; --raise: #ffffff; --fg: #4c4f69; --muted: #6c6f85; --faint: #8c8fa1;
+    --line: rgba(76, 79, 105, .10); --line-strong: rgba(136, 57, 239, .24);
+    --soft: rgba(136, 57, 239, .065); --ring: rgba(136, 57, 239, .26);
+    --inv-bg: #8839ef; --inv-fg: #ffffff; --accent: #8839ef;
+    --shadow: 0 18px 48px rgba(76, 79, 105, .14);
+    color-scheme: light;
+  }
+  :root[data-theme="solarized-light"] {
+    --page: #eee8d5; --page-scheme: light;
+    --bg: #fdf6e3; --raise: #fffdf5; --fg: #475b62; --muted: #657b83; --faint: #839496;
+    --line: rgba(88, 110, 117, .12); --line-strong: rgba(38, 139, 210, .28);
+    --soft: rgba(38, 139, 210, .07); --ring: rgba(38, 139, 210, .26);
+    --inv-bg: #268bd2; --inv-fg: #fdf6e3; --accent: #268bd2;
+    --shadow: 0 18px 48px rgba(88, 110, 117, .14);
+    color-scheme: light;
+  }
+  :root[data-theme="github-light"] {
+    --page: #ffffff; --page-scheme: light;
+    --bg: #f6f8fa; --raise: #ffffff; --fg: #1f2328; --muted: #59636e; --faint: #818b98;
+    --line: rgba(31, 35, 40, .10); --line-strong: rgba(31, 35, 40, .20);
+    --soft: rgba(9, 105, 218, .06); --ring: rgba(9, 105, 218, .26);
+    --inv-bg: #0969da; --inv-fg: #ffffff; --accent: #0969da;
+    --shadow: 0 18px 48px rgba(31, 35, 40, .12);
+    color-scheme: light;
+  }
+  :root[data-theme="dark-terminal"] body,
+  :root[data-theme="dark-terminal"] button,
+  :root[data-theme="dark-terminal"] input,
+  :root[data-theme="dark-terminal"] select,
+  :root[data-theme="dark-terminal"] textarea {
+    font-family: var(--mono);
+  }
   ::selection { background: var(--inv-bg); color: var(--inv-fg); }
 
   * { box-sizing: border-box; }
@@ -112,10 +182,13 @@ try {
   html, body { height: 100%; }
   body {
     margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
-    font: 12.5px/1.5 var(--mono);
+    font-family: var(--sans); font-size: 0.8125rem; line-height: 1.5;
+    font-optical-sizing: auto; font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     font-size-adjust: from-font;
     -webkit-font-smoothing: antialiased;
   }
+  h1, h2, .hero-title b { text-wrap: balance; }
+  .vrb-summary, .guide p { text-wrap: pretty; }
   :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   button, input, select, textarea { font-family: inherit; }
   button { font: inherit; color: inherit; }
@@ -249,7 +322,12 @@ try {
     border: 1px solid var(--line-strong);
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
   }
-  .theme-pop { min-width: 214px; }
+  .theme-pop { min-width: 224px; max-height: 75vh; overflow-y: auto; }
+  .theme-grp {
+    padding: 6px 10px 3px; font-size: 10px; font-weight: 650;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+    border-top: 1px solid var(--line); margin-top: 4px;
+  }
 
   /* ---- buttons and small parts --------------------------------------- */
   .btn {
@@ -491,13 +569,13 @@ try {
     border-color: color-mix(in srgb, var(--vrb-accent) 34%, var(--line-strong));
     background: color-mix(in srgb, var(--vrb-accent) 7%, var(--raise));
   }
-  :root[data-theme="light"] .vm-req-banner[data-state="failed"] { --vrb-accent: #dc2626; }
+  :root[data-scheme="light"] .vm-req-banner[data-state="failed"] { --vrb-accent: #dc2626; }
   .vm-req-banner[data-state="succeeded"] {
     --vrb-accent: #34d399;
     border-color: color-mix(in srgb, var(--vrb-accent) 34%, var(--line-strong));
     background: color-mix(in srgb, var(--vrb-accent) 7%, var(--raise));
   }
-  :root[data-theme="light"] .vm-req-banner[data-state="succeeded"] { --vrb-accent: #16a34a; }
+  :root[data-scheme="light"] .vm-req-banner[data-state="succeeded"] { --vrb-accent: #16a34a; }
   .vm-req-banner[data-state="running"] {
     --vrb-accent: var(--accent);
     border-color: color-mix(in srgb, var(--accent) 32%, var(--line-strong));
@@ -548,7 +626,7 @@ try {
     background: color-mix(in srgb, var(--vrb-code-c) 14%, transparent);
     border-color: color-mix(in srgb, var(--vrb-code-c) 30%, transparent);
   }
-  :root[data-theme="light"] .vm-req-banner[data-state="running"] .vrb-code { --vrb-code-c: #b45309; }
+  :root[data-scheme="light"] .vm-req-banner[data-state="running"] .vrb-code { --vrb-code-c: #b45309; }
   .vm-req-banner .vrb-close {
     margin-left: auto; flex: none; width: 22px; height: 22px; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
@@ -820,7 +898,7 @@ try {
     color: #f87171; background: color-mix(in srgb, #f87171 12%, transparent);
     border-color: color-mix(in srgb, #f87171 28%, transparent);
   }
-  :root[data-theme="light"] .guide .gh-act:hover:not(:disabled) {
+  :root[data-scheme="light"] .guide .gh-act:hover:not(:disabled) {
     color: #dc2626; background: color-mix(in srgb, #dc2626 10%, transparent);
     border-color: color-mix(in srgb, #dc2626 24%, transparent);
   }
@@ -1384,13 +1462,21 @@ try {
     <div focusgroup="menu nomemory" aria-labelledby="theme-trigger">
       <div role="group" id="themes" aria-label="Theme">
         <button type="button" role="menuitemradio" aria-checked="true" data-theme-id="system"><i class="theme-sw" style="background:linear-gradient(135deg,#131316 50%,#f7f6f3 50%)" aria-hidden="true"></i>System <span class="hint" aria-hidden="true">Auto</span></button>
+        <div class="theme-grp" role="presentation">Dark</div>
         <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="dark"><i class="theme-sw" style="background:linear-gradient(135deg,#0c0c0e 50%,#f3f3f6 50%)" aria-hidden="true"></i>Obsidian Dark</button>
-        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="light"><i class="theme-sw" style="background:linear-gradient(135deg,#ffffff 50%,#181715 50%)" aria-hidden="true"></i>Paper Light</button>
         <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="dark-terminal"><i class="theme-sw" style="background:linear-gradient(135deg,#050906 50%,#4ade80 50%)" aria-hidden="true"></i>Dark Terminal</button>
         <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="forest"><i class="theme-sw" style="background:linear-gradient(135deg,#161d19 50%,#a7c080 50%)" aria-hidden="true"></i>Everforest</button>
         <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="tokyo-night"><i class="theme-sw" style="background:linear-gradient(135deg,#131522 50%,#7aa2f7 50%)" aria-hidden="true"></i>Tokyo Night</button>
-        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="catppuccin"><i class="theme-sw" style="background:linear-gradient(135deg,#181825 50%,#cba6f7 50%)" aria-hidden="true"></i>Catppuccin</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="catppuccin"><i class="theme-sw" style="background:linear-gradient(135deg,#181825 50%,#cba6f7 50%)" aria-hidden="true"></i>Catppuccin Mocha</button>
         <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="nord"><i class="theme-sw" style="background:linear-gradient(135deg,#242933 50%,#88c0d0 50%)" aria-hidden="true"></i>Nord</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="dracula"><i class="theme-sw" style="background:linear-gradient(135deg,#1e1f29 50%,#bd93f9 50%)" aria-hidden="true"></i>Dracula</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="gruvbox-dark"><i class="theme-sw" style="background:linear-gradient(135deg,#1d2021 50%,#fabd2f 50%)" aria-hidden="true"></i>Gruvbox Dark</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="rose-pine"><i class="theme-sw" style="background:linear-gradient(135deg,#191724 50%,#ebbcba 50%)" aria-hidden="true"></i>Rosé Pine</button>
+        <div class="theme-grp" role="presentation">Light</div>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="light"><i class="theme-sw" style="background:linear-gradient(135deg,#ffffff 50%,#181715 50%)" aria-hidden="true"></i>Paper Light</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="catppuccin-latte"><i class="theme-sw" style="background:linear-gradient(135deg,#eff1f5 50%,#8839ef 50%)" aria-hidden="true"></i>Catppuccin Latte</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="solarized-light"><i class="theme-sw" style="background:linear-gradient(135deg,#fdf6e3 50%,#268bd2 50%)" aria-hidden="true"></i>Solarized Light</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="github-light"><i class="theme-sw" style="background:linear-gradient(135deg,#f6f8fa 50%,#0969da 50%)" aria-hidden="true"></i>GitHub Light</button>
       </div>
     </div>
   </div>
@@ -8739,14 +8825,20 @@ function bridgeIframeKeys() {
 
 // ---- Unified developer theme engine + same-origin chat iframe bridge ----------- //
 const THEMES = {
-  system:          { name: 'System (Auto)',  scheme: null,    swatch: 'linear-gradient(135deg,#131316 50%,#f7f6f3 50%)' },
-  dark:            { name: 'Obsidian Dark',  scheme: 'dark',  swatch: 'linear-gradient(135deg,#0c0c0e 50%,#f3f3f6 50%)', page: '#0c0c0e', card: '#131316', fg: '#f3f3f6', muted: '#a1a1aa', border: 'rgba(244,244,245,.12)' },
-  light:           { name: 'Paper Light',    scheme: 'light', swatch: 'linear-gradient(135deg,#ffffff 50%,#181715 50%)', page: '#ffffff', card: '#f7f6f3', fg: '#181715', muted: '#5f5b53', border: 'rgba(24,23,21,.12)' },
-  'dark-terminal': { name: 'Dark Terminal',  scheme: 'dark',  swatch: 'linear-gradient(135deg,#050906 50%,#4ade80 50%)', page: '#050906', card: '#0b140d', fg: '#d9ffe4', muted: '#78b38a', border: 'rgba(74,222,128,.22)', accent: '#4ade80' },
-  forest:          { name: 'Everforest',     scheme: 'dark',  swatch: 'linear-gradient(135deg,#161d19 50%,#a7c080 50%)', page: '#161d19', card: '#1f2923', fg: '#e6eadc', muted: '#9da997', border: 'rgba(167,192,128,.20)', accent: '#a7c080' },
-  'tokyo-night':   { name: 'Tokyo Night',    scheme: 'dark',  swatch: 'linear-gradient(135deg,#131522 50%,#7aa2f7 50%)', page: '#131522', card: '#1c2033', fg: '#d5defa', muted: '#8b95ba', border: 'rgba(122,162,247,.20)', accent: '#7aa2f7' },
-  catppuccin:      { name: 'Catppuccin',     scheme: 'dark',  swatch: 'linear-gradient(135deg,#181825 50%,#cba6f7 50%)', page: '#181825', card: '#212134', fg: '#cdd6f4', muted: '#a6adc8', border: 'rgba(203,166,247,.20)', accent: '#cba6f7' },
-  nord:            { name: 'Nord',           scheme: 'dark',  swatch: 'linear-gradient(135deg,#242933 50%,#88c0d0 50%)', page: '#242933', card: '#2e3440', fg: '#eceff4', muted: '#aeb8cc', border: 'rgba(136,192,208,.22)', accent: '#88c0d0' },
+  system:             { name: 'System (Auto)',     scheme: null,    swatch: 'linear-gradient(135deg,#131316 50%,#f7f6f3 50%)' },
+  dark:               { name: 'Obsidian Dark',     scheme: 'dark',  swatch: 'linear-gradient(135deg,#0c0c0e 50%,#f3f3f6 50%)', page: '#0c0c0e', card: '#131316', fg: '#f3f3f6', muted: '#a1a1aa', border: 'rgba(244,244,245,.12)' },
+  'dark-terminal':    { name: 'Dark Terminal',     scheme: 'dark',  swatch: 'linear-gradient(135deg,#050906 50%,#4ade80 50%)', page: '#050906', card: '#0b140d', fg: '#d9ffe4', muted: '#78b38a', border: 'rgba(74,222,128,.22)', accent: '#4ade80' },
+  forest:             { name: 'Everforest',        scheme: 'dark',  swatch: 'linear-gradient(135deg,#161d19 50%,#a7c080 50%)', page: '#161d19', card: '#1f2923', fg: '#e6eadc', muted: '#9da997', border: 'rgba(167,192,128,.20)', accent: '#a7c080' },
+  'tokyo-night':      { name: 'Tokyo Night',       scheme: 'dark',  swatch: 'linear-gradient(135deg,#131522 50%,#7aa2f7 50%)', page: '#131522', card: '#1c2033', fg: '#d5defa', muted: '#8b95ba', border: 'rgba(122,162,247,.20)', accent: '#7aa2f7' },
+  catppuccin:         { name: 'Catppuccin Mocha',  scheme: 'dark',  swatch: 'linear-gradient(135deg,#181825 50%,#cba6f7 50%)', page: '#181825', card: '#212134', fg: '#cdd6f4', muted: '#a6adc8', border: 'rgba(203,166,247,.20)', accent: '#cba6f7' },
+  nord:               { name: 'Nord',              scheme: 'dark',  swatch: 'linear-gradient(135deg,#242933 50%,#88c0d0 50%)', page: '#242933', card: '#2e3440', fg: '#eceff4', muted: '#aeb8cc', border: 'rgba(136,192,208,.22)', accent: '#88c0d0' },
+  dracula:            { name: 'Dracula',           scheme: 'dark',  swatch: 'linear-gradient(135deg,#1e1f29 50%,#bd93f9 50%)', page: '#1e1f29', card: '#282a36', fg: '#f8f8f2', muted: '#b6b9d4', border: 'rgba(189,147,249,.22)', accent: '#bd93f9' },
+  'gruvbox-dark':     { name: 'Gruvbox Dark',      scheme: 'dark',  swatch: 'linear-gradient(135deg,#1d2021 50%,#fabd2f 50%)', page: '#1d2021', card: '#282828', fg: '#ebdbb2', muted: '#bdae93', border: 'rgba(250,189,47,.20)', accent: '#fabd2f' },
+  'rose-pine':        { name: 'Rosé Pine',         scheme: 'dark',  swatch: 'linear-gradient(135deg,#191724 50%,#ebbcba 50%)', page: '#12101b', card: '#191724', fg: '#e0def4', muted: '#908caa', border: 'rgba(235,188,186,.22)', accent: '#ebbcba' },
+  light:              { name: 'Paper Light',       scheme: 'light', swatch: 'linear-gradient(135deg,#ffffff 50%,#181715 50%)', page: '#ffffff', card: '#f7f6f3', fg: '#181715', muted: '#5f5b53', border: 'rgba(24,23,21,.12)' },
+  'catppuccin-latte': { name: 'Catppuccin Latte',  scheme: 'light', swatch: 'linear-gradient(135deg,#eff1f5 50%,#8839ef 50%)', page: '#e6e9ef', card: '#ffffff', fg: '#4c4f69', muted: '#6c6f85', border: 'rgba(136,57,239,.18)', accent: '#8839ef' },
+  'solarized-light':  { name: 'Solarized Light',   scheme: 'light', swatch: 'linear-gradient(135deg,#fdf6e3 50%,#268bd2 50%)', page: '#eee8d5', card: '#fffdf5', fg: '#475b62', muted: '#657b83', border: 'rgba(38,139,210,.22)', accent: '#268bd2' },
+  'github-light':     { name: 'GitHub Light',      scheme: 'light', swatch: 'linear-gradient(135deg,#f6f8fa 50%,#0969da 50%)', page: '#ffffff', card: '#f6f8fa', fg: '#1f2328', muted: '#59636e', border: 'rgba(31,35,40,.14)', accent: '#0969da' },
 };
 let themePref = (() => {
   try {
@@ -8769,14 +8861,24 @@ function bridgeIframeTheme(resolvedId) {
     if (!doc || !doc.documentElement) return;
     doc.documentElement.classList.toggle('dark', isDark);
     doc.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    if (!doc.getElementById('colabllm-inter-font')) {
+      const fl = doc.createElement('link');
+      fl.id = 'colabllm-inter-font';
+      fl.rel = 'stylesheet';
+      fl.href = 'https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap';
+      (doc.head || doc.documentElement).appendChild(fl);
+    }
     let stEl = doc.getElementById('colabllm-theme-bridge');
     if (!stEl) {
       stEl = doc.createElement('style');
       stEl.id = 'colabllm-theme-bridge';
       (doc.head || doc.documentElement).appendChild(stEl);
     }
+    const sansStack = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif';
     const monoStack = '"JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NFM", "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace';
-    const fontRule = 'body, button, textarea, input, select, code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }';
+    const fontRule = resolvedId === 'dark-terminal'
+      ? 'body, button, textarea, input, select, code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }'
+      : 'body, button, textarea, input, select { font-family: ' + sansStack + ' !important; font-optical-sizing: auto; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; font-size-adjust: from-font; } code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }';
     stEl.textContent = (resolvedId === 'light' || resolvedId === 'dark'
       ? ''
       : ':root, .dark { --background: ' + meta.page + ' !important; --card: ' + meta.card
@@ -8792,8 +8894,10 @@ function bridgeIframeTheme(resolvedId) {
 
 function applyTheme() {
   const res = resolvedThemeId();
+  const meta = THEMES[res] || THEMES.dark;
   document.documentElement.dataset.themePref = themePref;
   document.documentElement.dataset.theme = res;
+  document.documentElement.dataset.scheme = meta.scheme === 'light' ? 'light' : 'dark';
   bridgeIframeTheme(res);
   renderHeader();
 }

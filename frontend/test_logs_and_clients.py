@@ -552,7 +552,10 @@ class ServerRoutesSmokeTests(unittest.TestCase):
         self.assertIn('id="lang-menu"', shell_html)
         self.assertIn('id="theme-trigger"', shell_html)
         self.assertIn('id="theme-menu"', shell_html)
-        for tid in ("system", "dark", "light", "dark-terminal", "forest", "tokyo-night", "catppuccin", "nord"):
+        for tid in (
+            "system", "dark", "light", "dark-terminal", "forest", "tokyo-night", "catppuccin", "nord",
+            "dracula", "gruvbox-dark", "rose-pine", "catppuccin-latte", "solarized-light", "github-light",
+        ):
             self.assertIn(f'data-theme-id="{tid}"', shell_html)
 
         # Verify every language in I18N has 100% key and {placeholder} parity with I18N.en
