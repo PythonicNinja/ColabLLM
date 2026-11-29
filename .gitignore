@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+bin/url.txt
+.env
+*.log
+.tmp/
+_dev_model/

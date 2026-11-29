@@ -1,0 +1,299 @@
+{
+  "schema": 1,
+  "updated": "2026-10-10",
+  "about": "Which GPU runs which model, and how. scripts/recipe.py turns a recipe id into the environment scripts/up.sh launches with; the frontend lists what is here. Every number carries {v, measured, src}: measured means read on that card, anything else is an estimate and says so.",
+  "gpus": [
+    {
+      "id": "a100-40g",
+      "card": "A100-40G",
+      "accelerator": "A100",
+      "shape": "st",
+      "vram_gb": 40,
+      "ram_gb": 83,
+      "min_vram_gib": 36,
+      "cu_per_hour": 5.37,
+      "facts": {
+        "cu_per_hour": {"v": 5.37, "measured": false, "src": "Colab UI figure, never read from ccu-info"},
+        "vram": {"v": 39, "unit": "GiB", "measured": true, "src": "a 40 GB draw probes at ~39 GiB (scripts/restore.py)"},
+        "ram": {"v": 83, "unit": "GiB", "measured": false, "src": "Colab's standard A100 shape; not probed here"}
+      }
+    },
+    {
+      "id": "a100-80g-hm",
+      "card": "A100-80G High-RAM",
+      "accelerator": "A100",
+      "shape": "hm",
+      "vram_gb": 80,
+      "ram_gb": 167,
+      "min_vram_gib": 70,
+      "cu_per_hour": 6.77,
+      "facts": {
+        "cu_per_hour": {"v": 6.77, "measured": true, "src": "Colab /tun/m/ccu-info consumptionRateHourly with this box as the account's only assignment, 2026-10-10"},
+        "vram": {"v": 79.3, "unit": "GiB", "measured": true, "src": "restore.py probe, docs/MEASURED.md"},
+        "ram": {"v": 167.1, "unit": "GiB", "measured": true, "src": "A100-SXM4-80GB High-RAM assignment probe, 2026-10-10"}
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "qwen38-fn",
+      "name": "Qwen3.8-Flash-Next",
+      "short": "EXL3 4-bit",
+      "params": "125B-A6B MoE",
+      "quant": "EXL3 4.05 bpw",
+      "repo": "turboderp/Qwen3.8-Flash-Next-exl3",
+      "branch": "4.05bpw_h6_ng6",
+      "revision": "55a732e0c4c3d4614bc42b68493bb930d9b02c0a",
+      "dir": "/content/exl3",
+      "served_id": "qwen3.8-flash-next-exl3",
+      "bytes": 107463600896,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true
+    },
+    {
+      "id": "qwen38-27b",
+      "name": "Qwen3.8-27B",
+      "short": "EXL3 4-bit",
+      "params": "27B dense, hybrid DeltaNet",
+      "quant": "EXL3 4.00 bpw, self-calibrated (head 5, vision 6 bits)",
+      "repo": "turboderp/Qwen3.8-27B-exl3",
+      "branch": "SC_4.00bpw_H5_V6",
+      "revision": "516bf129059031c6da9416768ea6b7a1be00a8fc",
+      "dir": "/content/models/qwen38-27b",
+      "served_id": "qwen3.8-27b-exl3",
+      "bytes": 16384243706,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": true,
+      "ngram": false,
+      "recurrent": true
+    },
+    {
+      "id": "qwen38-fn-strata",
+      "name": "Qwen3.8-Flash-Next",
+      "short": "Strata 3.5-bit",
+      "params": "125B-A6B MoE",
+      "quant": "GGUF IQ3_S, 3.50 bpw (ISTA-DASLab GSQ-RCO), on Strata",
+      "engine": "strata",
+      "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+      "branch": "main",
+      "revision": "2a55d75962e22f7a4a1d9963ab6eae3678537831",
+      "dir": "/content/strata-data",
+      "served_id": "qwen3.8-flash-next-iq3_s",
+      "bytes": 83600000000,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "strata": {
+        "repo": "https://github.com/Niko1221/Strata",
+        "commit": "fb58e0dbc8399662c0e47c76578c6e878b14f6cf",
+        "build": true,
+        "cuda": "auto",
+        "quant": "IQ3_S",
+        "dir": "/content/strata-v0.1.41"
+      }
+    },
+    {
+      "id": "glm53-flash-maya-l",
+      "name": "GLM-5.3-Flash",
+      "short": "Maya-L GGUF",
+      "params": "321B MoE",
+      "quant": "Maya-L routed GGUF; IQ3_S gate/up, IQ4_XS down, Q5_K sensitive, Q6 attention",
+      "engine": "maya",
+      "repo": "peasantsmith/GLM-5.3-Flash-Maya-GGUF",
+      "branch": "Maya-L",
+      "revision": "f16ee4ba50d8fd2bb726ea1862ca6ca14ba188da",
+      "dir": "/content/Maya-data/models",
+      "served_id": "glm-5.3-flash",
+      "native_ctx": 1048576,
+      "vision": false,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "maya": {
+        "repo": "https://github.com/mw00/project-maya.git",
+        "commit": "c189f7ac8114ca039e9643314d1fead014fc6ff5",
+        "model": "Maya-L",
+        "data_dir": "/content/Maya-data",
+        "model_dir": "/content/Maya-data/models",
+        "min_disk_gib": 180,
+        "min_vram_gib": 70,
+        "gpu": 0,
+        "vision": false,
+        "context": 131072,
+        "reserve_mb": 2048
+      }
+    }
+  ],
+  "recipes": [
+    {
+      "id": "a100-40g/qwen38-27b",
+      "gpu": "a100-40g",
+      "model": "qwen38-27b",
+      "status": "unmeasured",
+      "eta_min": 6,
+      "env": {
+        "CACHE_SIZE": 819200,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 16,
+        "RECURRENT_CACHE_GB": 16,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "YARN_FACTOR": 1.5625,
+        "CONCURRENCY": 2
+      },
+      "facts": {
+        "weights": {"v": 15.26, "unit": "GiB", "measured": true, "src": "16,384,243,706 B at branch SC_4.00bpw_H5_V6 (Hugging Face tree), embeddings, 6-bit vision tower and 4-bit MTP layer included; the pack's own plot puts this quant at KL 0.0062 vs ~0.015 for the plain 3.50 bpw it replaces"},
+        "vram_mib": {"v": 33500, "measured": false, "src": "derived: 17.1 GiB measured outside the KV on 2026-09-27 (26,746 MiB in all with Q8 KV at 262K) + Q4 KV for 819,200 tokens at 19,584 B each (16 attention layers + the MTP layer) = 14.9 GiB + the second recurrent state slot for two-way decode, 728 MiB (48 GDN layers x 48 heads x 128 x 128 fp32 x 5 for ndt 4, plus conv state); not yet loaded this way"},
+        "prefill_tps": {"v": 2544, "measured": true, "src": "32,551-token cold prompt, second of a pair, on the A100-40G 2026-09-27 with Q8 KV (4K: 2,935; 119K: 1,435)"},
+        "decode_tps": {"v": 50.4, "measured": true, "src": "512 tokens at 32K context, MTP ndt 4, on the A100-40G 2026-09-27 with Q8 KV (short context: 62.9; ~128K: ~44); Q4 reads half the KV per token, so long contexts should come out a little faster"},
+        "eta_min": {"v": 6, "measured": true, "src": "billing to READY in 5 min 51 s on 2026-09-27, 43.6 s of it a warm-up since cut to ~8K tokens"},
+        "context": {"v": 409600, "measured": false, "src": "per conversation: YaRN 1.5625 over the native 262,144 (the model card documents YaRN up to 1M); the 819,200-token cache holds two such conversations, decoding together; quality past 262K not measured"},
+        "vision": {"v": true, "measured": false, "src": "the tower is quantized to 6 bits inside the shards (needs ExLlamaV3 >= 1.4.4; 1.5.1 here); never loaded"},
+        "concurrency": {"v": 2, "measured": false, "src": "two jobs per engine step: -ambs 2 gives the second recurrent state slot, and api_server's one conductor thread drives the Generator for both; 2 x 409,600 positions fit the 819,200-token cache; a third request waits its turn; not yet run on this card"},
+        "host_ram": {"v": "ccs 16 + rcs 16 GiB", "measured": false, "src": "36.7 of 83.5 GiB in use on 2026-09-27; rcs is 16, not 8: a GDN checkpoint here is ~150 MB (48 layers x 48 heads x 128 x 128 fp32), one every ~2048 tokens, so an 86K-token Codex prompt leaves ~42 of them (~6 GB)"}
+      }
+    },
+    {
+      "id": "a100-80g/qwen38-fn",
+      "gpu": "a100-80g-hm",
+      "model": "qwen38-fn",
+      "status": "verified",
+      "eta_min": 11,
+      "env": {
+        "CACHE_SIZE": 500224,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 32,
+        "RECURRENT_CACHE_GB": 24,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "EXL3_VISION_PINNED": 1,
+        "YARN_FACTOR": 2,
+        "CONCURRENCY": 1
+      },
+      "facts": {
+        "weights": {"v": 100.1, "unit": "GiB", "measured": true, "src": "107,463,600,896 B at branch 4.05bpw_h6_ng6 (Hugging Face tree): the 4.05 bpw weights with the 36.36 GiB n-gram table (host RAM, -ngr) and the 6-bit vision tower (561 MB)"},
+        "prefill_tps": {"v": 3882, "measured": true, "src": "gcs sweep at 8192, docs/MEASURED.md (2,806 at gcs 2048)"},
+        "decode_tps": {"v": 97.4, "measured": true, "src": "MTP ndt 4 at a 30K context, docs/MEASURED.md"},
+        "load_s": {"v": 259.5, "measured": true, "src": "serve.sh at cache 500224, docs/MEASURED.md"},
+        "eta_min": {"v": 11, "measured": true, "src": "download 280 s + load 259.5 s + install, docs/MEASURED.md"},
+        "vram_mib": {"v": 76437, "measured": true, "src": "after load at cache 500224, gcs 4096, vision off; with gcs 8192 and the tower together: not measured"},
+        "context": {"v": 500224, "measured": false, "src": "the KV fits (measured); positions past the native 262,144 come from YaRN x2 (rope_parameters + max_position_embeddings 524288, which is how exllamav3 derives the factor); quality there not measured"},
+        "vision": {"v": true, "measured": false, "src": "the pack carries vision_k6.safetensors (561 MB); its weights sit in pinned host RAM (EXL3_VISION_PINNED) so the tower costs no VRAM for weights; image encoding speed not measured"},
+        "concurrency": {"v": 1, "measured": true, "src": "one job per engine step (CONCURRENCY 1); how many live jobs would fit is computed in docs/CONCURRENCY.md, never exercised"},
+        "host_ram": {"v": "ngr 36.4 + ccs 32 + rcs 24 GiB", "measured": false, "src": "the verified run used -ccs 16 -rcs 16"}
+      }
+    },
+    {
+      "id": "a100-40g/qwen38-fn-strata",
+      "gpu": "a100-40g",
+      "model": "qwen38-fn-strata",
+      "status": "verified",
+      "eta_min": 40,
+      "env": {
+        "STRATA_CONTEXT": 262144,
+        "STRATA_KV": "int8"
+      },
+      "facts": {
+        "weights": {
+          "v": 77.9,
+          "unit": "GiB",
+          "measured": true,
+          "src": "83.6 GB on Hugging Face: two IQ3_S shards (3.50 bpw on average; GSQ-RCO picks each tensor's type, the experts mixing Q2_0 and IQ4_NL by layer) with the 28.8 GB n-gram table; ISTA-DASLab, Apache-2.0. Their benchmarks put it level with BF16 (AIME25, GPQA-Diamond, LiveCodeBench v6: 93.26 vs 93.12)"
+        },
+        "engine_version": {
+          "v": "0.1.41",
+          "measured": true,
+          "src": "2026-10-10 A100-SXM4-40GB trial: official source commit fb58e0dbc8399662c0e47c76578c6e878b14f6cf; CUDA 13 source build with driver 580.82.07; engine SHA-256 81c5e113c48292a723d2cb4ff2613d7be4a79ee559f32292cd6ff07670e10271 (see docs/MEASURED.md). Existing GGUF revision 2a55d75962e22f7a4a1d9963ab6eae3678537831 was reused; engine-only update."
+        },
+        "prefill_tps": {
+          "v": 1320.9,
+          "unit": "tokens/s",
+          "measured": true,
+          "src": "Strata 0.1.41 latest041-v2 on A100-SXM4-40GB, one request per text slice: 12,878 input tokens 1,320.9 t/s; 26,816 1,492.8 and 26,451 1,591.8; 52,323 1,951.0 and 56,363 2,332.8; 110,921 2,515.8 and 110,072 2,566.9. First 12,160-token sample at 2,438.5 was excluded from headline due overlap with aborted run. KV prompt-cache count was zero; Strata row/expert cache state was not controlled. These are observed samples, not an average or n=3; no matched same-box 0.1.24 comparison."
+        },
+        "decode_tps": {
+          "v": 87.6,
+          "unit": "tokens/s",
+          "measured": true,
+          "src": "Strata 0.1.41 A100-SXM4-40GB, two 512-token output probes: 87.6 t/s after 2,900 input tokens and 93.0 t/s after 21,672 input tokens. One sample per context. Historical 0.1.24 short-context 58.8 t/s was from a different run/VM, not a paired speed comparison."
+        },
+        "eta_min": {
+          "v": 40,
+          "unit": "min",
+          "measured": false,
+          "src": "Conservative UI estimate. The source-build trial reached READY about 29 minutes after A100 assignment; source compilation, downloads, and Colab scheduling vary."
+        },
+        "vram_mib": {
+          "v": 40163,
+          "measured": true,
+          "src": "2026-10-09 trial (docs/MEASURED.md): nvidia-smi reported NVIDIA A100-SXM4-40GB, 40,163 MiB in use, 40,960 MiB total; point-in-time reading during the v0.1.41 run."
+        },
+        "context": {
+          "v": 262144,
+          "measured": true,
+          "src": "v0.1.41 runtime config sets --max-context 262144; benchmark prompts reached 110,921 actual input tokens, so the full configured window was not stress-tested."
+        },
+        "vision": {
+          "v": true,
+          "measured": true,
+          "src": "v0.1.41 trial (docs/MEASURED.md) passed an end-to-end 256x128 red-left/blue-right image fixture: response identified Left Red / Right Blue with no contradictory answer. This validates that simple fixture only, not the earlier 640x400/general image benchmark."
+        },
+        "responses_api": {
+          "v": true,
+          "measured": true,
+          "src": "v0.1.41 smoke validated non-streaming /responses completion and strict streamed PONG response; response-ID continuation/stateful operations were not tested."
+        },
+        "concurrency": {
+          "v": "not measured",
+          "measured": false,
+          "src": "Trial validated single-request API paths only; no concurrent-load test was run."
+        },
+        "host_ram": {
+          "v": "57,458 MiB used; 28,018 MiB available",
+          "measured": true,
+          "src": "2026-10-09 trial (docs/MEASURED.md) free -m snapshot: 85,477 MiB total, 57,458 MiB used, 28,018 MiB available; includes OS cache/accounting, not engine-only RSS."
+        },
+        "tools_api": {
+          "v": true,
+          "measured": true,
+          "src": "v0.1.41 extra-smoke-v2 validated a function tool probe and full function-call roundtrip (report_answer returned exact text 42)."
+        }
+      }
+    },
+    {
+      "id": "a100-80g-hm/glm53-flash-maya-l",
+      "gpu": "a100-80g-hm",
+      "model": "glm53-flash-maya-l",
+      "status": "unmeasured",
+      "eta_min": 110,
+      "env": {},
+      "why": {
+        "en": "Pinned Project Maya and Maya-L were measured directly; the CollabOSM launch/tunnel path is built but has not had a paid end-to-end run. Chat-only, text-only; no Responses API.",
+        "zh": "固定版本 Project Maya 与 Maya-L 已直接实测；CollabOSM 启动和隧道流程已接入，但尚未付费端到端复测。仅支持文本聊天，不支持 Responses API。"
+      },
+      "facts": {
+        "weights": {"v": 145.6, "unit": "GiB", "measured": true, "src": "Four Maya-L GGUF shards totalled 156.319 GB decimal (145.6 GiB); HF main resolved to revision f16ee4ba50d8fd2bb726ea1862ca6ca14ba188da before the 2026-10-10 trial download, whose files passed upstream SHA-256 checks."},
+        "engine_version": {"v": "1.0.30", "measured": true, "src": "Project Maya release v1.0.30, source commit c189f7ac8114ca039e9643314d1fead014fc6ff5; trial on 2026-10-10."},
+        "prefill_tps": {"v": 1084.1, "unit": "tokens/s", "measured": true, "src": "Historical 32K configuration, default 700 MiB reserve: A100-SXM4-80GB High-RAM, one 11,515-token text prompt; prompt cache was zero. Observed sample, not a median; not a measurement of 128K."},
+        "decode_tps": {"v": 16.2, "unit": "tokens/s", "measured": true, "src": "Historical 32K configuration, default 700 MiB reserve: A100-SXM4-80GB High-RAM, 256-token text generation. Observed sample, not a median; not a measurement of 128K."},
+        "vram_mib": {"v": 81169, "measured": true, "src": "Historical 32K configuration, default 700 MiB reserve: nvidia-smi point-in-time reading immediately after the 11,515-in/256-out text sample on A100-SXM4-80GB; 81,920 MiB total, 2026-10-10; not a measurement of 128K."},
+        "eta_min": {"v": 110, "unit": "min", "measured": false, "src": "Conservative UI estimate for first setup through first model load. Trial took 76.8 min for setup/download/build plus about 8 min for initial load (~85 min total); Colab scheduling and transfer/build vary."},
+        "context": {"v": 131072, "measured": false, "src": "Requested recipe context; Maya-L model native cap is 1,048,576 tokens. The 128K configuration has not been run or quality-tested."},
+        "benchmark_context": {"v": 32768, "measured": true, "src": "Original 32K configuration used for the 2026-10-10 speed and VRAM measurements; these historical measurements are not measurements of the 128K configuration."},
+        "expert_reserve_mib": {"v": 2048, "measured": false, "src": "Requested STRATA_GLM_RESERVE_MB setting increases non-expert VRAM reserve from the upstream default 700 MiB, reducing the automatically sized expert cache; effect at 128K is untested."},
+        "vision": {"v": false, "measured": true, "src": "Trial used text-only mode (`--no-vision`); image inputs are unsupported by this recipe."},
+        "responses_api": {"v": false, "measured": true, "src": "Pinned Project Maya v1.0.30 `serve/server.py` route inspection: chat completions are exposed; no `/v1/responses` route is implemented."},
+        "quantization": {"v": "IQ3_S gate/up; IQ4_XS down; Q5_K sensitive tensors; Q6 attention", "measured": true, "src": "Four-shard Maya-L quant layout used in the 2026-10-10 trial; Maya-S and Maya-M are not substitutes for this measured profile."},
+        "host_ram": {"v": 167.1, "unit": "GiB", "measured": true, "src": "A100-SXM4-80GB High-RAM assignment probe, 2026-10-10."}
+      }
+    }
+  ]
+}
