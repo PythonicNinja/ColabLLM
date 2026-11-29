@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# collabosm bootstrap (runs ON the Colab VM).
+# colabllm bootstrap (runs ON the Colab VM).
 #
 # Two things, in the order that fails cheapest:
 #   1. runtime  - ExLlamaV3, from a prebuilt wheel (default), source, or a mirror URL
@@ -7,7 +7,7 @@
 #
 # Idempotent: existing, complete files are left alone, so a re-run after a VM
 # hiccup costs seconds instead of 5 minutes. Each model has its own directory and a
-# `.collabosm-revision` marker, so a box that once held another pack can never
+# `.colabllm-revision` marker, so a box that once held another pack can never
 # serve it under this recipe's name.
 #
 # Everything prints BOOTSTRAP_OK or BOOTSTRAP_FAILED at the end; scripts/up.sh polls for it
@@ -104,7 +104,7 @@ python -c "import exllamav3" || fail "exllamav3 import"
 # ----------------------------------------------------------------- the weights
 status "stage=weights"
 want="$MODEL_REPO@$MODEL_REVISION"
-if [ -f "$MODEL_DIR/config.json" ] && [ "$(cat "$MODEL_DIR/.collabosm-revision" 2>/dev/null)" = "$want" ]; then
+if [ -f "$MODEL_DIR/config.json" ] && [ "$(cat "$MODEL_DIR/.colabllm-revision" 2>/dev/null)" = "$want" ]; then
   n=$(ls "$MODEL_DIR"/model-*-of-*.safetensors 2>/dev/null | wc -l)
   say "weights already present: $want, $n shards in $MODEL_DIR"
 else
@@ -131,7 +131,7 @@ p = snapshot_download(
 )
 print("snapshot at", p)
 PY
-  [ -f "$MODEL_DIR/config.json" ] && echo "$want" > "$MODEL_DIR/.collabosm-revision"
+  [ -f "$MODEL_DIR/config.json" ] && echo "$want" > "$MODEL_DIR/.colabllm-revision"
   say "weights in $(( $(date +%s) - t0 ))s"
 fi
 [ -f "$MODEL_DIR/config.json" ] || fail "no config.json in $MODEL_DIR - the pack is incomplete"
@@ -151,14 +151,14 @@ fixed="RECIPE ENGINE VARIANT MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_
 {
   for k in $fixed; do printf '%s=%q\n' "$k" "${!k-}"; done
   # and whatever else the recipe carries (EXL3_VISION_PINNED, ...), as up.sh wrote it
-  if [ -f /content/collabosm_env.sh ]; then
-    grep -E '^export [A-Z][A-Z0-9_]*=' /content/collabosm_env.sh | while IFS= read -r line; do
+  if [ -f /content/colabllm_env.sh ]; then
+    grep -E '^export [A-Z][A-Z0-9_]*=' /content/colabllm_env.sh | while IFS= read -r line; do
       k=${line#export }; k=${k%%=*}
       case " $(echo $fixed) RUNTIME " in *" $k "*) ;; *) printf '%s\n' "$line" ;; esac
     done
   fi
-} > /content/collabosm.env
-say "wrote /content/collabosm.env (recipe ${RECIPE:-none})"
+} > /content/colabllm.env
+say "wrote /content/colabllm.env (recipe ${RECIPE:-none})"
 du -sh "$MODEL_DIR" 2>/dev/null || true
 command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader || true
 echo "BOOTSTRAP_OK"

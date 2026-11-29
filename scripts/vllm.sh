@@ -60,7 +60,7 @@ vllm_install() {
 
   status "stage=weights"
   local want="$MODEL_REPO@$MODEL_REVISION"
-  if [[ -f "$MODEL_DIR/config.json" ]] && [[ "$(cat "$MODEL_DIR/.collabosm-revision" 2>/dev/null)" = "$want" ]]; then
+  if [[ -f "$MODEL_DIR/config.json" ]] && [[ "$(cat "$MODEL_DIR/.colabllm-revision" 2>/dev/null)" = "$want" ]]; then
     say "weights already present: $want in $MODEL_DIR"
   else
     say "downloading $want -> $MODEL_DIR"
@@ -78,7 +78,7 @@ p = snapshot_download(
 )
 print("snapshot at", p)
 PY
-    [[ -f "$MODEL_DIR/config.json" ]] && echo "$want" > "$MODEL_DIR/.collabosm-revision"
+    [[ -f "$MODEL_DIR/config.json" ]] && echo "$want" > "$MODEL_DIR/.colabllm-revision"
     say "weights in $(( $(date +%s) - t0 ))s"
   fi
   [[ -f "$MODEL_DIR/config.json" ]] || { vllm_fail "no config.json in $MODEL_DIR"; return 1; }

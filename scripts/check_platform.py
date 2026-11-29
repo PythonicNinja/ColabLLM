@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""collabosm on this machine, the way CI checks it on Windows without WSL, macOS and Linux.
+"""colabllm on this machine, the way CI checks it on Windows without WSL, macOS and Linux.
 
 No GPU, no Google account, nothing billed:
 
@@ -16,8 +16,8 @@ No GPU, no Google account, nothing billed:
   6. the desktop shortcut is written for this system, into a scratch folder;
   7. the page's Quit closes the app.
 
-It runs in a throwaway home folder (HOME, USERPROFILE and APPDATA), so ~/.collabosm, the
-CLI's venv and any sign-in are its own, never the user's. COLLABOSM_COLAB_WSL=0 makes a
+It runs in a throwaway home folder (HOME, USERPROFILE and APPDATA), so ~/.colabllm, the
+CLI's venv and any sign-in are its own, never the user's. COLABLLM_COLAB_WSL=0 makes a
 Windows machine that has WSL walk the no-WSL path too; --wsl-as-is leaves that to the
 machine (CI's Windows runners have no WSL, so they take the same path for real).
 
@@ -124,16 +124,16 @@ def quit_app(port, proc, name):
 def home_env(home, wsl_as_is):
     e = dict(os.environ)
     e.update(HOME=home, USERPROFILE=home, PYTHONIOENCODING="utf-8",
-             COLLABOSM_NO_BROWSER="1", COLLABOSM_NO_SHORTCUT="1")
+             COLABLLM_NO_BROWSER="1", COLABLLM_NO_SHORTCUT="1")
     if os.name == "nt":
         e.update(APPDATA=os.path.join(home, "AppData", "Roaming"),
                  LOCALAPPDATA=os.path.join(home, "AppData", "Local"))
         os.makedirs(e["APPDATA"], exist_ok=True)
         os.makedirs(e["LOCALAPPDATA"], exist_ok=True)
     if not wsl_as_is:
-        e["COLLABOSM_COLAB_WSL"] = "0"
-    for k in ("COLLABOSM_COLAB_PY", "UV_TOOL_DIR", "COLLABOSM_EXTERNAL", "FRONTEND_BACKEND",
-              "COLLABOSM_FAKE_COLAB", "COLLABOSM_FAKE_VM_URL"):
+        e["COLABLLM_COLAB_WSL"] = "0"
+    for k in ("COLABLLM_COLAB_PY", "UV_TOOL_DIR", "COLABLLM_EXTERNAL", "FRONTEND_BACKEND",
+              "COLABLLM_FAKE_COLAB", "COLABLLM_FAKE_VM_URL"):
         e.pop(k, None)
     return e
 
@@ -161,7 +161,7 @@ def step_compile():
 def step_app(env, tmp, install):
     section("2. the app starts for real, and serves what the browser asks for")
     port = free_port()
-    proc = spawn(["frontend/collabosm.py", "--port", str(port)], env, "app", tmp)
+    proc = spawn(["frontend/colabllm.py", "--port", str(port)], env, "app", tmp)
     st = up(port)
     if not check("control plane answers on 127.0.0.1:%d" % port, st, "no answer in 60 s"):
         return
@@ -169,11 +169,11 @@ def step_app(env, tmp, install):
           and any(r.get("id") == "a100-40g/qwen38-27b" for r in st.get("recipes") or []),
           st.get("stage"))
     code, page = call(port, "GET", "/")
-    check("GET /: the shell", code == 200 and "collabosm" in page, code)
+    check("GET /: the shell", code == 200 and "colabllm" in page, code)
     code, webui = call(port, "GET", "/?embed=1")
     check("GET /?embed=1: the chat page (llama.cpp WebUI)", code == 200 and "<html" in webui.lower(), code)
-    code, _ = call(port, "GET", "/collabosm-icon.svg")
-    check("GET /collabosm-icon.svg", code == 200, code)
+    code, _ = call(port, "GET", "/colabllm-icon.svg")
+    check("GET /colabllm-icon.svg", code == 200, code)
 
     colab = wait_for(lambda: (status(port) or {}).get("colab", {}).get("stage") not in
                      (None, "checking") and status(port)["colab"], 180)
@@ -197,7 +197,7 @@ def step_app(env, tmp, install):
               colab)
         sub, exe = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
         venv_py = os.path.join(env["USERPROFILE" if os.name == "nt" else "HOME"],
-                               ".collabosm", "colab-cli", sub, exe)
+                               ".colabllm", "colab-cli", sub, exe)
         if os.path.exists(venv_py):
             p = subprocess.run([venv_py, os.path.join(ROOT, "scripts", "colab_cmd.py"), "--help"],
                                capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -218,8 +218,8 @@ def step_rehearsal(env, tmp):
     section("4. a rehearsed GPU start: confirm, stages, ready, stop, ledger")
     port = free_port()
     state = os.path.join(tmp, "state-rehearsal")
-    renv = dict(env, COLLABOSM_FAKE_SECONDS="2")
-    proc = spawn(["frontend/collabosm.py", "--fake-provision", "--port", str(port),
+    renv = dict(env, COLABLLM_FAKE_SECONDS="2")
+    proc = spawn(["frontend/colabllm.py", "--fake-provision", "--port", str(port),
                   "--state-dir", state], renv, "rehearsal", tmp)
     if not check("rehearsal app answers", up(port), "no answer in 60 s"):
         return
@@ -262,7 +262,7 @@ def step_chat(env, tmp):
     ok = wait_for(lambda: call(sport, "GET", "/health", timeout=5)[0] == 200, 60)
     if not check("stub engine (the shipping API server) answers", ok):
         return
-    proc = spawn(["frontend/collabosm.py", "--fake-provision", "--fake-vm",
+    proc = spawn(["frontend/colabllm.py", "--fake-provision", "--fake-vm",
                   "http://127.0.0.1:%d" % sport, "--port", str(port),
                   "--state-dir", os.path.join(tmp, "state-chat")], env, "chat-app", tmp)
     st = wait_for(lambda: (status(port) or {}).get("stage") == "ready" and status(port), 90)
@@ -311,17 +311,17 @@ def step_shortcut(env, tmp):
                            timeout=60).stdout.strip()
         target, _, args = t.partition("|")
         check("  it runs pythonw.exe: no window", target.lower().endswith("pythonw.exe"), t)
-        check("  on frontend/collabosm.py", "collabosm.py" in args, t)
+        check("  on frontend/colabllm.py", "colabllm.py" in args, t)
     elif sys.platform == "darwin":
-        run = os.path.join(path, "Contents", "MacOS", "collabosm")
+        run = os.path.join(path, "Contents", "MacOS", "colabllm")
         check("  an .app whose program is executable", os.access(run, os.X_OK), run)
         with open(run, encoding="utf-8") as fh:
             text = fh.read()
-        check("  and runs frontend/collabosm.py", "collabosm.py" in text, text[-300:])
+        check("  and runs frontend/colabllm.py", "colabllm.py" in text, text[-300:])
     else:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
-        check("  a .desktop entry that runs collabosm.py", "Exec=" in text and "collabosm.py" in text,
+        check("  a .desktop entry that runs colabllm.py", "Exec=" in text and "colabllm.py" in text,
               text[:300])
 
 
@@ -332,11 +332,11 @@ def main():
                     help="let a Windows machine's WSL be found (CI's runners have none)")
     ap.add_argument("--keep", action="store_true", help="keep the scratch folder")
     a = ap.parse_args()
-    tmp = tempfile.mkdtemp(prefix="collabosm-check-")
+    tmp = tempfile.mkdtemp(prefix="colabllm-check-")
     home = os.path.join(tmp, "home")
     os.makedirs(home)
     env = home_env(home, a.wsl_as_is)
-    print("collabosm platform check: %s, Python %s, scratch %s"
+    print("colabllm platform check: %s, Python %s, scratch %s"
           % (sys.platform, sys.version.split()[0], tmp), flush=True)
     try:
         step_compile()

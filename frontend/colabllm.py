@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""collabosm frontend: our shell around an untouched llama.cpp WebUI.
+"""colabllm frontend: our shell around an untouched llama.cpp WebUI.
 
 The files here are ours -- this server, shell.html and the control plane in
 control.py; everything under upstream/ is a build of llama.cpp's tools/ui,
@@ -21,8 +21,8 @@ Routes
     /control/logs/clear     clear the in-memory log buffer
     /control/logs/config    toggle verbose logging live ({"verbose": true|false})
     /control/clients        detect & inspect pi / omp config status + snippets
-    /control/clients/configure  one-click write collabosm provider into pi and/or omp
-    /control/clients/remove remove collabosm provider from pi and/or omp
+    /control/clients/configure  one-click write colabllm provider into pi and/or omp
+    /control/clients/remove remove colabllm provider from pi and/or omp
     /control/quit           close this app (the page's Quit; a running GPU is not stopped)
     /v1/*  /props  /slots  /tools  /models/*  /cors-proxy
                             proxied to the tunnel (key injected), or in a rehearsal to --backend,
@@ -94,13 +94,23 @@ MIME = {"html": "text/html", "js": "text/javascript", "css": "text/css",
         "txt": "text/plain", "map": "application/json"}
 
 LOOPBACK_NAMES = ("127.0.0.1", "localhost", "::1")
-LANGS = ("en", "zh", "ja")
+LANGS = ("en", "pl", "fr", "no", "es", "de", "zh", "ja")
 
 # The WebUI shows this when someone chats with no card up, so it follows the
 # language the shell was set to (a cookie the shell writes).
 NO_LIVE_SESSION = {
     "en": "No instance is running: pick a recipe in the right column and wait for "
           "Ready before sending.",
+    "pl": "Żadna instancja nie działa: wybierz konfigurację w prawej kolumnie i "
+          "poczekaj na status Gotowe przed wysłaniem.",
+    "fr": "Aucune instance n'est active : choisissez une recette dans la colonne de "
+          "droite et attendez l'état Prêt avant d'envoyer.",
+    "no": "Ingen instans kjører: velg en oppskrift i høyre kolonne og vent til "
+          "status er Klar før du sender.",
+    "es": "No hay ninguna instancia activa: elige una receta en la columna derecha "
+          "y espera a que esté Lista antes de enviar.",
+    "de": "Es läuft keine Instanz: Wähle rechts ein Rezept aus und warte auf "
+          "Bereit, bevor du sendest.",
     "zh": "没有在跑的实例：在右栏选一个配方，等它变成“已就绪”再发消息",
     "ja": "稼働中のインスタンスがありません。右の列でレシピを選び、「準備完了」に"
           "なってから送信してください。",
@@ -195,7 +205,7 @@ def _names_this_server(hostport: str) -> bool:
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "collabosm-frontend"
+    server_version = "colabllm-frontend"
 
     def log_message(self, fmt, *a):
         msg = fmt % a
@@ -304,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
     def _lang(self):
         for part in (self.headers.get("Cookie") or "").split(";"):
             k, _, v = part.strip().partition("=")
-            if k == "collabosm_lang" and v in LANGS:
+            if k == "colabllm_lang" and v in LANGS:
                 return v
         return "en"
 
@@ -453,7 +463,7 @@ class Handler(BaseHTTPRequestHandler):
             server = st.get("server") or {}
             n_ctx = webui_ctx(server, ARGS.ctx)
             vision = bool((server.get("vision") or {}).get("available"))
-            name = st["live_model"] or "collabosm"
+            name = st["live_model"] or "colabllm"
             return self._json(200, {"model_path": name, "n_ctx": n_ctx,
                                     "default_generation_settings": {"n_ctx": n_ctx},
                                     "modalities": {"vision": vision, "audio": False}})
@@ -474,10 +484,10 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", ""):
             rel = "upstream/index.html" if "embed=1" in self.path else "shell.html"
             fs = os.path.normpath(os.path.join(HERE, rel))
-        elif path in ("/collabosm-icon.svg", "/collabosm-icon.png"):
+        elif path in ("/colabllm-icon.svg", "/colabllm-icon.png"):
             # the rail's mark, for the page's tab: the WebUI's favicon.ico/svg are the
             # WebUI's own (vendored byte for byte), and the shell used to show them
-            fs = os.path.join(ICONS, "collabosm" + path[-4:])
+            fs = os.path.join(ICONS, "colabllm" + path[-4:])
         elif path in ("/shell", "/shell/"):
             fs = os.path.join(HERE, "shell.html")
         else:
@@ -588,7 +598,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     if is_remove:
                         info = client_config.remove_target(tgt, base_url)
-                        CONTROL.emit("cfg", "info", "removed collabosm provider from %s (%s)"
+                        CONTROL.emit("cfg", "info", "removed colabllm provider from %s (%s)"
                                      % (tgt, info["path"]))
                     else:
                         info = client_config.configure_target(
@@ -684,31 +694,31 @@ def main() -> int:
                     help="with --mock/--fake-provision: the rehearsal VM serves here (e.g. "
                          "scripts/dev_stub.py), so coupling, the machine block and link loss "
                          "can be rehearsed too")
-    ap.add_argument("--session", default=os.environ.get("COLLABOSM_SESSION", "collabosm"))
-    ap.add_argument("--wsl-distro", default=os.environ.get("COLLABOSM_WSL", "Ubuntu"))
+    ap.add_argument("--session", default=os.environ.get("COLABLLM_SESSION", "colabllm"))
+    ap.add_argument("--wsl-distro", default=os.environ.get("COLABLLM_WSL", "Ubuntu"))
     ap.add_argument("--budget-cu", type=float, default=200.0,
                     help="CU in the plan month; the rail shows what is left")
     ap.add_argument("--idle-stop-min", type=int, default=20,
                     help="stop the VM after this many minutes without chat traffic")
     ap.add_argument("--max-session-h", type=float, default=6.0)
     ap.add_argument("--state-dir", default=None,
-                    help="where ledger.json lives (default ~/.collabosm)")
-    ap.add_argument("--external-endpoint", default=os.environ.get("COLLABOSM_EXTERNAL"),
+                    help="where ledger.json lives (default ~/.colabllm)")
+    ap.add_argument("--external-endpoint", default=os.environ.get("COLABLLM_EXTERNAL"),
                     help="proxy /v1/* straight to an endpoint that is already running "
                          "(no Colab, no CU, no auto-stop): e.g. http://127.0.0.1:11435/v1")
-    ap.add_argument("--external-key", default=os.environ.get("COLLABOSM_EXTERNAL_KEY"))
+    ap.add_argument("--external-key", default=os.environ.get("COLABLLM_EXTERNAL_KEY"))
     ap.add_argument("--external-model", default=None,
                     help="label to show in the rail for --external-endpoint")
     ap.add_argument("--no-browser", action="store_true",
-                    default=os.environ.get("COLLABOSM_NO_BROWSER") == "1",
+                    default=os.environ.get("COLABLLM_NO_BROWSER") == "1",
                     help="do not open the page in the browser (a real start opens it)")
     ap.add_argument("--browser", action="store_true",
                     help="open the page even in a rehearsal (--mock, --fake-provision)")
     ap.add_argument("--no-shortcut", action="store_true",
-                    default=os.environ.get("COLLABOSM_NO_SHORTCUT") == "1",
+                    default=os.environ.get("COLABLLM_NO_SHORTCUT") == "1",
                     help="do not put a desktop shortcut down on the first real start")
     ap.add_argument("--quiet", action="store_true",
-                    default=os.environ.get("COLLABOSM_QUIET") == "1",
+                    default=os.environ.get("COLABLLM_QUIET") == "1",
                     help="hide debug-level per-line server logs (verbose is on by default)")
     ARGS = ap.parse_args()
     if os.name == "nt" and sys.stdout is None:
@@ -720,10 +730,10 @@ def main() -> int:
         return 2
     if ARGS.mock:
         # fake_provision.py reads its pacing from the environment it inherits
-        os.environ.setdefault("COLLABOSM_FAKE_SECONDS",
+        os.environ.setdefault("COLABLLM_FAKE_SECONDS",
                               "%.1f" % (24.0 / max(0.1, ARGS.mock_speed)))
     if ARGS.fake_vm and (ARGS.mock or ARGS.fake_provision):
-        os.environ["COLLABOSM_FAKE_VM_URL"] = ARGS.fake_vm
+        os.environ["COLABLLM_FAKE_VM_URL"] = ARGS.fake_vm
     CONTROL = ProvisionControl(os.path.dirname(HERE), session=ARGS.session,
                                distro=ARGS.wsl_distro, budget_cu=ARGS.budget_cu,
                                idle_stop_min=ARGS.idle_stop_min,
@@ -735,7 +745,7 @@ def main() -> int:
                                external_model=ARGS.external_model,
                                # rehearsal only: where the Colab guide starts (missing,
                                # no_python, signed_out, expired, connected)
-                               fake_colab=os.environ.get("COLLABOSM_FAKE_COLAB"),
+                               fake_colab=os.environ.get("COLABLLM_FAKE_COLAB"),
                                verbose=not ARGS.quiet)
     mode = ("mock (nothing billed, nothing written)" if ARGS.mock
             else "rehearsal" if ARGS.fake_provision else "colab")
@@ -755,16 +765,16 @@ def main() -> int:
     rehearsal = ARGS.mock or ARGS.fake_provision
     if os.name == "nt":
         try:
-            # started from a terminal, its window is "collabosm" in the taskbar, not the
+            # started from a terminal, its window is "colabllm" in the taskbar, not the
             # interpreter's path (the desktop shortcut's start has no window at all)
             import ctypes
-            ctypes.windll.kernel32.SetConsoleTitleW("collabosm")
+            ctypes.windll.kernel32.SetConsoleTitleW("colabllm")
         except Exception:                                 # noqa: BLE001 - cosmetic
             pass
     if app_answers(url):
         # A second start -- the desktop shortcut clicked again: the page is what was
         # wanted, and a second server on the port would be the wrong answer
-        print("[fe] collabosm is already running at %s" % url, flush=True)
+        print("[fe] colabllm is already running at %s" % url, flush=True)
         if wants_browser(ARGS, rehearsal):
             webbrowser.open(url)
         return 0
@@ -801,7 +811,7 @@ def run_windowless(args) -> int:
         if wants_browser(args, args.mock or args.fake_provision):
             webbrowser.open(url)
         return 0
-    state = args.state_dir or os.path.join(os.path.expanduser("~"), ".collabosm")
+    state = args.state_dir or os.path.join(os.path.expanduser("~"), ".colabllm")
     os.makedirs(state, exist_ok=True)
     log = os.path.join(state, "server.log")
     try:
@@ -837,7 +847,7 @@ def page_url(args) -> str:
 
 
 def wants_browser(args, rehearsal: bool) -> bool:
-    """A real start opens the page -- that is what starting collabosm, or clicking its
+    """A real start opens the page -- that is what starting colabllm, or clicking its
     shortcut, is for. A rehearsal does not unless --browser says so (tests start many),
     nor does --no-browser, nor a Linux session without a display."""
     if args.no_browser:
@@ -851,7 +861,7 @@ def wants_browser(args, rehearsal: bool) -> bool:
 
 
 def app_answers(url: str) -> bool:
-    """collabosm itself, already on this address: its /control/status answers, with the
+    """colabllm itself, already on this address: its /control/status answers, with the
     shape only this app gives it (another program on the port is not us)."""
     try:
         with urllib.request.urlopen(url + "control/status", timeout=1.5) as r:

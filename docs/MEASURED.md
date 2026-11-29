@@ -249,7 +249,7 @@ One direct, text-only VM trial used a verified NVIDIA A100-SXM4-80GB (81,920 MiB
 source was pinned to `c189f7ac8114ca039e9643314d1fead014fc6ff5`. Before download,
 [`peasantsmith/GLM-5.3-Flash-Maya-GGUF`](https://huggingface.co/peasantsmith/GLM-5.3-Flash-Maya-GGUF)
 `main` resolved to `f16ee4ba50d8fd2bb726ea1862ca6ca14ba188da`; upstream's installer used
-`main` URLs but verified the four published per-shard SHA-256 hashes. The new collabosm adapter
+`main` URLs but verified the four published per-shard SHA-256 hashes. The new colabllm adapter
 pins the URL revision as well. The four GGUF shards totalled 156.319 GB. The routed experts use
 IQ3_S gate/up and IQ4_XS down, with Q5_K for
 sensitive tensors and Q6_K attention: **Maya-S and Maya-M were not selected**, because their
@@ -268,11 +268,11 @@ an actual text completion and `/v1/status` engine timings:
 
 Engine time was 10,621.7 ms prefill and 15,781.5 ms decode; 26.42 s wall time. This is **one
 sample**, not a median or a model-quality assessment. The completion ended at the requested
-256-token length. The model was accessed directly on the VM, not through a collabosm recipe,
+256-token length. The model was accessed directly on the VM, not through a colabllm recipe,
 tunnel, or Codex. Maya v1.0.30's server source exposes Chat Completions but has no
 `/v1/responses` route; do not infer that Codex Responses works. After the trial, `colab stop`
 terminated the session; the account reported no active sessions, zero assignments and zero hourly
-rate. Any collabosm Maya recipe remains **not end-to-end verified** until its own provisioning,
+rate. Any colabllm Maya recipe remains **not end-to-end verified** until its own provisioning,
 proxy, stop and API surface are run on a separately authorized session.
 
 **Subsequent offline recipe change (2026-10-10):** the configured window is now 131,072 tokens

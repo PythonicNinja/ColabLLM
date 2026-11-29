@@ -1,5 +1,5 @@
 {
-  "name": "collabosm",
+  "name": "colabllm",
   "description": "Run Qwen3.8-Flash-Next (125B-A6B MoE, hybrid Gated-DeltaNet + full attention) on ONE Colab A100-80GB High-RAM, via ExLlamaV3 with Q4 KV, MTP speculative decoding and a pinned-RAM second-tier KV page cache.",
   "updated": "2026-09-25",
   "verified_on": {

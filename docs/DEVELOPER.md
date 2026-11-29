@@ -1,4 +1,4 @@
-# collabosm -- developer guide
+# colabllm -- developer guide
 
 How it works inside: the measurements, the traps, the API surface, the tests. The user guide is
 the [README](../README.md).
@@ -44,7 +44,7 @@ python scripts/recipe.py list                                 # what the registr
 python scripts/provision.py down   # STOP THE VM. On a metered plan this is the most important command.
 ```
 
-Run them with the Colab CLI's interpreter (`~/.collabosm/colab-cli` when the frontend installed it,
+Run them with the Colab CLI's interpreter (`~/.colabllm/colab-cli` when the frontend installed it,
 else `~/.local/share/uv/tools/google-colab-cli`); `bash scripts/up.sh` and `bash scripts/down.sh`
 still work and do exactly this. `up` prints the tunnel URL when the endpoint answers `/health`. Point your client at
 `<url>/v1` with the API key it prints (also at `/content/api-key.txt` on the VM).
@@ -57,7 +57,7 @@ SESSION=mybox CACHE_SIZE=524288 CPU_CACHE_GB=8 python scripts/provision.py up
 
 | variable | Flash-Next / A100-80G | meaning |
 |---|---|---|
-| `SESSION` | `collabosm` | local session name (not part of a recipe) |
+| `SESSION` | `colabllm` | local session name (not part of a recipe) |
 | `CACHE_SIZE` | `500224` | total KV tokens across all jobs (multiple of 256) |
 | `CACHE_QUANT` | `4` | KV bits (`4` = Q4, `2`-`8` allowed) |
 | `CPU_CACHE_GB` | `32` | **pinned-RAM second-tier KV page cache** (0 = off). Sized at 92K tokens/GB; do not treat it as free - it is allocated as pinned memory in full (32 + 24 = ~56 GB next to a 36.4 GiB n-gram table) |
@@ -98,7 +98,7 @@ pair that cannot fit is not.
 | recipe | card | model | status | notes |
 |---|---|---|---|---|
 | `a100-80g/qwen38-fn` | A100-80G High-RAM, 6.77 CU/h (measured) | Qwen3.8-Flash-Next 4.05 bpw | verified | 500K cache, YaRN x2, vision, n-gram table in host RAM |
-| `a100-80g-hm/glm53-flash-maya-l` | A100-80G High-RAM, 6.77 CU/h (measured) | GLM-5.3-Flash Maya-L, 156.3 GB GGUF, IQ3_S gate/up with IQ4_XS/Q5_K down | unmeasured 128K configuration; prior 32K VM model trial passed | Source-pinned Project Maya v1.0.30, model-revision-pinned 4-shard download, text-only 128K context, FP16 KV, 2,048 MiB non-expert reserve. Historical **32K configuration**: zero-cache 11,515-token prefill 1,084.1 t/s and 256-token decode 16.2 t/s (one sample); setup 76.8 min, first load ~8 min. No `/v1/responses`; not a Codex Responses endpoint. Conservative first-run estimate 110 min; 128K and full collabosm provision/tunnel path not yet GPU-tested. |
+| `a100-80g-hm/glm53-flash-maya-l` | A100-80G High-RAM, 6.77 CU/h (measured) | GLM-5.3-Flash Maya-L, 156.3 GB GGUF, IQ3_S gate/up with IQ4_XS/Q5_K down | unmeasured 128K configuration; prior 32K VM model trial passed | Source-pinned Project Maya v1.0.30, model-revision-pinned 4-shard download, text-only 128K context, FP16 KV, 2,048 MiB non-expert reserve. Historical **32K configuration**: zero-cache 11,515-token prefill 1,084.1 t/s and 256-token decode 16.2 t/s (one sample); setup 76.8 min, first load ~8 min. No `/v1/responses`; not a Codex Responses endpoint. Conservative first-run estimate 110 min; 128K and full colabllm provision/tunnel path not yet GPU-tested. |
 | `a100-40g/qwen38-27b` (**default**) | A100-40G, 5.37 CU/h (Colab's figure) | Qwen3.8-27B 4.00 bpw self-calibrated (head 5, vision 6 bits), 16.4 GB | unmeasured (speeds measured with Q8 KV, `docs/MEASURED.md`) | two 409,600-token conversations decoding together (YaRN 1.5625, cache 819,200, `CONCURRENCY 2`), Q4 KV, gcs 8192, MTP ndt 4, vision, no n-gram table; ~33 GiB of 39 estimated |
 | `a100-40g/qwen38-fn-strata` | A100-40G, 5.37 CU/h (Colab's figure) | Qwen3.8-Flash-Next GGUF IQ3_S 3.50 bpw (ISTA-DASLab GSQ-RCO), 83.6 GB, on Strata | verified | Official Strata v0.1.41 source build; A100-SXM4-40GB trial used CUDA 13.0.88, 262,144 context, int8 KV, GPU vision, MTP spec 4. Tested prefill samples 1,321-2,567 t/s (12.9K-110.9K input); decode 87.6-93.0 t/s in two 512-token probes. Historical v0.1.24 decode reference is +41-49% lower, but not same-box/text/context A/B; no general prefill improvement established. Chat, vision, tools, and stateless full-history Responses smoke checks passed; concurrency and full context limit not stress-tested. Conservative ready estimate 40 min; trial was ~29 min from assignment. |
 
@@ -189,11 +189,11 @@ config. The engine allocates its larger KV/state before automatically budgeting 
 then leaves this 2 GiB reserve outside the pool instead of its default 700 MiB. This shrinks only
 the GPU expert cache; it does not prune model experts, lower quantization, or guarantee a fixed
 pool size. The new configuration is offline-tested only; historical throughput and VRAM facts are
-from the original 32K/default-reserve trial. It supplies the collabosm API key
+from the original 32K/default-reserve trial. It supplies the colabllm API key
 by environment rather than argv. The model server's `/health` and keyed `/v1/models` are the
 coupling probes; its `/v1/status` supplies telemetry. The upstream server has **no**
 `/v1/responses`, and this recipe does not claim vision or Codex Responses support. The direct
-GPU/model trial passed; the entire collabosm provisioning, tunnel and stop path has only offline
+GPU/model trial passed; the entire colabllm provisioning, tunnel and stop path has only offline
 tests so far, hence `unmeasured`, not `verified`. A future paid end-to-end run needs a separately
 authorized GPU start.
 
@@ -206,7 +206,7 @@ authorized GPU start.
 | `scripts/maya.sh` | VM-only pinned Project Maya source/model setup, resource preflight, text-only config check and keyed server launch for the A100-80G Maya-L recipe |
 | `scripts/restore.py` | **the session restore script.** Re-attaches an orphaned VM from server truth, or creates one and actually requests the recipe's shape. Refuses/stops a box below the recipe's VRAM before spending anything. |
 | `scripts/colab_keepalive.py` | tells Colab the box is in use (the frontend calls it only while it is): the keep-alive ping, and with `--heartbeat` scripts/heartbeat.py on the kernel -- kernel use is what holds a box; the ping alone did not. Also refreshes the CLI's session record from the live assignment, and re-registers it when the CLI drops it |
-| `scripts/heartbeat.py` | runs on the VM, in the kernel, every 10 min while the box is in use and once on the tunnel's first miss: one JSON line of GPU/RAM/disk, the model server (process, /health, activity) and the tunnel (cloudflared running, the public address from the box itself), appended to /content/heartbeat.jsonl and kept on the laptop in ~/.collabosm/heartbeat.jsonl |
+| `scripts/heartbeat.py` | runs on the VM, in the kernel, every 10 min while the box is in use and once on the tunnel's first miss: one JSON line of GPU/RAM/disk, the model server (process, /health, activity) and the tunnel (cloudflared running, the public address from the box itself), appended to /content/heartbeat.jsonl and kept on the laptop in ~/.colabllm/heartbeat.jsonl |
 | `scripts/bench_speed.py` | the running box's speed from its own timings, through the frontend: cold prefill pairs at a few lengths, decode at three context lengths, and an agent-like turn (a long cached prompt plus a few hundred new tokens); a few minutes of a box that bills |
 | `scripts/colab_ccu.py` | the account's real CU balance and burn rate, read from Colab |
 | `scripts/colab_auth.py` | the CLI's own sign-in, for the frontend: `status`, `login` (loopback redirect), `logout` (revoke) |
@@ -313,14 +313,14 @@ Point a real client at it too -- this is the fastest way to learn that a stream 
 ```toml
 # CODEX_HOME/config.toml
 model = "qwen3.8-flash-next-exl3"
-model_provider = "collabosm"
+model_provider = "colabllm"
 preferred_auth_method = "apikey"
 
-[model_providers.collabosm]
-name = "collabosm"
+[model_providers.colabllm]
+name = "colabllm"
 base_url = "http://127.0.0.1:8099/v1"
 wire_api = "responses"
-env_key = "COLLABOSM_TEST_KEY"
+env_key = "COLABLLM_TEST_KEY"
 ```
 
 Add `--think` to `dev_stub.py` to exercise the reasoning item lifecycle. Both shapes were accepted
@@ -430,49 +430,49 @@ takes both); the trace is returned in `message.reasoning_content` and never leak
 ## The frontend
 
 **This repo ships its own frontend** -- the one local client -- and still does not *write* a chat
-app. `frontend/` is our shell (`shell.html`, `collabosm.py`, `control.py`: the only files we own) wrapped around a
+app. `frontend/` is our shell (`shell.html`, `colabllm.py`, `control.py`: the only files we own) wrapped around a
 llama.cpp Web UI vendored byte for byte -- our diff against upstream is zero. Everything lives in
 **one right-hand column** -- the Colab guide, session, card/recipe picker, money, speed, connection, log -- and the
 WebUI sits in an iframe beside it; ⌘B / Ctrl+B collapses the column. The shell is colour-blocked
 against the WebUI -- warm charcoal by day beside its white page, bone paper by night beside its
 near-black one, switching when the WebUI's own theme does -- and speaks **English, 中文 and 日本語**
 (switch in the header; `control.py` sends codes and numbers, and `shell.html` owns every word). Run it with
-`python frontend/collabosm.py` (port 3020); see [frontend/UPSTREAM.md](../frontend/UPSTREAM.md) for the
+`python frontend/colabllm.py` (port 3020); see [frontend/UPSTREAM.md](../frontend/UPSTREAM.md) for the
 pinned upstream commit and how to rebuild it.
 
 **Starting it.**
 - **Opening the page.** A real start opens the page in the browser once the port is bound. It
-  doesn't with `--no-browser` (or `COLLABOSM_NO_BROWSER=1`), in a rehearsal unless `--browser`
+  doesn't with `--no-browser` (or `COLABLLM_NO_BROWSER=1`), in a rehearsal unless `--browser`
   asks, or on a Linux session without a display.
-- **Already running.** A start that finds collabosm already answering on its address opens the page
+- **Already running.** A start that finds colabllm already answering on its address opens the page
   and exits. That is what makes double-clicking the desktop shortcut safe.
 - **The desktop shortcut.** The first real start puts one down (`frontend/shortcut.py`: a `.lnk` on
   Windows, a small `.app` on macOS, a `.desktop` entry on Linux). The picture is the header's mark,
   in `frontend/icon/`: an SVG, with a PNG and an ICO drawn from the same geometry.
-  `~/.collabosm/shortcut.json` remembers that it was made, so a shortcut the user deleted stays
-  deleted. `--no-shortcut` (or `COLLABOSM_NO_SHORTCUT=1`) skips it, and `python
+  `~/.colabllm/shortcut.json` remembers that it was made, so a shortcut the user deleted stays
+  deleted. `--no-shortcut` (or `COLABLLM_NO_SHORTCUT=1`) skips it, and `python
   frontend/shortcut.py` makes it again.
-- **No window on Windows.** The `.lnk` runs `pythonw.exe`, which has no console. `collabosm.py` sees
+- **No window on Windows.** The `.lnk` runs `pythonw.exe`, which has no console. `colabllm.py` sees
   that (`sys.stdout is None`) and starts itself again as `python.exe` with `CREATE_NO_WINDOW`
   (`run_windowless`). That process keeps a console nobody sees, which the `wsl.exe` and PowerShell
   calls it makes share, so none of them flashes a window; under `pythonw` each would open its own.
-  Its output goes to `~/.collabosm/server.log`, the macOS app's log too, and the previous start's
+  Its output goes to `~/.colabllm/server.log`, the macOS app's log too, and the previous start's
   is kept as `server.log.1`. A shortcut made before this ran `python.exe` in a minimized window;
   `shortcut.json` carries a version, and an old shortcut that is still on the desktop is rewritten
   once. Started from a terminal, the app keeps that terminal as before.
-- **Its own name.** The app's file is `frontend/collabosm.py`, a name no model server uses: scripts
+- **Its own name.** The app's file is `frontend/colabllm.py`, a name no model server uses: scripts
   that restart a local model server by stopping every process running a file of that server's
-  generic name (Strata's is `serve/server.py`) leave collabosm running. Shortcut version 3
-  rewrites an older shortcut, on every system, to run `collabosm.py`.
+  generic name (Strata's is `serve/server.py`) leave colabllm running. Shortcut version 3
+  rewrites an older shortcut, on every system, to run `colabllm.py`.
 - **Closing it.** The header's Quit (⏻) sends `POST /control/quit`: the server answers, stops
   serving and exits. A running GPU is not stopped; the page says so before it quits. Routine GETs
   (the page's status poll every 1.5 s, the WebUI's service-worker check every minute) are not
   logged, and neither is a client dropping a kept-alive connection: the log keeps POSTs and
   failures.
-- **The tab icon.** The page's tab shows the same mark (`/collabosm-icon.svg`). The WebUI's own
+- **The tab icon.** The page's tab shows the same mark (`/colabllm-icon.svg`). The WebUI's own
   favicon files stay vendored as they are.
 
-For agents that install or drive collabosm there is [AGENTS.md](../AGENTS.md): the same steps, the
+For agents that install or drive colabllm there is [AGENTS.md](../AGENTS.md): the same steps, the
 control API in one table, and the rules (a GPU starts only on the user's yes).
 
 `frontend/control.py` is the real control plane behind that column. It is the only thing in the
@@ -482,7 +482,7 @@ kit that can spend money, so it is also where the guardrails are:
 |---|---|
 | Colab setup | the guide at the top of the column (`frontend/colab_setup.py`): no CLI, no sign-in, no compute units -- each with its button; Start is refused until it is done |
 | cards | `select()` runs `scripts/provision.py up` with the Colab CLI's interpreter -- natively, or inside WSL when the CLI is there |
-| money | a CU ledger in `~/.collabosm/ledger.json`; the column shows used / left against `--budget-cu` |
+| money | a CU ledger in `~/.colabllm/ledger.json`; the column shows used / left against `--budget-cu` |
 | confirmation | a bare click returns `confirm_required` with CU/h, ETA and what the load itself costs; only `confirm: true` starts the job (and the billing); `/control/cancel` drops it |
 | stopping | Stop runs `provision.py down`; **idle auto-stop** after `--idle-stop-min` (20) with no chat traffic, plus a `--max-session-h` (6) ceiling; a job that **fails** after `assign` is stopped too, and a session a previous frontend never closed can be stopped from the column |
 | chat | once ready, `/v1/*` is proxied to the live tunnel with the VM key injected; when nothing is live the frontend answers **503** instead of pretending |
@@ -491,11 +491,11 @@ kit that can spend money, so it is also where the guardrails are:
 Rehearse the whole flow with no card and no CU:
 
 ```bash
-python frontend/collabosm.py --fake-provision   # real control plane, fake provisioning (~24 s), rehearsal ledger
-python frontend/collabosm.py --mock             # the same, with a ledger that is never written
+python frontend/colabllm.py --fake-provision   # real control plane, fake provisioning (~24 s), rehearsal ledger
+python frontend/colabllm.py --mock             # the same, with a ledger that is never written
 python scripts/dev_stub.py --port 8099 &     # optional: something to chat with while rehearsing
-python frontend/collabosm.py --mock --backend http://127.0.0.1:8099
-COLLABOSM_FAKE_FAIL=serve python frontend/collabosm.py --mock   # rehearse a failure + its auto-stop
+python frontend/colabllm.py --mock --backend http://127.0.0.1:8099
+COLABLLM_FAKE_FAIL=serve python frontend/colabllm.py --mock   # rehearse a failure + its auto-stop
 ```
 
 Both modes print the same log lines `up` does (`[restore] box: ...`, `stage=weights`,
@@ -509,7 +509,7 @@ the first launch, and folded or not after that as the user leaves it:
 
 | step | when it is not done yet |
 |---|---|
-| Colab CLI | **Install** puts `google-colab-cli==0.7.4` in a venv of its own (`~/.collabosm/colab-cli`); it needs Python 3.12+ or `uv`, and says so when neither is here |
+| Colab CLI | **Install** puts `google-colab-cli==0.7.4` in a venv of its own (`~/.colabllm/colab-cli`); it needs Python 3.12+ or `uv`, and says so when neither is here |
 | Google account | **Connect Google account** opens Google's consent page in the browser; one Allow and the token is written where the CLI keeps it (`~/.config/colab-cli/token.json`) -- a CLI that is already signed in is simply found connected. A revoked or expired sign-in, or one without the Colab scope, asks to connect again |
 | compute units | the balance, read from Colab; none left says an A100 needs a paid plan |
 
@@ -530,19 +530,19 @@ scripts that run *on the VM* (`bootstrap.sh`, `serve.sh`) are the only shell lef
 
 | machine | what the guide finds or installs | notes |
 |---|---|---|
-| Windows, no WSL | a native CLI in `~/.collabosm/colab-cli` | the `colab` command dies on its Unix-only console (`termios`); `colab_cmd.py` stands in for the two modules it imports, and every command this kit uses works |
+| Windows, no WSL | a native CLI in `~/.colabllm/colab-cli` | the `colab` command dies on its Unix-only console (`termios`); `colab_cmd.py` stands in for the two modules it imports, and every command this kit uses works |
 | Windows with WSL | the CLI inside WSL, if it is there | looked for without booting WSL (`wsl --list`); a missing distro, or no WSL at all, falls through to native |
 | macOS, Linux | a native CLI | Python 3.12+ from python.org, Homebrew or `uv`; the system `python3` of macOS is too old, and the guide says so |
 
 Where the CLI is looked for: inside WSL first when that distro exists (the setup this kit grew up
-on), then natively -- `$COLLABOSM_COLAB_PY`, `~/.collabosm/colab-cli`, a `uv tool install`, or the
+on), then natively -- `$COLABLLM_COLAB_PY`, `~/.colabllm/colab-cli`, a `uv tool install`, or the
 frontend's own Python. The files it uploads go to the VM with LF endings even when a Windows editor
 left CRLF in them.
 
 ```bash
-COLLABOSM_FAKE_COLAB=missing python frontend/collabosm.py --mock   # rehearse the guide from nothing
-COLLABOSM_FAKE_COLAB=expired python frontend/collabosm.py --mock   # ... or from a dead sign-in
-COLLABOSM_COLAB_WSL=0 python frontend/collabosm.py                 # walk a fresh machine's real path
+COLABLLM_FAKE_COLAB=missing python frontend/colabllm.py --mock   # rehearse the guide from nothing
+COLABLLM_FAKE_COLAB=expired python frontend/colabllm.py --mock   # ... or from a dead sign-in
+COLABLLM_COLAB_WSL=0 python frontend/colabllm.py                 # walk a fresh machine's real path
 ```
 
 ### Pointing other clients at it
@@ -569,7 +569,7 @@ Both dialects stream through it line by line -- `/v1/responses` and `/v1/chat/co
   tunnel: a new box needs no client edits, and a dead tunnel reads as the proxy's own 503 instead
   of Cloudflare's 530 page,
 - the rail's status area copies *this* address and a local key (`local_key` in the status, made once
-  in `~/.collabosm/local-key`): nothing checks that key -- the proxy puts the box's own in its
+  in `~/.colabllm/local-key`): nothing checks that key -- the proxy puts the box's own in its
   place -- it is there for clients that insist on one, and neither changes from one GPU to the next,
 - the page is same-origin with the proxy, so there is no CORS surface at all.
 
@@ -735,7 +735,7 @@ A **quick tunnel changes hostname on every restart**, so after each `serve.sh` t
 ModelDock is stale and every request 404s until it is updated (and ModelDock is relaunched). Two
 ways out:
 
-- **Named tunnel - recommended, and already wired.** Put `TUNNEL_TOKEN` in `/content/collabosm.env`
+- **Named tunnel - recommended, and already wired.** Put `TUNNEL_TOKEN` in `/content/colabllm.env`
   (plus `PUBLIC_URL` if you want `status.py` to print the address) and the hostname is fixed for
   the life of the tunnel. ModelDock then never needs editing again.
 - Re-read the URL from `/content/STATUS` after each start and update ModelDock by hand.

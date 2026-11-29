@@ -8,8 +8,8 @@ scripts/status.py rows (`stage: stage=weights`, `gpu_MiB: ...`), the tunnel URL
 and the final READY. Nothing here touches Colab, WSL, Docker or the network.
 
     python frontend/fake_provision.py            # ~24 s
-    COLLABOSM_FAKE_SECONDS=3 python frontend/fake_provision.py
-    COLLABOSM_FAKE_FAIL=serve python frontend/fake_provision.py   # model never comes up
+    COLABLLM_FAKE_SECONDS=3 python frontend/fake_provision.py
+    COLABLLM_FAKE_FAIL=serve python frontend/fake_provision.py   # model never comes up
 
 The failure mode exits the way up.sh does when serve.sh reports failure (exit 8),
 so the rail's failure path -- including the automatic stop -- can be rehearsed too.
@@ -19,11 +19,11 @@ from __future__ import annotations
 import os
 import time
 
-SCALE = float(os.environ.get("COLLABOSM_FAKE_SECONDS", "24")) / 24.0
-FAIL = os.environ.get("COLLABOSM_FAKE_FAIL", "")
-# the address the rehearsal VM "publishes": the fake VM when one serves (collabosm.py
+SCALE = float(os.environ.get("COLABLLM_FAKE_SECONDS", "24")) / 24.0
+FAIL = os.environ.get("COLABLLM_FAKE_FAIL", "")
+# the address the rehearsal VM "publishes": the fake VM when one serves (colabllm.py
 # --fake-vm), so the rail couples to what the log said instead of "moving" to it
-URL = os.environ.get("COLLABOSM_FAKE_VM_URL") or "https://rehearsal-collabosm.trycloudflare.com"
+URL = os.environ.get("COLABLLM_FAKE_VM_URL") or "https://rehearsal-colabllm.trycloudflare.com"
 
 
 def say(text: str) -> None:
@@ -38,7 +38,7 @@ def hold(seconds: float) -> None:
     time.sleep(max(0.0, seconds * SCALE))
 
 
-say("restoring/creating the A100-80GB box (session: collabosm)")
+say("restoring/creating the A100-80GB box (session: colabllm)")
 hold(2.0)
 print("[restore] re-issued token for existing registration: "
       "abc123 accel=A100 shape=HIGH_RAM", flush=True)

@@ -1,4 +1,4 @@
-# collabosm on Windows (no WSL), macOS and Linux: it starts, installs Google's Colab CLI and
+# colabllm on Windows (no WSL), macOS and Linux: it starts, installs Google's Colab CLI and
 # loads it, rehearses a GPU start, chats through a stub engine, writes its desktop shortcut,
 # and quits. No GPU, no Google account, nothing billed -- see scripts/check_platform.py.
 name: platforms
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"      # the oldest collabosm supports
+          python-version: "3.12"      # the oldest colabllm supports
 
       - name: WSL on this runner (expected none)
         if: runner.os == 'Windows'

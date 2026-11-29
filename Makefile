@@ -22,11 +22,11 @@ dev_install: ## Create isolated uv venv, install google-colab-cli, and verify re
 
 dev_run: ## Run the workbench locally using the isolated uv venv (ARGS=--no-browser, PORT=3020)
 	@test -x "$(VENV_PY)" || { echo "Missing $(VENV) — run 'make dev_install' first."; exit 1; }
-	$(VENV_PY) frontend/collabosm.py --host $(HOST) --port $(PORT) $(ARGS)
+	$(VENV_PY) frontend/colabllm.py --host $(HOST) --port $(PORT) $(ARGS)
 
 dev_mock: ## Run in rehearsal mode (no Colab VM rented, 0 CU billed)
 	@test -x "$(VENV_PY)" || { echo "Missing $(VENV) — run 'make dev_install' first."; exit 1; }
-	$(VENV_PY) frontend/collabosm.py --mock --host $(HOST) --port $(PORT) $(ARGS)
+	$(VENV_PY) frontend/colabllm.py --mock --host $(HOST) --port $(PORT) $(ARGS)
 
 check: ## Validate recipes.json and VM shell scripts
 	@PY=$$(test -x "$(VENV_PY)" && echo "$(VENV_PY)" || echo "python3"); \

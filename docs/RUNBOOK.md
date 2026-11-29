@@ -1,6 +1,6 @@
 # Runbook
 
-Operating notes for collabosm. Everything here is a thing that either bit us or is easy to get wrong.
+Operating notes for colabllm. Everything here is a thing that either bit us or is easy to get wrong.
 
 ## The 40 GB lottery
 
@@ -136,7 +136,7 @@ api_server.py on 127.0.0.1:8090  ->  cloudflared --url http://127.0.0.1:8090
   points at a hostname that no longer exists, and every request 404s until it is updated and
   ModelDock is relaunched. This is the most common "the endpoint is broken" report, and it is not a
   server bug: check `/content/STATUS` first, then the configured `baseUrl`.
-- Set `TUNNEL_TOKEN` (and `PUBLIC_URL` for `status.py`) in `/content/collabosm.env` for a stable
+- Set `TUNNEL_TOKEN` (and `PUBLIC_URL` for `status.py`) in `/content/colabllm.env` for a stable
   hostname; then the endpoint config survives restarts untouched.
 - The tunnel is only a transport. Before blaming it, reproduce on loopback inside the VM
   (`curl -s http://127.0.0.1:8090/health`) or locally against a stub
@@ -164,7 +164,7 @@ api_server.py on 127.0.0.1:8090  ->  cloudflared --url http://127.0.0.1:8090
   never otherwise, pings, and every 10 minutes runs scripts/heartbeat.py on the kernel
   (`scripts/colab_keepalive.py --heartbeat`, one `wsl.exe` call per tick; a failed heartbeat is
   written to the log and retried a minute later). The heartbeat is one line of the box's health,
-  appended to /content/heartbeat.jsonl on the VM and to ~/.collabosm/heartbeat.jsonl here -- the
+  appended to /content/heartbeat.jsonl on the VM and to ~/.colabllm/heartbeat.jsonl here -- the
   copy that survives when Colab takes the VM, and its disk, back. An idle box is left
   to the idle stop, or to Colab.
 - No daemon, on purpose: a keep-alive that outlives the frontend is what turns a 2 h session into a
@@ -202,7 +202,7 @@ time to learn:
   -- arguments, never environment, because nothing set on Windows crosses into WSL. The shell
   version could not run on macOS either: `timeout` is GNU coreutils. Two things
   that bite: `wsl.exe` prints *its own* messages as UTF-16 (set `WSL_UTF8=1`, or every line looks like
-  `N A M E`), and the path it needs is the WSL one (`D:\work\collabosm` -> `/mnt/d/work/collabosm`).
+  `N A M E`), and the path it needs is the WSL one (`D:\work\colabllm` -> `/mnt/d/work/colabllm`).
   All `.sh` files here are LF; a CRLF script fails in WSL with `\r` errors.
 - **Billing starts at the click, not at the load.** The ledger opens its record when the job is
   spawned (that is when `assign` happens), and closes it on `down`, failure or the safety stops. A
@@ -227,7 +227,7 @@ time to learn:
   its documented idle limit is ~90 -- not up to "now", so a restart days later does not charge a
   phantom month. New selections wait until it is closed.
 - **`[?]` is still ours.** When the CLI drops its local record, `colab sessions` lists the box as
-  `[?] <endpoint>` -- and every `colab download -s collabosm` fails until the record is back. The
+  `[?] <endpoint>` -- and every `colab download -s colabllm` fails until the record is back. The
   control plane remembers our endpoint, so it treats that line as ours instead of closing billing on
   a live VM, and puts the record back from `list_assignments` (`colab_keepalive.py --no-ping`: nothing
   is assigned, nothing is kept alive) before it reads the VM's files. A `colab sessions` that did not
@@ -242,22 +242,22 @@ time to learn:
 - **Rehearse without CU.** `--fake-provision` keeps the real control plane and replaces only the WSL
   process with `frontend/fake_provision.py` (same log lines, ~24 s, no network). `--mock` is the same
   rehearsal with a ledger that is never written (it used to be a separate demo control plane, which
-  drifted until the shell could not start it). `COLLABOSM_FAKE_FAIL=serve` rehearses a failure.
+  drifted until the shell could not start it). `COLABLLM_FAKE_FAIL=serve` rehearses a failure.
 - **Every POST must be same-origin JSON.** Omitting `Access-Control-Allow-Origin` stops a foreign page
   from reading answers, not from sending a `text/plain` POST -- and `/control/select` starts billing.
-  `frontend/collabosm.py` refuses non-JSON POSTs, foreign `Origin`s and a `Host` that is not this machine
+  `frontend/colabllm.py` refuses non-JSON POSTs, foreign `Origin`s and a `Host` that is not this machine
   (DNS rebinding) before doing anything.
 - **A rehearsal must not touch the money ledger.** A fake run started without `--state-dir` wrote an
-  *open session* into `~/.collabosm/ledger.json` and the rail then charged CU for a VM that never
+  *open session* into `~/.colabllm/ledger.json` and the rail then charged CU for a VM that never
   existed. Fake control planes now default to `.tmp/state-rehearsal/ledger.json`; only a real control
-  plane writes `~/.collabosm`. If the CU number ever looks wrong, read that file first -- one entry per
+  plane writes `~/.colabllm`. If the CU number ever looks wrong, read that file first -- one entry per
   session, with the reason it closed.
 - **The upstream WebUI registers a service worker at scope `/`.** A shell cached by an older build came
   back as a *second* copy of the rail inside the iframe (and the old prototype on port 3010 was still
   serving that build). `shell.html` now unregisters service workers and drops caches on load; the stale
   prototype servers are gone. If a duplicate panel ever appears again, check the URL and the port
   first -- `http://127.0.0.1:<frontend-port>/` is the only current page.
-- **One client.** The first local client -- `collabosm.py` with its own chat and status pages and a
+- **One client.** The first local client -- `colabllm.py` with its own chat and status pages and a
   proxy on 8790 -- was removed on 2026-09-26: the frontend had replaced every part of it (chat, the
   column, and a `/v1` proxy on 3020 that Codex and Open WebUI use unchanged). An old install's
   `update-ui` has nothing left to pull; point clients at `http://127.0.0.1:3020/v1` instead.

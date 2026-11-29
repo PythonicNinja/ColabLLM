@@ -5,7 +5,7 @@ The frontend has this run every ~10 minutes while the box is in use
 stops answering. Running it is the use Colab counts -- chat through the tunnel
 is not (docs/MEASURED.md). The line is what is left to read when something goes
 wrong. It is appended to /content/heartbeat.jsonl here and kept on the laptop
-too (~/.collabosm/heartbeat.jsonl), since a reclaimed VM takes its disk with it.
+too (~/.colabllm/heartbeat.jsonl), since a reclaimed VM takes its disk with it.
 
 It also answers, over Colab's own channel, the question the tunnel cannot:
 when the public address stops answering, is it the tunnel, the model server,
@@ -18,7 +18,7 @@ one line, `HEARTBEAT_LINE ` followed by compact JSON.
 """
 
 
-def _collabosm_heartbeat():
+def _colabllm_heartbeat():
     import json
     import os
     import shutil
@@ -123,5 +123,5 @@ def _collabosm_heartbeat():
     print("HEARTBEAT_LINE " + line)
 
 
-_collabosm_heartbeat()
-del _collabosm_heartbeat
+_colabllm_heartbeat()
+del _colabllm_heartbeat

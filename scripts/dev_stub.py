@@ -1,4 +1,4 @@
-"""Loopback harness: serve the real collabosm Handler with a stubbed engine.
+"""Loopback harness: serve the real colabllm Handler with a stubbed engine.
 
 The protocol is what keeps breaking, and the real server cannot answer anything
 until ~78 GB of weights are resident. Iterating on the wire format through a
@@ -15,7 +15,7 @@ code path that ships.
     # a fixed list of model turns, played one per generation (scripts/check_codex.py)
     python scripts/dev_stub.py --port 8099 --script turns.json
 
-Auth is disabled (COLLABOSM_NO_AUTH=1). Loopback only -- never expose this port.
+Auth is disabled (COLABLLM_NO_AUTH=1). Loopback only -- never expose this port.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-os.environ["COLLABOSM_NO_AUTH"] = "1"
+os.environ["COLABLLM_NO_AUTH"] = "1"
 os.environ.setdefault("MODEL_DIR", os.path.join(HERE, os.pardir, "_dev_model"))
 
 # api_server imports exllamav3 at module scope. Stand in for it before import so
@@ -74,7 +74,7 @@ sys.modules.setdefault("exllamav3.generator", _gen)
 import api_server  # noqa: E402
 
 ANSWER = (
-    "stub answer: the collabosm API surface is up. This text is deliberately "
+    "stub answer: the colabllm API surface is up. This text is deliberately "
     "long enough that a correct incremental stream produces several delta "
     "events before the terminal event, while a broken one produces a single "
     "blob or no terminal event at all."
@@ -102,7 +102,7 @@ class _FakeVision:
 
 
 RECORD = os.environ.get("STUB_RECORD",
-                        os.path.join(tempfile.gettempdir(), "collabosm-stub-last.json"))
+                        os.path.join(tempfile.gettempdir(), "colabllm-stub-last.json"))
 
 
 HISTORY = []
@@ -124,7 +124,7 @@ SAMPLE = {"string": "stub", "integer": 1, "number": 1.5, "boolean": True,
 
 
 # A command a real client may actually run: harmless, and its output recognisable.
-SAMPLE_COMMAND = "echo collabosm-tool-ok"
+SAMPLE_COMMAND = "echo colabllm-tool-ok"
 
 
 def tool_call_for(prompt):

@@ -39,7 +39,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import recipe as registry  # noqa: E402
 
-KEY_ENV = "COLLABOSM_TEST_KEY"
+KEY_ENV = "COLABLLM_TEST_KEY"
 PRINT = threading.Lock()
 
 
@@ -228,15 +228,15 @@ def expect_reply(r, k, name, want_args=None, namespace=None):
 # --- scenarios --------------------------------------------------------------------
 
 def s_xml(r):
-    expect_ran(r, "echo collabosm-xml-ok")
-    expect_reply(r, 1, "shell_command", {"command": "echo collabosm-xml-ok"})
+    expect_ran(r, "echo colabllm-xml-ok")
+    expect_reply(r, 1, "shell_command", {"command": "echo colabllm-xml-ok"})
     r.expect("the prose before the call is its own message", "I will run it." in r.said, r.said)
     p = r.prompt(1)
     r.expect("next prompt replays the call as the model's own XML",
-             call("shell_command", command="echo collabosm-xml-ok") in p)
+             call("shell_command", command="echo colabllm-xml-ok") in p)
     r.expect("  and the output as a <tool_response>",
-             "<tool_response>" in p and "collabosm-xml-ok" in p.split("<tool_response>", 1)[-1])
-    expect_basics(r, 2, "It printed collabosm-xml-ok.")
+             "<tool_response>" in p and "colabllm-xml-ok" in p.split("<tool_response>", 1)[-1])
+    expect_basics(r, 2, "It printed colabllm-xml-ok.")
 
 
 def s_typed(r):
@@ -264,16 +264,16 @@ def s_verbatim(r):
 
 
 def s_json_body(r):
-    expect_ran(r, "echo collabosm-json-ok")
-    expect_reply(r, 1, "shell_command", {"command": "echo collabosm-json-ok", "timeout_ms": 15000})
+    expect_ran(r, "echo colabllm-json-ok")
+    expect_reply(r, 1, "shell_command", {"command": "echo colabllm-json-ok", "timeout_ms": 15000})
     expect_basics(r, 2, "The JSON form ran.")
 
 
 def s_no_close(r):
-    expect_ran(r, "echo collabosm-noclose-1")
-    expect_ran(r, "echo collabosm-noclose-2")
-    expect_reply(r, 1, "shell_command", {"command": "echo collabosm-noclose-1"})
-    expect_reply(r, 2, "shell_command", {"command": "echo collabosm-noclose-2"})
+    expect_ran(r, "echo colabllm-noclose-1")
+    expect_ran(r, "echo colabllm-noclose-2")
+    expect_reply(r, 1, "shell_command", {"command": "echo colabllm-noclose-1"})
+    expect_reply(r, 2, "shell_command", {"command": "echo colabllm-noclose-2"})
     expect_basics(r, 3, "Both ran without their closing tags.")
 
 
@@ -368,7 +368,7 @@ def s_cut(r):
 
 def s_think(r):
     r.expect("the template opened the think block", r.prompt(0).rstrip().endswith("<think>"))
-    expect_ran(r, "echo collabosm-think-ok")
+    expect_ran(r, "echo colabllm-think-ok")
     rs = [i for i in r.history(1) if i.get("type") == "reasoning"]
     text = "".join(p.get("text", "") for i in rs for p in i.get("content") or [])
     r.expect("Codex sent the thought back as a reasoning item",
@@ -403,8 +403,8 @@ def s_edges(r):
 SCENARIOS = [
     dict(name="xml", about="one call in Qwen3-Coder XML, the whole turn in one fragment",
          chunk=4096, check=s_xml,
-         turns=["I will run it.\n\n" + call("shell_command", command="echo collabosm-xml-ok"),
-                "It printed collabosm-xml-ok."]),
+         turns=["I will run it.\n\n" + call("shell_command", command="echo colabllm-xml-ok"),
+                "It printed colabllm-xml-ok."]),
     dict(name="typed", about="number and boolean values typed by the schema; a string that looks like a number",
          check=s_typed,
          turns=[call("shell_command", command="echo typed-ok", timeout_ms=20000, login=False),
@@ -415,14 +415,14 @@ SCENARIOS = [
          turns=[call("shell_command", command=VERBATIM_CMD), "Written verbatim."]),
     dict(name="json-body", about="the older JSON body inside <tool_call>", check=s_json_body,
          turns=['<tool_call>\n{"name": "shell_command", "arguments": {"command": '
-                '"echo collabosm-json-ok", "timeout_ms": 15000}}\n</tool_call>',
+                '"echo colabllm-json-ok", "timeout_ms": 15000}}\n</tool_call>',
                 "The JSON form ran."]),
     dict(name="no-close", about="the model stops before </tool_call>, then before </function>",
          check=s_no_close,
          turns=["Running.\n\n<tool_call>\n<function=shell_command>\n<parameter=command>\n"
-                "echo collabosm-noclose-1\n</parameter>\n</function>",
+                "echo colabllm-noclose-1\n</parameter>\n</function>",
                 "<tool_call>\n<function=shell_command>\n<parameter=command>\n"
-                "echo collabosm-noclose-2\n</parameter>",
+                "echo colabllm-noclose-2\n</parameter>",
                 "Both ran without their closing tags."]),
     dict(name="patch", about="freeform apply_patch: add a file, then update it", check=s_patch,
          turns=["Adding the file.\n\n" + call("apply_patch", input=PATCH_ADD),
@@ -444,12 +444,12 @@ SCENARIOS = [
                 + call("shell_command", command="echo parallel-two"), "Both ran."]),
     dict(name="cut", about="the token ceiling lands inside a call's value", check=s_cut,
          turns=[{"text": "Writing it.\n\n<tool_call>\n<function=shell_command>\n"
-                         "<parameter=command>\necho collabosm-half", "eos": "max_new_tokens"},
+                         "<parameter=command>\necho colabllm-half", "eos": "max_new_tokens"},
                 "Recovered after the cut."]),
     dict(name="think", about="thinking on: a think block, a call, the thought replayed",
          env={"THINKING_DEFAULT": "1"}, check=s_think,
          turns=["The user wants a check, so I will echo.\n</think>\n\nChecking now.\n\n"
-                + call("shell_command", command="echo collabosm-think-ok"),
+                + call("shell_command", command="echo colabllm-think-ok"),
                 "The echo came back.\n</think>\n\nIt worked while thinking."]),
     dict(name="image", about="view_image: a picture inside a tool's output", stub_args=["--vision"],
          files={"dot.png": DOT_PNG}, check=s_image,
@@ -492,7 +492,7 @@ def catalog(model_id, parallel):
     """Codex's model metadata for our model: freeform apply_patch, a shell tool, no
     reasoning levels of its own (thinking is the server's default, or not)."""
     return {"models": [{
-        "slug": model_id, "display_name": model_id, "description": "collabosm (scripted)",
+        "slug": model_id, "display_name": model_id, "description": "colabllm (scripted)",
         "base_instructions": "You are Codex, a coding agent. Use the tools you are given.",
         "supported_reasoning_levels": [], "shell_type": "shell_command", "visibility": "list",
         "supported_in_api": True, "priority": 1, "availability_nux": None, "upgrade": None,
@@ -504,7 +504,7 @@ def catalog(model_id, parallel):
 
 
 def run_scenario(sc, codex, model_dir, model_id, keep, timeout):
-    work = tempfile.mkdtemp(prefix="collabosm-codex-%s-" % sc["name"])
+    work = tempfile.mkdtemp(prefix="colabllm-codex-%s-" % sc["name"])
     home, cwd = os.path.join(work, "home"), os.path.join(work, "cwd")
     os.makedirs(home)
     os.makedirs(cwd)
@@ -518,10 +518,10 @@ def run_scenario(sc, codex, model_dir, model_id, keep, timeout):
         json.dump(catalog(model_id, sc.get("parallel", False)), fh)
     port = free_port()
     with open(os.path.join(home, "config.toml"), "w", encoding="utf-8") as fh:
-        fh.write('model = "%s"\nmodel_provider = "collabosm"\napproval_policy = "never"\n'
+        fh.write('model = "%s"\nmodel_provider = "colabllm"\napproval_policy = "never"\n'
                  'sandbox_mode = "danger-full-access"\nmodel_catalog_json = "%s"\n'
                  'show_raw_agent_reasoning = true\n\n'
-                 '[model_providers.collabosm]\nname = "collabosm"\n'
+                 '[model_providers.colabllm]\nname = "colabllm"\n'
                  'base_url = "http://127.0.0.1:%d/v1"\nwire_api = "responses"\n'
                  'env_key = "%s"\nstream_max_retries = 1\nrequest_max_retries = 0\n\n'
                  # no plugin marketplace: it is a git clone from GitHub on every start

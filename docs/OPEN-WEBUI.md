@@ -4,10 +4,10 @@
 > real -- keep this as the record of what that lane costs. The shipped frontend is now `frontend/`:
 > our shell around an unmodified llama.cpp Web UI ([frontend/UPSTREAM.md](../frontend/UPSTREAM.md)).
 > Use that unless you specifically want Open WebUI's multi-user/RAG features.
-> (2026-09-26: the local client proxy this pointed at, `collabosm.py` on 8790, is gone -- the
+> (2026-09-26: the local client proxy this pointed at, `colabllm.py` on 8790, is gone -- the
 > frontend's `/v1` on 3020 does the same job, key injection included, and the addresses below say so.)
 
-# Open WebUI against collabosm, measured
+# Open WebUI against colabllm, measured
 
 The division of labour is deliberate: **Open WebUI owns chat, this repo owns the adapter and the
 dashboard.** Open WebUI already has multi-conversation, folders, search and a model picker; the
@@ -38,7 +38,7 @@ dependency set.
 ## Run
 
 `E:\open-webui\start-mock.ps1` starts it against the local mock. For a real endpoint change
-`OPENAI_API_BASE_URL` to the frontend (`http://127.0.0.1:3020/v1`, with `python frontend/collabosm.py`
+`OPENAI_API_BASE_URL` to the frontend (`http://127.0.0.1:3020/v1`, with `python frontend/colabllm.py`
 running), never to the tunnel: the frontend holds the bearer key, and its address outlives every VM.
 
 ```powershell
@@ -47,7 +47,7 @@ $env:OPENAI_API_BASE_URL = 'http://127.0.0.1:3020/v1'
 $env:OPENAI_API_KEY      = 'sk-anything'             # the frontend injects the real key
 $env:WEBUI_SECRET_KEY    = '<per-install random>'
 $env:OFFLINE_MODE        = 'True'                    # no HF model pulls behind your back
-$env:WEBUI_NAME          = 'collabosm'
+$env:WEBUI_NAME          = 'colabllm'
 E:\open-webui\bin\open-webui.exe serve --host 127.0.0.1 --port 8080
 ```
 
@@ -57,7 +57,7 @@ First boot runs ~30 alembic migrations and takes about 3 minutes before `/health
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/v1/auths/signup `
   -ContentType application/json `
-  -Body (@{ name='collabosm'; email='you@local.test'; password='<pw>' } | ConvertTo-Json)
+  -Body (@{ name='colabllm'; email='you@local.test'; password='<pw>' } | ConvertTo-Json)
 ```
 
 Then: Admin Settings -> Connections -> OpenAI -> base URL `http://127.0.0.1:3020/v1`, any key.

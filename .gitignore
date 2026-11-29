@@ -10,7 +10,7 @@ venv/
 !.env.example
 !.env.sample
 *.env
-collabosm_env.sh
+colabllm_env.sh
 api-key.txt
 local-key
 endpoint.json
@@ -28,7 +28,7 @@ credentials*.json
 models.json
 models.yml
 models.yaml
-.collabosm/
+.colabllm/
 .pi/
 .omp/
 .config/

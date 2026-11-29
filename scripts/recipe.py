@@ -145,7 +145,7 @@ def validate(reg: dict) -> list:
                     out.append("model %s: vllm.max_model_len must be an integer >= 4096" % m.get("id"))
                 if "gpu_memory_utilization" in v and (isinstance(v["gpu_memory_utilization"], bool) or not isinstance(v["gpu_memory_utilization"], (int, float)) or not (0.2 <= float(v["gpu_memory_utilization"]) <= 0.98)):
                     out.append("model %s: vllm.gpu_memory_utilization must be between 0.2 and 0.98" % m.get("id"))
-        # bootstrap.sh keeps one pack per directory (its .collabosm-revision marker)
+        # bootstrap.sh keeps one pack per directory (its .colabllm-revision marker)
         if m.get("dir") in dirs:
             out.append("models %s and %s share %s" % (dirs[m["dir"]], m.get("id"), m["dir"]))
         dirs.setdefault(m.get("dir"), m.get("id"))

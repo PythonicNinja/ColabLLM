@@ -42,7 +42,7 @@ Why an idle auto-stop, a keep-alive only while in use, and a stop on failure
     either. So while the box is in use -- a chat inside that idle window -- it
     is pinged every 3 minutes, and every 10 its kernel runs scripts/heartbeat.py
     (scripts/colab_keepalive.py --heartbeat): one line of the box's health,
-    kept on the VM and here (~/.collabosm/heartbeat.jsonl), and the kernel use
+    kept on the VM and here (~/.colabllm/heartbeat.jsonl), and the kernel use
     Colab counts. Never otherwise: no daemon, nothing that outlives this
     process, and an idle box is left to the idle stop or to Colab. A job that fails after `assign` is stopped too: `up` stops nothing
     on its way out, and a failed run whose VM keeps billing is worse than no
@@ -82,8 +82,8 @@ Words are the shell's job
 Rehearsal
     `fake=True` swaps provision.py for frontend/fake_provision.py, which
     emits the same log lines in ~24 s. That is how this file is exercised
-    without a card: collabosm.py --fake-provision, or --mock with a ledger that is
-    never written. COLLABOSM_FAKE_VM_URL=<a local endpoint> makes the rehearsal
+    without a card: colabllm.py --fake-provision, or --mock with a ledger that is
+    never written. COLABLLM_FAKE_VM_URL=<a local endpoint> makes the rehearsal
     VM "serve" there, so coupling, link loss and rediscovery can be rehearsed too.
 """
 from __future__ import annotations
@@ -165,7 +165,7 @@ KEEPALIVE_FIRST_S = 30       # a fresh session's first ping, or a retry until on
 # which is retried a minute later.
 HEARTBEAT_EVERY_S = 600
 HEARTBEAT_RETRY_S = 60
-HEARTBEAT_LOG_MAX = 2 * 2 ** 20  # ~/.collabosm/heartbeat.jsonl, then one .1 generation
+HEARTBEAT_LOG_MAX = 2 * 2 ** 20  # ~/.colabllm/heartbeat.jsonl, then one .1 generation
 # `colab sessions` has been seen to leave out a live box for a few seconds (the CLI then
 # prunes its record: docs/MEASURED.md), so one listing without our box is not proof it
 # is gone. Two, this far apart, are.
@@ -197,7 +197,7 @@ def _sanitize(text: str) -> str:
 
 
 def _wsl_path(win_path: str) -> str:
-    """E:\\models\\collabosm -> /mnt/e/models/collabosm (WSL sees the same files)."""
+    """E:\\models\\colabllm -> /mnt/e/models/colabllm (WSL sees the same files)."""
     p = os.path.abspath(win_path).replace("\\", "/")
     m = re.match(r"^([A-Za-z]):/(.*)$", p)
     return "/mnt/%s/%s" % (m.group(1).lower(), m.group(2)) if m else p
@@ -450,7 +450,7 @@ def _local_machine(path: str) -> dict:
 class Control:
     """status() / select() / cancel() / stop() / couple() -- the shell's whole contract."""
 
-    def __init__(self, root: str, *, session: str = "collabosm", distro: str = "Ubuntu",
+    def __init__(self, root: str, *, session: str = "colabllm", distro: str = "Ubuntu",
                  budget_cu: float = 200.0, idle_stop_min: int = 20,
                  max_session_h: float = 6.0, fake: bool = False,
                  state_dir: str | None = None, persist_ledger: bool = True,
@@ -463,7 +463,7 @@ class Control:
         self.fake = fake
         self.verbose = bool(verbose)
         self.echo_logs = bool(echo_logs)
-        self.fake_vm = (os.environ.get("COLLABOSM_FAKE_VM_URL") or "").rstrip("/") or None
+        self.fake_vm = (os.environ.get("COLABLLM_FAKE_VM_URL") or "").rstrip("/") or None
         if not fake:
             self.fake_vm = None
         self.fake_vm_down = False
@@ -482,7 +482,7 @@ class Control:
         elif fake:
             self.state_dir = os.path.join(self.root, ".tmp", "state-rehearsal")
         else:
-            self.state_dir = os.path.join(os.path.expanduser("~"), ".collabosm")
+            self.state_dir = os.path.join(os.path.expanduser("~"), ".colabllm")
         self.ledger_path = os.path.join(self.state_dir, "ledger.json")
         self.persist_ledger = persist_ledger
         self.local_key = self._local_key()
@@ -932,7 +932,7 @@ class Control:
         """The key the rail offers to programs on this computer. Nothing checks it: the
         proxy puts the box's own key in place of whatever a local client sends, so any
         value works. It exists so that a client which insists on a key has one to paste,
-        and it stays the same from one GPU to the next (~/.collabosm/local-key)."""
+        and it stays the same from one GPU to the next (~/.colabllm/local-key)."""
         path = os.path.join(self.state_dir, "local-key")
         try:
             with open(path, encoding="utf-8") as fh:
@@ -1099,7 +1099,7 @@ class Control:
         from the VM's files, the rest over the tunnel -- the same path as adoption."""
         if self.fake and not self.fake_vm:
             with self.lock:
-                self.state["endpoint"]["key"] = "sk-collabosm-rehearsal"
+                self.state["endpoint"]["key"] = "sk-colabllm-rehearsal"
                 self.state["endpoint"]["key_pending"] = False
                 self.state["note"] = _note("ready")
             return
@@ -1117,7 +1117,7 @@ class Control:
             out = "[down] rehearsal: no VM was ever created"
             self.fake_vm_down = True
         else:
-            # our session by name -- the default is "collabosm", and a stop that names
+            # our session by name -- the default is "colabllm", and a stop that names
             # the wrong session "works" while ours keeps billing -- and our endpoint, so
             # a record the CLI dropped is put back before the stop
             ep = self.known_endpoint
@@ -1251,7 +1251,7 @@ class Control:
         if self.fake:
             if not self.fake_vm or self.fake_vm_down:
                 return {}
-            return {"url": self.fake_vm, "key": "sk-collabosm-rehearsal", "stage": "ready"}
+            return {"url": self.fake_vm, "key": "sk-colabllm-rehearsal", "stage": "ready"}
         found = {}
         text = self._download("/content/endpoint.json")
         if text:
@@ -2018,7 +2018,7 @@ class Control:
                 self.keepalive_busy = False
 
     def _keep_beat(self, now: float, data, err) -> None:
-        """Every heartbeat, and every failed one, onto ~/.collabosm/heartbeat.jsonl: a
+        """Every heartbeat, and every failed one, onto ~/.colabllm/heartbeat.jsonl: a
         reclaimed VM takes its own copy with it, and the next post-mortem starts here."""
         if not self.persist_ledger or self.fake:
             return

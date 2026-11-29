@@ -34,9 +34,9 @@ import urllib.request
 
 # The page the redirect lands on: all three of the rail's languages, because the
 # browser tab does not know which one the rail is in.
-DONE_PAGE = ("Colab is connected to collabosm. You can close this tab.\n\n"
-             "Colab 已连接到 collabosm，可以关闭这个标签页。\n\n"
-             "Colab と collabosm の接続が完了しました。"
+DONE_PAGE = ("Colab is connected to colabllm. You can close this tab.\n\n"
+             "Colab 已连接到 colabllm，可以关闭这个标签页。\n\n"
+             "Colab と colabllm の接続が完了しました。"
              "このタブは閉じてかまいません。\n")
 
 # What Colab itself refuses to work without (colab_cli.auth explains both): the

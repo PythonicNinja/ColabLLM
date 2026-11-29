@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# collabosm serve (runs ON the Colab VM).
+# colabllm serve (runs ON the Colab VM).
 #
-#   bash /content/serve.sh          (reads /content/collabosm.env itself)
+#   bash /content/serve.sh          (reads /content/colabllm.env itself)
 #
 # Starts the OpenAI-compatible API (scripts/api_server.py) with the measured-best
 # ExLlamaV3 settings, then a cloudflared quick tunnel, and writes /content/STATUS.
@@ -21,12 +21,12 @@ status() { echo "$*" > "$STATUS"; }
 # its environment. A plain `source` sets them for this shell only, so the log line
 # below printed the intended values while the server quietly ran on its defaults
 # (262144 tokens, no pinned-RAM tier, gcs 4096).
-if [[ -f /content/collabosm.env ]]; then set -a; source /content/collabosm.env; set +a; fi
+if [[ -f /content/colabllm.env ]]; then set -a; source /content/colabllm.env; set +a; fi
 : "${PORT:=8090}"
 
 [[ -f "$KEY_FILE" ]] || $PY - <<'PY'
 import pathlib, secrets
-pathlib.Path("/content/api-key.txt").write_text("sk-collabosm-" + secrets.token_hex(10))
+pathlib.Path("/content/api-key.txt").write_text("sk-colabllm-" + secrets.token_hex(10))
 PY
 KEY=$(cat "$KEY_FILE")
 chmod 600 "$KEY_FILE"

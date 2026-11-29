@@ -4,7 +4,7 @@
 A new user has none of it, so the rail's Colab guide walks through it in order, one
 button per stage:
 
-    missing      Install     google-colab-cli, into ~/.collabosm/colab-cli (a venv of its own)
+    missing      Install     google-colab-cli, into ~/.colabllm/colab-cli (a venv of its own)
     signed_out   Connect     one Google consent in the browser; the token stays on this PC
     expired      Reconnect   revoked, expired, unreadable, or missing the Colab scope
     connected    the account the token belongs to
@@ -21,8 +21,8 @@ Where the CLI lives
     wsl     ~/.local/share/uv/tools/google-colab-cli inside WSL, the setup this kit
             grew up on: looked at first, when that distro exists (asked without
             booting WSL), so a machine already set up keeps its sign-in.
-    native  a Python on this machine that imports colab_cli: $COLLABOSM_COLAB_PY, ours
-            (~/.collabosm/colab-cli), a `uv tool install`, or this interpreter --
+    native  a Python on this machine that imports colab_cli: $COLABLLM_COLAB_PY, ours
+            (~/.colabllm/colab-cli), a `uv tool install`, or this interpreter --
             Windows without WSL, macOS, Linux. The `colab` command dies on Windows
             (its console imports termios); scripts/colab_cmd.py stands in for that.
 Whichever it is, everything runs as Python with that interpreter: the sign-in,
@@ -31,8 +31,8 @@ the balance, the keep-alive and scripts/provision.py (up, down, fetch, sessions)
 Rehearsal
     fake=<stage> plays the guide without touching anything: an install takes a few
     seconds, the consent approves itself, and the account is rehearsal@example.com
-    (collabosm.py --mock with COLLABOSM_FAKE_COLAB=missing|no_python|signed_out|expired).
-    COLLABOSM_COLAB_WSL=0 skips WSL for real, to walk a fresh machine's path.
+    (colabllm.py --mock with COLABLLM_FAKE_COLAB=missing|no_python|signed_out|expired).
+    COLABLLM_COLAB_WSL=0 skips WSL for real, to walk a fresh machine's path.
 """
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ FAKE_STAGES = ("missing", "no_python", "signed_out", "expired", "connected")
 
 
 def _wsl_path(win_path: str) -> str:
-    """E:\\models\\collabosm -> /mnt/e/models/collabosm (WSL sees the same files)."""
+    """E:\\models\\colabllm -> /mnt/e/models/colabllm (WSL sees the same files)."""
     p = os.path.abspath(win_path).replace("\\", "/")
     m = re.match(r"^([A-Za-z]):/(.*)$", p)
     return "/mnt/%s/%s" % (m.group(1).lower(), m.group(2)) if m else p
@@ -98,15 +98,15 @@ class ColabSetup:
                  use_wsl: bool | None = None):
         self.root = os.path.abspath(root)
         self.distro = distro
-        self.home = home or os.path.join(os.path.expanduser("~"), ".collabosm")
+        self.home = home or os.path.join(os.path.expanduser("~"), ".colabllm")
         self.venv = os.path.join(self.home, "colab-cli")
         self.fake = (fake if fake in FAKE_STAGES else "connected") if fake else None
         self.runner = runner or run
         self._log = log or (lambda line: None)
         self.on_connected = on_connected
-        # COLLABOSM_COLAB_WSL=0 skips WSL: a dev machine that has it can walk the guide
+        # COLABLLM_COLAB_WSL=0 skips WSL: a dev machine that has it can walk the guide
         # the way a fresh one does (native install, native sign-in)
-        self.use_wsl = ((os.name == "nt" and os.environ.get("COLLABOSM_COLAB_WSL", "1") != "0")
+        self.use_wsl = ((os.name == "nt" and os.environ.get("COLABLLM_COLAB_WSL", "1") != "0")
                         if use_wsl is None else use_wsl)
         self.lock = threading.RLock()
         self.settled_event = threading.Event()
@@ -191,7 +191,7 @@ class ColabSetup:
             os.path.join(os.environ.get("APPDATA") or "", "uv", "tools") if os.name == "nt"
             else os.path.expanduser("~/.local/share/uv/tools"))
         out, seen = [], set()
-        for p in (os.environ.get("COLLABOSM_COLAB_PY"), os.path.join(self.venv, sub, exe),
+        for p in (os.environ.get("COLABLLM_COLAB_PY"), os.path.join(self.venv, sub, exe),
                   os.path.join(uv_tools, "google-colab-cli", sub, exe), sys.executable):
             key = os.path.normcase(os.path.abspath(p)) if p else None
             if p and key not in seen and os.path.exists(p):
@@ -507,7 +507,7 @@ class ColabSetup:
             time.sleep(0.6)
             self._set(stage="no_python", error={"k": "no_python", "a": {"have": "3.11"}})
             return
-        for line in ("$ python -m venv ~/.collabosm/colab-cli", "$ python -m pip install " + PIN,
+        for line in ("$ python -m venv ~/.colabllm/colab-cli", "$ python -m pip install " + PIN,
                      "Collecting " + PIN,
                      "Installing collected packages: google-colab-cli",
                      "Successfully installed google-colab-cli-" + PIN_VERSION):

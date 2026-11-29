@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal OpenAI-compatible server for ExLlamaV3 (collabosm).
+"""Minimal OpenAI-compatible server for ExLlamaV3 (colabllm).
 
 Why this exists
 ---------------
@@ -144,10 +144,10 @@ class ContextTooLong(Exception):
 # --- auth ---------------------------------------------------------------------
 # serve.sh creates /content/api-key.txt and then publishes the port through a
 # quick tunnel. An open tunnel to an 80 GB GPU is not something to ship by
-# accident, so the key is enforced whenever it exists. Set COLLABOSM_NO_AUTH=1
+# accident, so the key is enforced whenever it exists. Set COLABLLM_NO_AUTH=1
 # for a loopback-only smoke test.
 KEY_FILE = os.environ.get("KEY_FILE", "/content/api-key.txt")
-NO_AUTH = os.environ.get("COLLABOSM_NO_AUTH", "0") == "1"
+NO_AUTH = os.environ.get("COLABLLM_NO_AUTH", "0") == "1"
 API_KEY = None
 if not NO_AUTH and os.path.exists(KEY_FILE):
     try:
@@ -544,7 +544,7 @@ def _public_only(url):
 def _fetch_image(url):
     _public_only(url)
     opener = urllib.request.build_opener(_NoRedirect)
-    req = urllib.request.Request(url, headers={"User-Agent": "collabosm"})
+    req = urllib.request.Request(url, headers={"User-Agent": "colabllm"})
     try:
         with opener.open(req, timeout=20) as resp:
             raw = resp.read(MAX_IMAGE_BYTES + 1)
@@ -1818,7 +1818,7 @@ def wire_calls(calls, kinds):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "collabosm"
+    server_version = "colabllm"
 
     def log_message(self, fmt, *a):
         print("[api] " + (fmt % a), flush=True)
@@ -1972,7 +1972,7 @@ class Handler(BaseHTTPRequestHandler):
                    os.environ.get("MODEL_IDS", MODEL_ID).split(",") if m.strip()]
             return self._send(200, {"object": "list", "data": [
                 {"id": m, "object": "model", "created": SERVER_STARTED,
-                 "owned_by": "collabosm"} for m in ids]})
+                 "owned_by": "colabllm"} for m in ids]})
         if self.path.startswith("/v1/status"):
             # Read-only contract: what this server can actually do, so a client does
             # not have to guess (and so a UI can grey out what is unavailable).
@@ -1980,7 +1980,7 @@ class Handler(BaseHTTPRequestHandler):
             with ACTIVITY_LOCK:
                 activity, last_timings = dict(ACTIVITY), dict(LAST_TIMINGS) or None
             return self._send(200, {
-                "service": "collabosm",
+                "service": "colabllm",
                 "model": MODEL_ID,
                 "recipe": RECIPE,
                 "started": SERVER_STARTED,
@@ -2019,7 +2019,7 @@ class Handler(BaseHTTPRequestHandler):
                 "machine": machine(),
             })
         if self.path in ("/", "/v1"):
-            return self._send(200, {"service": "collabosm",
+            return self._send(200, {"service": "colabllm",
                                     "model": MODEL_ID,
                                     "endpoints": ["/v1/models", "/v1/chat/completions",
                                                   "/v1/responses", "/health"]})

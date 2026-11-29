@@ -1,4 +1,4 @@
-# collabosm: a Strata recipe on the VM. Sourced by bootstrap.sh and serve.sh, which
+# colabllm: a Strata recipe on the VM. Sourced by bootstrap.sh and serve.sh, which
 # define say, status, fail, PORT, MODEL_DIR and (serve.sh) LOG and KEY.
 #
 # Strata (github.com/Niko1221/Strata; the recipe pins an exact commit) is its own
@@ -6,7 +6,7 @@
 # cannot keep in VRAM are computed by the CPU from pinned RAM. Its setup.py does the
 # install -- either a prebuilt release engine checked against the recipe SHA-256 or a
 # source build with the installed driver-compatible CUDA toolkit, plus CUDA's pip
-# libraries, the MTP draft layer, and a config. What collabosm adds: the pinned commit,
+# libraries, the MTP draft layer, and a config. What colabllm adds: the pinned commit,
 # the GGUF at the recipe's pinned revision (in parallel, where setup.py would read one
 # stream), the recipe's engine flags, and the server behind the box's key, passed in the
 # environment, not argv. Source builds never install a system toolkit or driver.
@@ -97,7 +97,7 @@ strata_install() {
   else
     # setup.py keeps an installed engine of the same version, so a new build (the image
     # encoder added, say) would be passed over: the engine the recipe pins is the one there
-    if [ "$(cat "$STRATA_DIR/engine/.collabosm-sha256" 2>/dev/null)" != "$STRATA_SHA256" ]; then
+    if [ "$(cat "$STRATA_DIR/engine/.colabllm-sha256" 2>/dev/null)" != "$STRATA_SHA256" ]; then
       rm -rf "$STRATA_DIR/engine"
     fi
     mkdir -p "$STRATA_ENGINE_DIR"
@@ -139,7 +139,7 @@ strata_install() {
       "${engine_args[@]}" --yes --no-start ) || { say "!! Strata setup failed"; return 1; }
   [ -n "$(strata_config)" ] || { say "!! Strata setup wrote no config"; return 1; }
   if [ "${STRATA_BUILD:-0}" != 1 ]; then
-    echo "$STRATA_SHA256" > "$STRATA_DIR/engine/.collabosm-sha256"
+    echo "$STRATA_SHA256" > "$STRATA_DIR/engine/.colabllm-sha256"
   fi
   strata_engine_args "$(strata_config)" || return 1
 }
@@ -152,7 +152,7 @@ strata_install() {
 strata_weights() {
   local models="$MODEL_DIR/models" vision="${STRATA_VISION:-none}"
   local want="$MODEL_REPO@$MODEL_REVISION $STRATA_MODEL vision=$vision"
-  if [ "$(cat "$models/.collabosm-revision" 2>/dev/null)" = "$want" ]; then
+  if [ "$(cat "$models/.colabllm-revision" 2>/dev/null)" = "$want" ]; then
     say "weights already present: $want"
     return 0
   fi
@@ -173,10 +173,10 @@ if len(got) < 2 + (vision != "none"):
     sys.exit("expected two %s shards%s, found %s" % (quant, " and the image encoder" if vision != "none" else "",
                                                      [p.name for p in got]))
 for p in got:
-    p.with_name(p.name + ".done").write_text("collabosm " + rev)
+    p.with_name(p.name + ".done").write_text("colabllm " + rev)
     print("  %s  %.1f GB" % (p.name, p.stat().st_size / 1e9))
 PY
-  echo "$want" > "$models/.collabosm-revision"
+  echo "$want" > "$models/.colabllm-revision"
   say "weights in $(( $(date +%s) - t0 ))s"
 }
 

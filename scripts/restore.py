@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""collabosm - restore (or create) the Colab A100-80GB High-RAM session.
+"""colabllm - restore (or create) the Colab A100-80GB High-RAM session.
 
 Why this script exists
 ----------------------
@@ -264,7 +264,7 @@ def stop_session(colab, session):
 
 def main():
     ap = argparse.ArgumentParser(description="restore or create a Colab GPU/TPU box")
-    ap.add_argument("-n", "--name", default="collabosm")
+    ap.add_argument("-n", "--name", default="colabllm")
     ap.add_argument("--accelerator", default="A100")
     ap.add_argument("--variant", choices=["GPU", "TPU"], default=None,
                     help="Colab runtime variant (default: inferred from accelerator)")

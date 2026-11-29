@@ -1,6 +1,6 @@
-# collabosm — for agents
+# colabllm — for agents
 
-How to install collabosm and use it on someone's behalf, for an AI coding agent (Codex, Claude
+How to install colabllm and use it on someone's behalf, for an AI coding agent (Codex, Claude
 Code, …). The user guide is [README.md](README.md) and the internals are
 [docs/DEVELOPER.md](docs/DEVELOPER.md). This file is the short version, plus the rules that matter
 when you act for the user.
@@ -31,9 +31,9 @@ its own chat page and for any program on this computer.
 Needs Python 3.12 or newer, and git (or the repository as a ZIP).
 
 ```bash
-git clone https://github.com/architectds/collabosm.git
-cd collabosm
-python frontend/collabosm.py --no-browser
+git clone https://github.com/PythonicNinja/colabllm.git
+cd colabllm
+python frontend/colabllm.py --no-browser
 ```
 
 - Keep it running in the background. It is up when `GET http://127.0.0.1:3020/control/status`
@@ -42,10 +42,10 @@ python frontend/collabosm.py --no-browser
   browser.
 - The first normal start also puts a desktop shortcut down. `--no-shortcut` skips that, and
   `python frontend/shortcut.py` makes it again. On Windows the shortcut starts the app with no
-  window; its output then goes to `~/.collabosm/server.log`.
+  window; its output then goes to `~/.colabllm/server.log`.
 
 Then the one-time Colab setup, in the page's **Colab** section or through the API below:
-1. `install`: puts Google's Colab CLI into collabosm's own folder.
+1. `install`: puts Google's Colab CLI into colabllm's own folder.
 2. `connect`: opens Google's consent page, which the user approves (rule 4).
 3. Wait until `colab.stage` in the status is `connected`, and `balance.cu` shows compute units.
 
@@ -73,7 +73,7 @@ least `{}`, and must not carry another site's `Origin` header; a command-line cl
   A100-80G Maya-L GLM-5.3-Flash text-only recipe has a 110-minute first-run estimate; its direct
   GPU/model trial passed at the previous 32K setting. It now configures 128K context and a
   2,048 MiB non-expert reserve, shrinking the automatically sized expert VRAM cache. Neither the
-  new 128K setting nor the collabosm launch/tunnel path is GPU-verified; do not reuse the old speed
+  new 128K setting nor the colabllm launch/tunnel path is GPU-verified; do not reuse the old speed
   measurements as 128K results.
 - When something goes wrong, `note` and `log_tail` in the status say what.
 
@@ -104,8 +104,8 @@ While `stage` is `ready`:
   - `note`: what the app is doing or what went wrong;
   - `tunnel.cause`, while the tunnel is down: which part stopped;
   - `heartbeat`: the GPU's own view of its health.
-- `~/.collabosm/heartbeat.jsonl`: a line of the GPU's health every 10 minutes while it is in use.
+- `~/.colabllm/heartbeat.jsonl`: a line of the GPU's health every 10 minutes while it is in use.
   It survives the GPU.
-- `~/.collabosm/ledger.json`: every GPU session, what it cost, and why it ended.
+- `~/.colabllm/ledger.json`: every GPU session, what it cost, and why it ended.
 - Colab takes back a GPU with no kernel activity after about 20 minutes. The app's heartbeat keeps
   one that is in use; traffic through the tunnel alone does not.

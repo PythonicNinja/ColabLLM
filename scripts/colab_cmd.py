@@ -10,7 +10,7 @@ console. Where those two modules are missing, empty stand-ins let the rest load;
 `colab`, the real modules untouched.
 
     python scripts/colab_cmd.py sessions        # = colab sessions
-    python scripts/colab_cmd.py exec -s collabosm -f scripts/status.py
+    python scripts/colab_cmd.py exec -s colabllm -f scripts/status.py
 
 Run it with the interpreter that has google-colab-cli (the Colab guide's).
 """

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""collabosm up / down / fetch / sessions: bring a recipe up on Colab, stop it, read the VM.
+"""colabllm up / down / fetch / sessions: bring a recipe up on Colab, stop it, read the VM.
 
 One implementation for every machine -- Windows with WSL or without, macOS, Linux --
 in Python, run with the Colab CLI's own interpreter. It drives the Colab CLI step by
@@ -60,7 +60,7 @@ KIT = ("api_server.py", "bootstrap.sh", "serve.sh", "strata.sh", "maya.sh", "vll
 # matching "bash /content/serve.sh", and this launcher's own command line would match.
 START_BOOTSTRAP = '''import subprocess
 print(subprocess.run("rm -f /content/STATUS /content/endpoint.json /content/url.txt; "
-                     "nohup bash -lc 'source /content/collabosm_env.sh && bash /content/bootstrap.sh "
+                     "nohup bash -lc 'source /content/colabllm_env.sh && bash /content/bootstrap.sh "
                      "&& exec bash /content/serve.sh' > /content/bootstrap.log 2>&1 & echo BOOTSTRAPPING",
                      shell=True, capture_output=True, text=True).stdout)
 '''
@@ -167,16 +167,16 @@ def _minutes(x: float) -> str:
 # ---- up ---------------------------------------------------------------------------- #
 
 def cmd_up(a) -> int:
-    session = a.session or os.environ.get("SESSION") or "collabosm"
+    session = a.session or os.environ.get("SESSION") or "colabllm"
     rid = a.recipe or os.environ.get("RECIPE") or registry.DEFAULT
     E = os.environ
     E["SESSION"], E["RECIPE"] = session, rid
     E.setdefault("RUNTIME", "wheel")             # wheel | source (manifest.json)
     E.setdefault("PORT", "8090")
     try:
-        poll_s = float(E.get("COLLABOSM_POLL_S") or 45)
+        poll_s = float(E.get("COLABLLM_POLL_S") or 45)
     except ValueError:
-        say("!! WAIT_MIN / COLLABOSM_POLL_S must be numbers")
+        say("!! WAIT_MIN / COLABLLM_POLL_S must be numbers")
         return 2
 
     # ---- 0. the recipe: whatever the caller did not set comes from recipes.json
@@ -241,7 +241,7 @@ def cmd_up(a) -> int:
             % (rc, E["MIN_VRAM_GIB"]))
         return rc
 
-    with tempfile.TemporaryDirectory(prefix="collabosm-up-") as work:
+    with tempfile.TemporaryDirectory(prefix="colabllm-up-") as work:
         # ---- 2. the kit
         say("uploading the toolkit")
         for f in KIT:
@@ -259,13 +259,13 @@ def cmd_up(a) -> int:
         if rc != 0:
             say("!! could not write the launch environment for %s" % rid)
             return 2
-        env_file = os.path.join(work, "collabosm_env.sh")
+        env_file = os.path.join(work, "colabllm_env.sh")
         with open(env_file, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(vmenv)
         # Checked: without it bootstrap never starts on a fresh box (and this would
         # wait its full 50 paid minutes), and on a re-attached box the previous run's
         # file is sourced, launching the old recipe under the new one's name.
-        rc, _ = colab(["upload", "-s", session, env_file, "/content/collabosm_env.sh"], timeout=120)
+        rc, _ = colab(["upload", "-s", session, env_file, "/content/colabllm_env.sh"], timeout=120)
         if rc != 0:
             say("!! could not upload the launch environment - refusing to continue")
             return 1
@@ -302,7 +302,7 @@ def cmd_up(a) -> int:
             return 0
         if stage in ("serve_failed", "serve_timeout"):
             say("!! serve.sh reported stage=%s - fetching /content/serve.log before stop" % stage)
-            with tempfile.TemporaryDirectory(prefix="collabosm-log-") as ld:
+            with tempfile.TemporaryDirectory(prefix="colabllm-log-") as ld:
                 for rpath in ("/content/serve.log", "/content/bootstrap.log"):
                     dest = os.path.join(ld, os.path.basename(rpath))
                     colab(["download", "-s", session, rpath, dest], timeout=45)
@@ -313,7 +313,7 @@ def cmd_up(a) -> int:
             return 8
         if stage == "ready_no_tunnel":
             say("!! the API is healthy on the VM but no tunnel URL was published - fetching /content/tunnel.log")
-            with tempfile.TemporaryDirectory(prefix="collabosm-log-") as ld:
+            with tempfile.TemporaryDirectory(prefix="colabllm-log-") as ld:
                 dest = os.path.join(ld, "tunnel.log")
                 colab(["download", "-s", session, "/content/tunnel.log", dest], timeout=45)
                 if os.path.exists(dest) and os.path.getsize(dest) > 0:
@@ -335,7 +335,7 @@ def cmd_up(a) -> int:
 # ---- down, fetch, sessions ------------------------------------------------------------ #
 
 def cmd_down(a) -> int:
-    session = a.session or os.environ.get("SESSION") or "collabosm"
+    session = a.session or os.environ.get("SESSION") or "colabllm"
     endpoint = a.endpoint or os.environ.get("ENDPOINT")
     if endpoint:
         # the record first, without a ping: nothing is assigned, nothing is held
@@ -359,7 +359,7 @@ def cmd_fetch(a) -> int:
     """One small file from the VM between __BEGIN__ / __END__, through the contents
     API (`colab download`) -- never `colab exec`, which goes through the kernel and
     was seen to hang for minutes. Nothing at all when there is no such file."""
-    with tempfile.TemporaryDirectory(prefix="collabosm-fetch-") as work:
+    with tempfile.TemporaryDirectory(prefix="colabllm-fetch-") as work:
         dest = os.path.join(work, "file")
         colab(["download", "-s", a.session, a.remote, dest], timeout=a.timeout)
         if os.path.exists(dest) and os.path.getsize(dest) > 0:
@@ -386,10 +386,10 @@ def main(argv: list) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     up = sub.add_parser("up", help="restore or create the box, then bootstrap and serve the recipe")
     up.add_argument("--recipe", help="recipe id (default $RECIPE, else %s)" % registry.DEFAULT)
-    up.add_argument("--session", help="local session name (default $SESSION, else collabosm)")
+    up.add_argument("--session", help="local session name (default $SESSION, else colabllm)")
     up.add_argument("--endpoint", help="attach to an already-live Colab endpoint instead of creating a new VM")
     dn = sub.add_parser("down", help="stop the session")
-    dn.add_argument("--session", help="default $SESSION, else collabosm")
+    dn.add_argument("--session", help="default $SESSION, else colabllm")
     dn.add_argument("--endpoint", help="the session's endpoint, to put back a dropped record first")
     ft = sub.add_parser("fetch", help="print one small file from the VM")
     ft.add_argument("session")

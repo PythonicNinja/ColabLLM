@@ -1,4 +1,4 @@
-# collabosm session log — 2026-09-25: Responses streaming, resume point
+# colabllm session log — 2026-09-25: Responses streaming, resume point
 
 **Status when this was written:** **Codex e2e verified against the live tunnel**, then the A100
 session was stopped (confirmed: no active sessions on the server, billing ended). The VM is gone;
@@ -43,14 +43,14 @@ Locally, no GPU, no tunnel — `scripts/dev_stub.py` (real Handler, fake engine)
 
 ```toml
 model = "qwen3.8-flash-next-exl3"
-model_provider = "collabosm"
+model_provider = "colabllm"
 preferred_auth_method = "apikey"
 
-[model_providers.collabosm]
-name = "collabosm"
+[model_providers.colabllm]
+name = "colabllm"
 base_url = "http://127.0.0.1:8099/v1"
 wire_api = "responses"
-env_key = "COLLABOSM_TEST_KEY"
+env_key = "COLABLLM_TEST_KEY"
 ```
 
 ## Final e2e result (2026-09-25, live tunnel, real model)
@@ -82,7 +82,7 @@ engine, which is what it was built for.
   `check_surface.py`, README section "Testing it without a GPU" (now in `docs/DEVELOPER.md`).
 - `a999ba7` -- pushed: the mirrored Job construction, the non-empty blocking fallback, and
   `dev_stub.py --silent`. Deployed to the A100 and verified there before the session was stopped.
-- The VM keeps the server at `/content/api_server.py` (flat, not `/content/collabosm/...`), so
+- The VM keeps the server at `/content/api_server.py` (flat, not `/content/colabllm/...`), so
   deployment is a file write plus `serve.sh` — `/content/api_server.py.bak-deploy2` holds the
   previous revision.
 

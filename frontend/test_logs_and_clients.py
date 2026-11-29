@@ -74,7 +74,7 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
 
         # _parse_sessions recognizes TPU & browser-started T4 High-RAM sessions with fitting recipes
         parsed = control._parse_sessions(
-            "[collabosm] m-tpu-123 | Hardware: V6E1 | Shape: Standard | Variant: TPU\n"
+            "[colabllm] m-tpu-123 | Hardware: V6E1 | Shape: Standard | Variant: TPU\n"
             "[?] gpu-t4-hm-ass1c0-qvox6oogm20w | Hardware: T4 | Shape: High-RAM | Variant: GPU\n"
         )
         self.assertEqual(len(parsed), 2)
@@ -215,12 +215,12 @@ class ClientConfigTests(unittest.TestCase):
             with open(path, encoding="utf-8") as fh:
                 saved = json.load(fh)
             self.assertEqual(saved["providers"]["lmstudio"], original["providers"]["lmstudio"])
-            cb = saved["providers"]["collabosm"]
+            cb = saved["providers"]["colabllm"]
             self.assertEqual(cb["baseUrl"], "http://127.0.0.1:3020/v1")
             self.assertEqual(cb["api"], "openai-completions")
             self.assertEqual(cb["apiKey"], "sk-local-test")
             ids = [m["id"] for m in cb["models"]]
-            self.assertIn("collabosm", ids)
+            self.assertIn("colabllm", ids)
             self.assertIn("qwen3.8-27b-exl3", ids)
 
             removed = client_config.remove_target("pi", "http://127.0.0.1:3020/v1", home=td)
@@ -229,7 +229,7 @@ class ClientConfigTests(unittest.TestCase):
             with open(path, encoding="utf-8") as fh:
                 saved_after = json.load(fh)
             self.assertEqual(saved_after["providers"]["lmstudio"], original["providers"]["lmstudio"])
-            self.assertNotIn("collabosm", saved_after["providers"])
+            self.assertNotIn("colabllm", saved_after["providers"])
 
     def test_omp_yaml_surgical_upsert_update_and_remove(self):
         with tempfile.TemporaryDirectory() as td:
@@ -250,10 +250,10 @@ class ClientConfigTests(unittest.TestCase):
                 text = fh.read()
             # Existing lines stay untouched
             self.assertTrue(text.startswith(self.SAMPLE_YAML))
-            self.assertIn("  collabosm:\n", text)
+            self.assertIn("  colabllm:\n", text)
             self.assertIn("    baseUrl: http://127.0.0.1:3020/v1\n", text)
 
-            # Updating to a different port replaces only the collabosm block
+            # Updating to a different port replaces only the colabllm block
             info2 = client_config.configure_target(
                 "omp", "http://127.0.0.1:4040/v1", "sk-local-test",
                 registry=control.REGISTRY, home=td,
@@ -261,7 +261,7 @@ class ClientConfigTests(unittest.TestCase):
             self.assertTrue(info2["up_to_date"])
             with open(path, encoding="utf-8") as fh:
                 text2 = fh.read()
-            self.assertEqual(text2.count("  collabosm:"), 1)
+            self.assertEqual(text2.count("  colabllm:"), 1)
             self.assertIn("    baseUrl: http://127.0.0.1:4040/v1\n", text2)
             self.assertNotIn("3020", text2)
 
@@ -284,7 +284,7 @@ class ClientConfigTests(unittest.TestCase):
             path = os.path.join(td, ".omp", "agent", "models.yml")
             with open(path, encoding="utf-8") as fh:
                 raw = fh.read()
-            self.assertTrue(raw.startswith("providers:\n  collabosm:\n"))
+            self.assertTrue(raw.startswith("providers:\n  colabllm:\n"))
 
 
 class VerboseLoggingTests(unittest.TestCase):
@@ -375,7 +375,7 @@ class ServerRoutesSmokeTests(unittest.TestCase):
             port = s.getsockname()[1]
 
         proc = subprocess.Popen(
-            [sys.executable, str(ROOT / "frontend" / "collabosm.py"),
+            [sys.executable, str(ROOT / "frontend" / "colabllm.py"),
              "--mock", "--no-browser", "--no-shortcut", "--port", str(port)],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
@@ -445,6 +445,55 @@ class ServerRoutesSmokeTests(unittest.TestCase):
                 proc.wait(timeout=5)
             proc.stdout.close()
             proc.stderr.close()
+
+    def test_i18n_languages_dropdown_and_key_parity(self):
+        import colabllm
+        expected = ("en", "pl", "fr", "no", "es", "de", "zh", "ja")
+        self.assertEqual(colabllm.LANGS, expected)
+        for lc in expected:
+            self.assertIn(lc, colabllm.NO_LIVE_SESSION)
+            self.assertTrue(colabllm.NO_LIVE_SESSION[lc].strip())
+
+        shell_html = (ROOT / "frontend" / "shell.html").read_text(encoding="utf-8")
+        for lc in expected:
+            self.assertIn(f'data-lang="{lc}"', shell_html)
+        self.assertIn('id="stage-hero"', shell_html)
+        self.assertIn('id="lang-trigger"', shell_html)
+        self.assertIn('id="lang-menu"', shell_html)
+
+        # Verify every language in I18N has 100% key and {placeholder} parity with I18N.en
+        m = re.search(r"const I18N = (\{.*?\n\});", shell_html, re.S)
+        self.assertIsNotNone(m)
+        node_bin = "/opt/homebrew/bin/node" if os.path.exists("/opt/homebrew/bin/node") else "node"
+        check_js = (
+            "const fs = require('fs');\n"
+            "const src = fs.readFileSync(process.argv[1], 'utf8');\n"
+            "const I18N = (new Function('return (' + src + ');'))();\n"
+            "const enKeys = Object.keys(I18N.en).sort();\n"
+            "const langs = ['en','pl','fr','no','es','de','zh','ja'];\n"
+            "const ph = (s) => (s.match(/\\{\\w+\\}/g) || []).sort().join(',');\n"
+            "for (const l of langs) {\n"
+            "  if (!I18N[l]) throw new Error('missing lang: ' + l);\n"
+            "  const ks = Object.keys(I18N[l]).sort();\n"
+            "  const miss = enKeys.filter((k) => !(k in I18N[l]));\n"
+            "  const extra = ks.filter((k) => !(k in I18N.en));\n"
+            "  if (miss.length || extra.length) throw new Error(l + ' miss=' + miss + ' extra=' + extra);\n"
+            "  for (const k of enKeys) {\n"
+            "    if (ph(I18N[l][k]) !== ph(I18N.en[k])) {\n"
+            "      throw new Error(l + '.' + k + ' placeholder mismatch: ' + ph(I18N[l][k]) + ' vs ' + ph(I18N.en[k]));\n"
+            "    }\n"
+            "  }\n"
+            "}\n"
+            "console.log('OK:' + enKeys.length);\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tmp:
+            tmp.write(m.group(1))
+            i18n_path = tmp.name
+        try:
+            chk = subprocess.run([node_bin, "-e", check_js, i18n_path], capture_output=True, text=True)
+            self.assertEqual(chk.returncode, 0, chk.stderr or chk.stdout)
+        finally:
+            os.remove(i18n_path)
 
 
 if __name__ == "__main__":

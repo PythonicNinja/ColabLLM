@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Quick configuration for local coding agents (`pi` and `omp`) pointing at collabosm.
+"""Quick configuration for local coding agents (`pi` and `omp`) pointing at colabllm.
 
 Both `pi` (~/.pi/agent/models.json) and `omp` (~/.omp/agent/models.yml) use the
 same OpenAI-compatible provider schema under `providers.<name>`. Writing a
-`collabosm` provider pointed at http://127.0.0.1:<port>/v1 with collabosm's
+`colabllm` provider pointed at http://127.0.0.1:<port>/v1 with colabllm's
 local placeholder key lets either agent talk to whichever GPU recipe is live
-(collabosm rewrites the model field on /v1/chat/completions and injects the
+(colabllm rewrites the model field on /v1/chat/completions and injects the
 real VM API key on the way out).
 
 Stdlib-only: JSON is merged via `json`, and `models.yml` is updated surgically
-at the `providers.collabosm` block so every other provider, secret, and comment
+at the `providers.colabllm` block so every other provider, secret, and comment
 in the file stays byte-for-byte untouched.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ import shutil
 import stat
 import tempfile
 
-PROVIDER_ID = "collabosm"
+PROVIDER_ID = "colabllm"
 DEFAULT_CTX = 262144
 DEFAULT_MAX_TOKENS = 32768
 ZERO_COST = {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}
@@ -29,7 +29,7 @@ ZERO_COST = {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}
 
 def build_models(registry: dict | None = None, *, live_model: str | None = None,
                  server: dict | None = None, default_ctx: int = DEFAULT_CTX) -> list[dict]:
-    """Model list for the `collabosm` provider: an auto-routed `collabosm` entry
+    """Model list for the `colabllm` provider: an auto-routed `colabllm` entry
     plus each recipe's served model (and any custom live model)."""
     server = server or {}
     live_ctx = int(server.get("cache_max_tokens") or 0)
@@ -43,20 +43,20 @@ def build_models(registry: dict | None = None, *, live_model: str | None = None,
     active_vision = bool(vis.get("available")) if isinstance(vis, dict) else True
 
     models: list[dict] = [{
-        "id": "collabosm",
-        "name": ("CollabOSM — %s (Active GPU)" % live_model) if live_model else "CollabOSM (Active GPU)",
+        "id": "colabllm",
+        "name": ("ColabLLM — %s (Active GPU)" % live_model) if live_model else "ColabLLM (Active GPU)",
         "reasoning": True,
         "input": ["text", "image"] if active_vision else ["text"],
         "contextWindow": active_ctx,
         "maxTokens": min(DEFAULT_MAX_TOKENS, active_ctx),
         "cost": dict(ZERO_COST),
     }]
-    seen = {"collabosm"}
+    seen = {"colabllm"}
 
     if live_model and live_model not in seen:
         models.append({
             "id": live_model,
-            "name": "%s (CollabOSM Live)" % live_model,
+            "name": "%s (ColabLLM Live)" % live_model,
             "reasoning": True,
             "input": ["text", "image"] if active_vision else ["text"],
             "contextWindow": active_ctx,
@@ -79,7 +79,7 @@ def build_models(registry: dict | None = None, *, live_model: str | None = None,
             ctx = int(ctx_fact) if isinstance(ctx_fact, (int, float)) else int(m.get("native_ctx") or default_ctx)
             vision = bool(m.get("vision", True))
             short = m.get("short") or ""
-            label = "%s%s (CollabOSM)" % (m.get("name") or mid, (" " + short) if short else "")
+            label = "%s%s (ColabLLM)" % (m.get("name") or mid, (" " + short) if short else "")
             models.append({
                 "id": mid,
                 "name": label,
@@ -98,7 +98,7 @@ def build_provider(base_url: str, api_key: str, *, registry: dict | None = None,
     return {
         "baseUrl": base_url.rstrip("/"),
         "api": "openai-completions",
-        "apiKey": api_key or "sk-collabosm-local",
+        "apiKey": api_key or "sk-colabllm-local",
         "authHeader": True,
         "models": build_models(registry, live_model=live_model, server=server,
                                default_ctx=default_ctx),
@@ -293,7 +293,7 @@ def _atomic_write(path: str, text: str) -> None:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except OSError:
         mode = 0o600
-    fd, tmp = tempfile.mkstemp(prefix=".collabosm-cfg-", dir=folder)
+    fd, tmp = tempfile.mkstemp(prefix=".colabllm-cfg-", dir=folder)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
             fh.write(text)
@@ -320,7 +320,7 @@ def _target_spec(target: str, home: str | None = None) -> dict:
             "dir": agent_dir,
             "path": os.path.join(agent_dir, "models.json"),
             "format": "json",
-            "command": "pi --model collabosm/collabosm",
+            "command": "pi --model colabllm/colabllm",
             "binary": "pi",
         }
     if target == "omp":
@@ -337,7 +337,7 @@ def _target_spec(target: str, home: str | None = None) -> dict:
             "dir": agent_dir,
             "path": path,
             "format": fmt,
-            "command": "omp --model collabosm/collabosm",
+            "command": "omp --model colabllm/colabllm",
             "binary": "omp",
         }
     raise ValueError("unknown client target: %r" % target)

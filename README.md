@@ -1,8 +1,8 @@
-# Colab GPU/TPU OpenAI-Compatible LLM Workbench
+# colabllm — Colab GPU/TPU OpenAI-Compatible LLM Workbench
 
-Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**, **Nemotron 3.5**, **GLM-5.3-Flash**) on your own **Google Colab GPUs & TPUs**, exposed as a stable local OpenAI-compatible API at `http://127.0.0.1:3020/v1` with an interactive **Pareto frontier selector**, live server logs, and one-click **`pi`** / **`omp`** setup.
+Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**, **Nemotron 3.5**, **GLM-5.3-Flash**) on your own **Google Colab GPUs & TPUs**, exposed as a stable local OpenAI-compatible API at `http://127.0.0.1:3020/v1` with an interactive **Pareto frontier launcher**, **8-language UI** (`EN`, `PL`, `FR`, `NO`, `ES`, `DE`, `ZH`, `JA`), live server logs, and one-click **`pi`** / **`omp`** setup.
 
-> Extended fork of [architectds/collabosm](https://github.com/architectds/collabosm). You pay Google directly in Colab compute units only while a VM is running; this app itself is free, local, and MIT-licensed.
+> You pay Google directly in Colab compute units only while a VM is running; `colabllm` itself is free, local, and MIT-licensed.
 
 ![Workbench UI with Pareto chart, All/GPUs/TPUs filter, and Cmd+K command palette trigger](docs/images/workbench-ui.png)
 
@@ -44,8 +44,8 @@ Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**,
 ### 1. Clone, install (isolated `uv` venv), and run
 
 ```bash
-git clone https://github.com/PythonicNinja/collabosm.git
-cd collabosm
+git clone https://github.com/PythonicNinja/colabllm.git
+cd colabllm
 make dev_install   # creates isolated .venv via uv, installs google-colab-cli, validates recipes
 make dev_run       # launches the workbench at http://127.0.0.1:3020
 ```
@@ -60,7 +60,7 @@ make dev_run       # launches the workbench at http://127.0.0.1:3020
 | `make clean` | Removes `.venv` and `__pycache__` directories |
 | `make help` | Lists all available targets |
 
-*(Without `make`/`uv`, you can also run directly with Python 3.12+: `python3 frontend/collabosm.py`.)*
+*(Without `make`/`uv`, you can also run directly with Python 3.12+: `python3 frontend/colabllm.py`.)*
 
 ### 2. Connect your Google Colab account (first time only)
 
@@ -121,14 +121,14 @@ While a VM is **Ready**, the local proxy exposes a fixed endpoint (so clients ne
 | **API key** | `local_key` from the UI (or any placeholder like `sk-local`; the local proxy injects the real VM key) |
 | **Model** | Active `served_id` shown in the UI or `GET http://127.0.0.1:3020/v1/models` |
 
-- **`pi` & `omp`**: open the **Clients** section in the UI and click **Configure** to upsert the `collabosm` provider into `~/.pi/agent/models.json` or `~/.omp/agent/models.yml` (click **Remove** to cleanly undo).
+- **`pi` & `omp`**: open the **Clients** section in the UI and click **Configure** to upsert the `colabllm` provider into `~/.pi/agent/models.json` or `~/.omp/agent/models.yml` (click **Remove** to cleanly undo).
 - **Codex / ModelDock / Open WebUI / SDKs**: point any OpenAI-compatible client at `http://127.0.0.1:3020/v1`. Both `/v1/chat/completions` and `/v1/responses` are supported on `exl3`, `vllm`, and `strata` (note: `maya` is text-only Chat Completions).
 
 ---
 
 ## Command-line usage
 
-Use the isolated Colab CLI Python (`~/.collabosm/colab-cli/bin/python` on macOS/Linux, `~/.local/share/uv/tools/google-colab-cli/bin/python` if installed via `uv`, or `.collabosm\colab-cli\Scripts\python` on Windows):
+Use the isolated Colab CLI Python (`~/.colabllm/colab-cli/bin/python` on macOS/Linux, `~/.local/share/uv/tools/google-colab-cli/bin/python` if installed via `uv`, or `.colabllm\colab-cli\Scripts\python` on Windows):
 
 ```bash
 python3 scripts/recipe.py list                                   # list all GPU & TPU recipes
@@ -152,7 +152,7 @@ python3 -m unittest discover -s frontend -p 'test_*.py' -v
 - **`503 Service Unavailable` (`rc=4`) when starting A100-80G High-RAM**: Google Colab's `A100` High-RAM pool occasionally runs out of capacity in a region (~30s proxy timeout). No VM is left running and 0 CU are billed by Colab — try **G4 (96G)**, **H100-80G**, **A100-40G**, **L4-24G**, or **TPU v6e-1 / v5e-1**, or retry later.
 - **TPU first-run startup takes longer**: `vllm-tpu` (`tpu-inference`) runs XLA graph compilation on first boot (~3–8 extra minutes). Watch live progress with `Ctrl/⌘ + J`.
 - **Closing the app does not stop a running VM**: always click **Stop** (or run `provision.py down`) before closing the terminal or clicking **Quit** (`⏻`).
-- **Update**: stop any running VM, run `git pull`, and restart `python3 frontend/collabosm.py`.
+- **Update**: stop any running VM, run `git pull`, and restart `python3 frontend/colabllm.py`.
 
 ---
 
@@ -163,6 +163,6 @@ python3 -m unittest discover -s frontend -p 'test_*.py' -v
 - [docs/RUNBOOK.md](docs/RUNBOOK.md) — operational notes and Colab runtime caveats
 - [docs/MEASURED.md](docs/MEASURED.md) & [docs/CONCURRENCY.md](docs/CONCURRENCY.md) — measured benchmarks
 
-## Licence & Attribution
+## Licence
 
-MIT Licence (see [LICENSE](LICENSE)). Model weights carry their respective upstream licences (see [NOTICE](NOTICE)). Based on [architectds/collabosm](https://github.com/architectds/collabosm).
+MIT Licence (see [LICENSE](LICENSE)). Model weights carry their respective upstream licences (see [NOTICE](NOTICE)).

@@ -1047,8 +1047,8 @@
       "eta_min": 110,
       "env": {},
       "why": {
-        "en": "Pinned Project Maya and Maya-L were measured directly; the CollabOSM launch/tunnel path is built but has not had a paid end-to-end run. Chat-only, text-only; no Responses API.",
-        "zh": "固定版本 Project Maya 与 Maya-L 已直接实测；CollabOSM 启动和隧道流程已接入，但尚未付费端到端复测。仅支持文本聊天，不支持 Responses API。"
+        "en": "Pinned Project Maya and Maya-L were measured directly; the ColabLLM launch/tunnel path is built but has not had a paid end-to-end run. Chat-only, text-only; no Responses API.",
+        "zh": "固定版本 Project Maya 与 Maya-L 已直接实测；ColabLLM 启动和隧道流程已接入，但尚未付费端到端复测。仅支持文本聊天，不支持 Responses API。"
       },
       "facts": {
         "weights": {"v": 145.6, "unit": "GiB", "measured": true, "src": "Four Maya-L GGUF shards totalled 156.319 GB decimal (145.6 GiB); HF main resolved to revision f16ee4ba50d8fd2bb726ea1862ca6ca14ba188da before the 2026-10-10 trial download, whose files passed upstream SHA-256 checks."},
