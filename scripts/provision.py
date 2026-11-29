@@ -259,7 +259,7 @@ def cmd_up(a) -> int:
         if rc != 0:
             say("!! could not write the launch environment for %s" % rid)
             return 2
-        if getattr(args, "flush", False):
+        if getattr(a, "flush", False):
             vmenv = vmenv.rstrip("\n") + "\nexport FLUSH_MODELS=1\n"
         env_file = os.path.join(work, "colabllm_env.sh")
         with open(env_file, "w", encoding="utf-8", newline="\n") as fh:
