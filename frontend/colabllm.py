@@ -517,6 +517,7 @@ class Handler(BaseHTTPRequestHandler):
                 body.get("recipe"),
                 confirm=bool(body.get("confirm")),
                 endpoint=body.get("endpoint"),
+                flush=bool(body.get("flush")),
             )
             status = {"unknown_recipe": 404, "bad_endpoint": 400, "busy": 409, "budget": 409,
                       "placeholder": 409, "stop_first": 409, "stale_ledger": 409,

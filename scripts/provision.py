@@ -259,6 +259,8 @@ def cmd_up(a) -> int:
         if rc != 0:
             say("!! could not write the launch environment for %s" % rid)
             return 2
+        if getattr(args, "flush", False):
+            vmenv = vmenv.rstrip("\n") + "\nexport FLUSH_MODELS=1\n"
         env_file = os.path.join(work, "colabllm_env.sh")
         with open(env_file, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(vmenv)
@@ -388,6 +390,7 @@ def main(argv: list) -> int:
     up.add_argument("--recipe", help="recipe id (default $RECIPE, else %s)" % registry.DEFAULT)
     up.add_argument("--session", help="local session name (default $SESSION, else colabllm)")
     up.add_argument("--endpoint", help="attach to an already-live Colab endpoint instead of creating a new VM")
+    up.add_argument("--flush", action="store_true", help="flush cached model weights on the VM before bootstrapping")
     dn = sub.add_parser("down", help="stop the session")
     dn.add_argument("--session", help="default $SESSION, else colabllm")
     dn.add_argument("--endpoint", help="the session's endpoint, to put back a dropped record first")

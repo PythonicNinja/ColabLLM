@@ -747,7 +747,63 @@ class Control:
         st["colab"] = self.colab.snapshot()
         return st
 
-    def select(self, recipe_id: str, confirm: bool = False, endpoint: str | None = None) -> dict:
+    def _disk_check_for_recipe(self, recipe: dict, endpoint: str | None) -> dict:
+        """Estimate disk space feasibility for running `recipe` on an existing VM."""
+        w_fact = (recipe.get("facts") or {}).get("weights") or {}
+        w_val = w_fact.get("v")
+        if isinstance(w_val, (int, float)) and w_val > 0:
+            weights_gib = round(float(w_val), 1)
+        elif recipe.get("bytes"):
+            weights_gib = round(float(recipe["bytes"]) / (1024 ** 3), 1)
+        else:
+            weights_gib = 0.0
+        need_gib = round(weights_gib + 4.0, 1) if weights_gib > 0 else 4.0
+
+        free_gib = None
+        total_gib = None
+        # Live disk telemetry comes from the currently attached/managed VM
+        is_current = bool(endpoint and self.known_endpoint and endpoint == self.known_endpoint)
+        if is_current or not self.known_endpoint:
+            mach = self.state.get("machine") or {}
+            disk = mach.get("disk") or {}
+            if isinstance(disk.get("free_gib"), (int, float)):
+                free_gib = round(float(disk["free_gib"]), 1)
+            if isinstance(disk.get("total_gib"), (int, float)):
+                total_gib = round(float(disk["total_gib"]), 1)
+            if free_gib is None:
+                hb = (self.state.get("heartbeat") or {}).get("data") or {}
+                if isinstance(hb.get("disk_free_gib"), (int, float)):
+                    free_gib = round(float(hb["disk_free_gib"]), 1)
+
+        if free_gib is None:
+            status = "unknown"
+            fits_hotswap = None
+            fits_after_flush = None
+        else:
+            fits_hotswap = free_gib >= need_gib
+            # Flushing cached models leaves ~35 GiB for Colab OS + CUDA + Python libs
+            usable_after_flush = max(free_gib, round(total_gib - 35.0, 1)) if total_gib else None
+            fits_after_flush = (usable_after_flush >= need_gib) if usable_after_flush is not None else True
+            if free_gib >= need_gib + 10.0:
+                status = "ok"
+            elif fits_hotswap:
+                status = "tight"
+            elif fits_after_flush:
+                status = "flush_needed"
+            else:
+                status = "too_large"
+        return {
+            "weights_gib": weights_gib,
+            "disk_need_gib": need_gib,
+            "disk_free_gib": free_gib,
+            "disk_total_gib": total_gib,
+            "disk_fits": fits_hotswap,
+            "disk_after_flush_fits": fits_after_flush,
+            "disk_status": status,
+        }
+
+    def select(self, recipe_id: str, confirm: bool = False, endpoint: str | None = None,
+               flush: bool = False) -> dict:
         recipe = next((r for r in RECIPES if r["id"] == recipe_id), None)
         if recipe is None:
             return {"ok": False, "code": "unknown_recipe"}
@@ -765,7 +821,12 @@ class Control:
                 # downing: a failed run's box is still being stopped, and restore.py
                 # could re-attach to it just before that stop lands
                 return {"ok": False, "code": "busy", "stage": "stopping" if self.downing else stage}
-            if stage == "ready":
+            if ep is None and confirm and self.state.get("confirm"):
+                # Carry over target endpoint from the pending confirmation card
+                if self.state["confirm"].get("recipe") == recipe["id"]:
+                    ep = self.state["confirm"].get("existing_endpoint")
+            hotswap = bool(stage == "ready" and ep)
+            if stage == "ready" and not hotswap:
                 if self.state["live_model"] == recipe["model"] or self.state.get("adopted"):
                     return {"ok": True, "code": "already"}
                 return {"ok": False, "code": "stop_first"}
@@ -778,10 +839,6 @@ class Control:
             if colab["stage"] != "connected":
                 # no CLI, or no sign-in: `up` would fail at its first Colab call
                 return {"ok": False, "code": "colab_setup", "stage": colab["stage"]}
-            if ep is None and confirm and self.state.get("confirm"):
-                # Carry over target endpoint from the pending confirmation card
-                if self.state["confirm"].get("recipe") == recipe["id"]:
-                    ep = self.state["confirm"].get("existing_endpoint")
             live_sess = None
             if ep:
                 live_sess = next(
@@ -794,6 +851,8 @@ class Control:
             if left < max(3.0, need) and not ep:
                 return {"ok": False, "code": "budget", "cu_left": round(left, 1),
                         "cu_need": round(need, 1)}
+            disk_info = self._disk_check_for_recipe(recipe, ep) if ep else {}
+            default_flush = bool(flush) or (not confirm and disk_info.get("disk_status") == "flush_needed")
             warn = {"recipe": recipe["id"], "card": recipe["card"], "model": recipe["model"],
                     "status": recipe["status"],
                     "chat_only": (recipe["facts"].get("responses_api") or {}).get("v") is False,
@@ -810,7 +869,11 @@ class Control:
                     "max_session_h": self.max_session_h,
                     "existing_endpoint": ep,
                     "existing_hardware": (live_sess or {}).get("hardware"),
-                    "reuses_vm": bool(ep)}
+                    "reuses_vm": bool(ep),
+                    "hotswap": hotswap,
+                    "current_model": self.state.get("live_model") if hotswap else None,
+                    "flush": default_flush,
+                    **disk_info}
             if not confirm:
                 self.state["confirm"] = warn
                 self.emit("ctrl", "info", "select %s (%s · %s, %.2f CU/h%s) -> awaiting confirmation"
@@ -820,12 +883,14 @@ class Control:
             # taken before the lock is released: a second confirmed select (another
             # tab, a double click) must find the stage busy, not start a second VM
             self.state.update(stage="requesting", confirm=None)
-        self.emit("ctrl", "info", "confirmed %s %s (%s · %s, %.2f CU/h, eta ~%d min)"
-                  % (("apply to " + ep) if ep else "start",
+        self.emit("ctrl", "info", "confirmed %s %s (%s · %s, %.2f CU/h, eta ~%d min%s)"
+                  % (("hotswap on " + ep) if hotswap else (("apply to " + ep) if ep else "start"),
                      recipe["id"], recipe["card"], recipe["model"],
-                     recipe["cu_per_hour"], recipe["eta_min"]))
-        self._start_job(recipe, endpoint=ep)
-        return {"ok": True, "code": "started", "recipe": recipe["id"], "endpoint": ep}
+                     recipe["cu_per_hour"], recipe["eta_min"],
+                     ", flush=1" if flush else ""))
+        self._start_job(recipe, endpoint=ep, flush=bool(flush))
+        return {"ok": True, "code": "started", "recipe": recipe["id"],
+                "endpoint": ep, "hotswap": hotswap, "flush": bool(flush)}
 
     def cancel(self) -> dict:
         """Forget a pending confirmation. Nothing was started, so nothing is billed.
@@ -1007,7 +1072,8 @@ class Control:
 
     # ---- provisioning ---------------------------------------------------- #
 
-    def _start_job(self, recipe: dict, endpoint: str | None = None) -> None:
+    def _start_job(self, recipe: dict, endpoint: str | None = None, flush: bool = False) -> None:
+        keep_open = False
         with self.lock:
             self.epoch += 1
             self.job_recipe = recipe
@@ -1015,23 +1081,30 @@ class Control:
             self.stage_started = time.time()
             self.stop_wanted = False
             self.started_here = True
-            self.charge_started = time.time()
             self.fake_vm_down = False
             self.last_activity = time.time()
             if endpoint and ENDPOINT_ID.match(endpoint):
+                if self.known_endpoint == endpoint and self.ledger.get("open"):
+                    keep_open = True
+                    self.ledger["open"]["recipe"] = recipe["id"]
+                    self.ledger["open"]["model"] = recipe["model"]
+                    self._save_ledger()
                 self.known_endpoint = endpoint
+            if not keep_open:
+                self.charge_started = time.time()
             self.state.update(stage="requesting", progress=0.0,
                               note=_note("stage.requesting"), adopted=False, vm=None,
                               selected=recipe["id"], live_model=None, metrics=None,
                               confirm=None, endpoint=dict(NO_ENDPOINT), link=dict(NO_LINK),
                               foot=_note("foot.billing", card=recipe["card"],
                                          cuph=recipe["cu_per_hour"]))
-        self._open_session(recipe)
+        if not keep_open:
+            self._open_session(recipe)
         self._balance_soon()
         threading.Thread(target=self._beat, daemon=True).start()
-        threading.Thread(target=self._run, args=(recipe, endpoint), daemon=True).start()
+        threading.Thread(target=self._run, args=(recipe, endpoint, flush), daemon=True).start()
 
-    def _up_argv(self, recipe: dict, endpoint: str | None = None) -> list:
+    def _up_argv(self, recipe: dict, endpoint: str | None = None, flush: bool = False) -> list:
         # only the id: provision.py resolves the card, the model and every flag from
         # the same recipes.json, so the rail and a hand-run `up` cannot disagree. It
         # runs with the Colab CLI's interpreter, wherever the guide found it (natively,
@@ -1039,15 +1112,17 @@ class Control:
         args = ["up", "--session", self.session, "--recipe", recipe["id"]]
         if endpoint and ENDPOINT_ID.match(endpoint):
             args += ["--endpoint", endpoint]
+        if flush:
+            args += ["--flush"]
         return self.colab.script_argv("provision.py", args)
 
-    def _spawn(self, recipe: dict, endpoint: str | None = None):
+    def _spawn(self, recipe: dict, endpoint: str | None = None, flush: bool = False):
         if self.fake:
             argv = [sys.executable, os.path.join(self.root, "frontend", "fake_provision.py")]
             return subprocess.Popen(argv, cwd=self.root, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                                     errors="replace", bufsize=1)
-        argv = self._up_argv(recipe, endpoint=endpoint)
+        argv = self._up_argv(recipe, endpoint=endpoint, flush=flush)
         env = dict(os.environ)
         env["WSL_UTF8"] = "1"        # wsl.exe otherwise prints UTF-16 for its own messages
         env["PYTHONIOENCODING"] = "utf-8"
@@ -1061,9 +1136,10 @@ class Control:
                                 text=True, encoding="utf-8", errors="replace", bufsize=1,
                                 env=env, **kwargs)
 
-    def _run(self, recipe: dict, endpoint: str | None = None) -> None:
+    def _run(self, recipe: dict, endpoint: str | None = None, flush: bool = False) -> None:
+        reusing = bool(endpoint)
         try:
-            proc = self._spawn(recipe, endpoint=endpoint)
+            proc = self._spawn(recipe, endpoint=endpoint, flush=flush)
         except Exception as exc:
             self._fail(_note("fail.spawn", err=repr(exc)), "could not launch: %r" % exc,
                        vm_possible=False)
@@ -1079,7 +1155,8 @@ class Control:
                 proc.terminate()
             except Exception:
                 pass
-            self._fail(_note("fail.read", err=repr(exc)), "reading the job log failed: %r" % exc)
+            self._fail(_note("fail.read", err=repr(exc)), "reading the job log failed: %r" % exc,
+                       vm_possible=(not reusing))
             return
         self.proc = None
 
@@ -1089,13 +1166,16 @@ class Control:
             self._after_ready(recipe)
             return
         if rc == 0:
-            self._fail(_note("fail.noready"), "up exited 0 without READY")
+            self._fail(_note("fail.noready"), "up exited 0 without READY",
+                       vm_possible=(not reusing))
             return
         if rc == 5:
             self.colab.check()       # "cannot read assignments": most often a dead sign-in
         # 2-5 never got a box (0 CU billed by Colab) and restore.py already stopped an
         # unsuitable one (6); `down` is harmless for those and settles the question for all the rest.
-        self._fail(_note("fail.exit", rc=rc), "up exited %s" % rc, billed=(rc not in (2, 3, 4, 5)))
+        # On a hot-swap onto an existing live VM, never auto-terminate the user's VM on a download error.
+        self._fail(_note("fail.exit", rc=rc), "up exited %s" % rc,
+                   vm_possible=(not reusing), billed=(rc not in (2, 3, 4, 5)))
 
     def _after_ready(self, recipe: dict) -> None:
         """Couple to what `up` just brought up: the key and the published URL come

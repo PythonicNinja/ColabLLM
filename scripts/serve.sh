@@ -40,6 +40,7 @@ done
 pkill -f 'api_serve[r].py' 2>/dev/null || true
 pkill -f 'serve/serve[r].py --engine strata' 2>/dev/null || true
 pkill -f 'vllm serv[e]' 2>/dev/null || true
+pkill -f 'project-may[a]' 2>/dev/null || true
 pkill -f 'cloudflare[d]' 2>/dev/null || true
 sleep 2
 

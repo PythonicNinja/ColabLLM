@@ -847,6 +847,49 @@ try {
   .confirm ul { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
   .confirm li + li { margin-top: 4px; }
   .confirm li.warn { color: var(--fg); }
+  .cf-disk {
+    margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: var(--bg);
+    font-size: 11.5px; line-height: 1.45; color: var(--muted);
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .cf-disk svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+  .cf-disk b { color: var(--fg); font-weight: 600; }
+  .cf-disk[data-disk="ok"] {
+    --cfd: #34d399;
+    border-color: color-mix(in srgb, var(--cfd) 34%, var(--line-strong));
+    background: color-mix(in srgb, var(--cfd) 8%, var(--bg));
+  }
+  :root[data-scheme="light"] .cf-disk[data-disk="ok"] { --cfd: #16a34a; }
+  .cf-disk[data-disk="tight"] {
+    --cfd: #f59e0b;
+    border-color: color-mix(in srgb, var(--cfd) 38%, var(--line-strong));
+    background: color-mix(in srgb, var(--cfd) 9%, var(--bg));
+  }
+  :root[data-scheme="light"] .cf-disk[data-disk="tight"] { --cfd: #b45309; }
+  .cf-disk[data-disk="flush_needed"], .cf-disk[data-disk="too_large"] {
+    --cfd: #f87171;
+    border-color: color-mix(in srgb, var(--cfd) 40%, var(--line-strong));
+    background: color-mix(in srgb, var(--cfd) 9%, var(--bg));
+  }
+  :root[data-scheme="light"] .cf-disk[data-disk="flush_needed"],
+  :root[data-scheme="light"] .cf-disk[data-disk="too_large"] { --cfd: #dc2626; }
+  .cf-disk[data-disk] svg { color: var(--cfd, var(--muted)); }
+  .cf-swap-modes {
+    margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .cf-swap-opt {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong);
+    background: var(--bg); color: var(--fg); text-align: left; cursor: pointer;
+    transition: border-color .14s, background-color .14s, color .14s;
+  }
+  .cf-swap-opt:hover { border-color: var(--fg); }
+  .cf-swap-opt[aria-pressed="true"] {
+    background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg);
+  }
+  .cf-swap-opt b { font-size: 11.5px; font-weight: 650; }
+  .cf-swap-opt span { font-size: 10.5px; opacity: .78; line-height: 1.3; }
   .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .figs div { padding: 8px 10px; border-radius: 9px; background: var(--soft); min-width: 0; }
   .figs b { display: block; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -5764,11 +5807,56 @@ function stepsHTML(s) {
   return h + '</ol>';
 }
 
+let confirmFlushKey = null;
+let confirmFlush = false;
+
 function confirmHTML(w) {
   const unmeasured = w.status && w.status !== 'verified';
   const reuse = Boolean(w.reuses_vm && w.existing_endpoint);
-  return '<div class="confirm" role="group" aria-label="' + esc(t(reuse ? 'confirm.apply.head' : 'confirm.head')) + '">'
-    + '<h3>' + esc(t(reuse ? 'confirm.apply.head' : 'confirm.head')) + '</h3>'
+  const hotswap = Boolean(w.hotswap && reuse);
+  const cKey = (w.recipe || '') + '@' + (w.existing_endpoint || '');
+  if (cKey !== confirmFlushKey) {
+    confirmFlushKey = cKey;
+    confirmFlush = Boolean(w.flush);
+  }
+  let diskHTML = '';
+  let swapModesHTML = '';
+  if (reuse) {
+    const ds = w.disk_status || 'unknown';
+    const need = w.disk_need_gib != null ? num(w.disk_need_gib, 1) : '?';
+    const free = w.disk_free_gib != null ? num(w.disk_free_gib, 1) : null;
+    const tot = w.disk_total_gib != null ? num(w.disk_total_gib, 0) : null;
+    let dIcon = 'disk', dText = '';
+    if (ds === 'ok') {
+      dIcon = 'okc';
+      dText = '<b>Disk space OK</b> · ' + free + ' GB free (of ' + (tot || '?') + ' GB) · recipe needs ~' + need + ' GB. Hot-swap keeps cached models.';
+    } else if (ds === 'tight') {
+      dIcon = 'alert';
+      dText = '<b>Disk space tight</b> · ' + free + ' GB free · needs ~' + need + ' GB. Hot-swap should fit, or choose <b>Flush all</b> for headroom.';
+    } else if (ds === 'flush_needed') {
+      dIcon = 'alert';
+      dText = '<b>Not enough free disk for hot-swap</b> · ' + free + ' GB free · needs ~' + need + ' GB. <b>Flush all</b> clears cached models so it fits.';
+    } else if (ds === 'too_large') {
+      dIcon = 'alert';
+      dText = '<b>Disk warning</b> · recipe needs ~' + need + ' GB and VM disk is ' + (tot || '?') + ' GB (' + free + ' GB free). Flush all is strongly recommended.';
+    } else {
+      dIcon = 'info';
+      dText = '<b>Disk estimate:</b> recipe needs ~' + need + ' GB. Choose hot-swap to keep existing weights or flush all to clear cached models first.';
+    }
+    diskHTML = '<div class="cf-disk" data-disk="' + esc(ds) + '">' + ico(dIcon) + '<div>' + dText + '</div></div>';
+    swapModesHTML = '<div class="cf-swap-modes" role="group" aria-label="Disk strategy">'
+      + '<button type="button" class="cf-swap-opt" data-act="confirm-flush" data-flush="0" aria-pressed="' + (!confirmFlush) + '">'
+      + '<b>Hot-swap</b><span>Keep cached models on VM</span></button>'
+      + '<button type="button" class="cf-swap-opt" data-act="confirm-flush" data-flush="1" aria-pressed="' + (confirmFlush) + '">'
+      + '<b>Flush all</b><span>Clear old weights first</span></button>'
+      + '</div>';
+  }
+  const headText = hotswap ? 'Switch recipe on running VM' : t(reuse ? 'confirm.apply.head' : 'confirm.head');
+  const goLabel = reuse
+    ? (confirmFlush ? 'Flush all & switch' : (hotswap ? 'Hot-swap model' : t('btn.apply.go')))
+    : t('btn.go');
+  return '<div class="confirm" role="group" aria-label="' + esc(headText) + '">'
+    + '<h3>' + esc(headText) + '</h3>'
     + '<div class="who"><b>' + esc(w.card) + '</b><span>' + esc(w.model) + '</span></div>'
     + '<div class="figs">'
     + '<div><b>' + num(w.cu_per_hour, 2) + '</b><small>' + esc(t('confirm.cuph')) + '</small></div>'
@@ -5776,8 +5864,11 @@ function confirmHTML(w) {
     + '<div><b>~' + num(w.cu_estimate, 1) + '</b><small>' + esc(t('confirm.need')) + '</small></div>'
     + '</div>'
     + '<p class="usd">' + esc(t('confirm.usd', { usd: num(w.usd_per_hour, 2) })) + '</p>'
+    + diskHTML
+    + swapModesHTML
     + '<ul>'
-    + (reuse ? '<li class="warn">' + esc(t('confirm.apply.reuse', { ep: w.existing_endpoint })) + '</li>' : '')
+    + (hotswap ? '<li class="warn">Replaces <b>' + esc(w.current_model || 'current model') + '</b> on <code>' + esc(w.existing_endpoint) + '</code> — same VM, no second GPU billed.</li>'
+       : (reuse ? '<li class="warn">' + esc(t('confirm.apply.reuse', { ep: w.existing_endpoint })) + '</li>' : ''))
     + (unmeasured ? '<li class="warn">' + esc(t('confirm.unmeasured')) + '</li>' : '')
     + (w.chat_only ? '<li class="warn">' + esc(t('confirm.chat_only')) + '</li>' : '')
     + (w.rate_measured === false ? '<li class="warn">' + esc(t('confirm.rate')) + '</li>' : '')
@@ -5788,7 +5879,7 @@ function confirmHTML(w) {
         : t('confirm.budget', { budget: num(w.budget_cu, 0), left: num(w.cu_left, 1),
                                 after: num(w.cu_left_after, 1) })) + '</li>'
     + '</ul>'
-    + '<div class="actions">' + btn('go', t(reuse ? 'btn.apply.go' : 'btn.go'), 'primary', 'play') + btn('cancel', t('btn.cancel')) + '</div>'
+    + '<div class="actions">' + btn('go', goLabel, 'primary', confirmFlush ? 'trash' : (hotswap ? 'refresh' : 'play')) + btn('cancel', t('btn.cancel')) + '</div>'
     + '</div>';
 }
 
@@ -6035,7 +6126,7 @@ function liveComputeHTML() {
   if (!colabReady() && !(st && st.fake)) return '';
   const sessions = (st.billing && st.billing.sessions) || [];
   const s = st.stage;
-  const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing;
+  const locked = BUSY.includes(s) || s === 'attached' || !!st.confirm || !!st.downing;
   const activeReqs = vmReqList().filter((r) => r && r.status === 'running').length;
   let h = '<div class="blk"><div class="sub">' + ico('cloud')
     + '<span>' + esc(t('live.title')) + '</span>'
@@ -6077,7 +6168,7 @@ function liveComputeHTML() {
         + '<div class="live-vm-acts">'
         + '<button type="button" class="btn primary grow" data-act="apply-live" data-ep="' + esc(ep)
         + '" data-r="' + esc(chosenId || '') + '"' + (locked || pending || isTerm ? ' disabled' : '') + '>'
-        + ico('play') + esc(t('live.apply')) + '</button>'
+        + (vm.ours && s === 'ready' ? (ico('refresh') + 'Hot-swap') : (ico('play') + esc(t('live.apply')))) + '</button>'
         + '<button type="button" class="btn danger" data-act="terminate-vm" data-ep="' + esc(ep)
         + '" data-hw="' + esc(hwLabel) + '"' + (pending || isTerm ? ' disabled' : '')
         + ' aria-label="' + esc(t('live.term')) + '">' + ico('trash') + esc(t('live.term')) + '</button>'
@@ -8101,6 +8192,11 @@ document.addEventListener('click', async (e) => {
     say(r);
     return;
   }
+  if (act === 'confirm-flush') {
+    confirmFlush = b.dataset.flush === '1';
+    render();
+    return;
+  }
   if (act === 'pick') {
     const r = await post('/control/select', { recipe: b.dataset.r });
     if (r && r.code === 'colab_setup') {     // the guide is where the next step is
@@ -8111,14 +8207,18 @@ document.addEventListener('click', async (e) => {
     say(r);
   } else if (act === 'go' && st && st.confirm) {
     const payload = { recipe: st.confirm.recipe, confirm: true };
-    if (st.confirm.existing_endpoint) payload.endpoint = st.confirm.existing_endpoint;
+    if (st.confirm.existing_endpoint) {
+      payload.endpoint = st.confirm.existing_endpoint;
+      payload.flush = Boolean(confirmFlush);
+    }
     const res = await post('/control/select', payload);
     if (res && res.ok) {
+      confirmFlushKey = null;
       if ($('recipe-dialog').open) $('recipe-dialog').close();
       if ($('pareto-dialog').open) $('pareto-dialog').close();
     }
     say(res);
-  } else if (act === 'cancel') say(await post('/control/cancel', {}));
+  } else if (act === 'cancel') { confirmFlushKey = null; say(await post('/control/cancel', {})); }
   else if (act === 'stop') say(await post('/control/stop', {}));
   else if (act === 'couple') say(await post('/control/couple', {}));
 });

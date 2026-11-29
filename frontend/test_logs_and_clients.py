@@ -104,10 +104,34 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
             self.assertEqual(res["code"], "confirm_required")
             self.assertTrue(res["warning"]["reuses_vm"])
             self.assertEqual(res["warning"]["existing_endpoint"], "gpu-t4-hm-ass1c0-qvox6oogm20w")
-            argv = c._up_argv(flat["t4/qwen3-8b-awq"], endpoint="gpu-t4-hm-ass1c0-qvox6oogm20w")
+            argv = c._up_argv(flat["t4/qwen3-8b-awq"], endpoint="gpu-t4-hm-ass1c0-qvox6oogm20w", flush=True)
             joined = " ".join(argv)
             self.assertIn("--endpoint", joined)
             self.assertIn("gpu-t4-hm-ass1c0-qvox6oogm20w", joined)
+            self.assertIn("--flush", joined)
+
+            # Hot-swap while stage == 'ready' is allowed with an explicit endpoint, blocked without one
+            c.state["stage"] = "ready"
+            c.state["live_model"] = "qwen3.8-flash-next-exl3"
+            c.known_endpoint = "gpu-g4-s-use5c0-1v9pxrtpfvn75"
+            c.state["machine"] = {"disk": {"free_gib": 129.2, "total_gib": 235.7}}
+            blocked = c.select("g4/nemotron35-lightning-nvfp4", confirm=False)
+            self.assertFalse(blocked["ok"])
+            self.assertEqual(blocked["code"], "stop_first")
+            swap_ok = c.select("g4/nemotron35-lightning-nvfp4", confirm=False, endpoint=c.known_endpoint)
+            self.assertTrue(swap_ok["ok"])
+            self.assertTrue(swap_ok["warning"]["hotswap"])
+            self.assertEqual(swap_ok["warning"]["disk_status"], "ok")
+            self.assertFalse(swap_ok["warning"]["flush"])
+            # When free disk is below recipe need, disk_status reports flush_needed and defaults flush=True
+            c.state["machine"] = {"disk": {"free_gib": 25.0, "total_gib": 235.7}}
+            swap_flush = c.select("g4/qwen38-fn", confirm=False, endpoint=c.known_endpoint)
+            self.assertTrue(swap_flush["ok"])
+            self.assertEqual(swap_flush["warning"]["disk_status"], "flush_needed")
+            self.assertTrue(swap_flush["warning"]["flush"])
+            c.state["stage"] = "idle"
+            c.state["confirm"] = None
+
             ref = c.refresh_sessions()
             self.assertTrue(ref["ok"])
             self.assertEqual(ref["code"], "sessions_refreshed")

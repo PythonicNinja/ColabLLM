@@ -63,6 +63,20 @@ else:
 PY
 command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=name,driver_version,compute_cap --format=csv,noheader | sed 's/^/  /' || true
 
+# ---------------------------------------------------- optional model cache flush
+if [ "${FLUSH_MODELS:-0}" = "1" ]; then
+  say "FLUSH_MODELS=1: stopping active servers and clearing cached model weights"
+  status "stage=flushing"
+  pkill -f 'api_serve[r].py' 2>/dev/null || true
+  pkill -f 'serve/serve[r].py --engine strata' 2>/dev/null || true
+  pkill -f 'vllm serv[e]' 2>/dev/null || true
+  pkill -f 'project-may[a]' 2>/dev/null || true
+  pkill -f 'cloudflare[d]' 2>/dev/null || true
+  sleep 2
+  rm -rf /content/exl3 /content/models /content/strata-data /content/Maya-data/models "${HF_HOME:-$HOME/.cache/huggingface}/hub"
+  df -h /content | tail -n 1 | sed 's/^/  disk after flush: /' || true
+fi
+
 # ------------------------------------------------------ a Strata recipe instead
 # Strata brings its own engine and server (strata.sh): the ExLlamaV3 runtime and the
 # EXL3 weights below are not for it. The env block at the end is shared.
