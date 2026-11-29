@@ -44,6 +44,7 @@ pkill -f 'cloudflare[d]' 2>/dev/null || true
 sleep 2
 
 status "stage=loading"
+SERVER_PID=""
 if [ "${ENGINE:-exl3}" = "maya" ]; then
   . /content/maya.sh
   say "starting Maya for ${RECIPE:-no recipe} (${MAYA_MODEL:-Maya-L}, context ${MAYA_CONTEXT:-32768})"
@@ -63,15 +64,25 @@ elif [ "${ENGINE:-exl3}" = "vllm" ]; then
 else
   say "starting the API for ${RECIPE:-no recipe} (${MODEL_ID:-?}: cache=${CACHE_SIZE:-262144} cq=${CACHE_QUANT:-4} ccs=${CPU_CACHE_GB:-0}GB rcs=${RECURRENT_CACHE_GB:-4}GB ndt=${NDT:-4} gcs=${GCS:-4096} vision=${VISION:-0} yarn=${YARN_FACTOR:-0})"
   nohup $PY -u /content/api_server.py --port "$PORT" > "$LOG" 2>&1 &
+  SERVER_PID=$!
   PROC='/content/api_server.py'
 fi
 
+server_alive() {
+  if [[ -n "${SERVER_PID:-}" ]]; then
+    kill -0 "$SERVER_PID" 2>/dev/null && return 0
+  fi
+  pgrep -f "$PROC" >/dev/null 2>&1
+}
+
+# Give the launched server (and execv wrappers like vllm_start) a moment before the first check
+sleep 3
 polls=120
 [[ "${ENGINE:-exl3}" == "maya" || "${VARIANT:-GPU}" == "TPU" ]] && polls=180  # Maya warm-up or TPU XLA compile
 for _ in $(seq 1 "$polls"); do
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:$PORT/health" || true)
   [[ "$code" == "200" ]] && break
-  if ! pgrep -f "$PROC" >/dev/null; then
+  if ! server_alive; then
     say "!! the model server died"; tail -80 "$LOG"; status "stage=serve_failed"; exit 1
   fi
   sleep 5

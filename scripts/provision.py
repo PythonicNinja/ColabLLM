@@ -301,10 +301,24 @@ def cmd_up(a) -> int:
                 % os.path.join(HERE, "provision.py"))
             return 0
         if stage in ("serve_failed", "serve_timeout"):
-            say("!! serve.sh reported stage=%s - see /content/serve.log on the VM" % stage)
+            say("!! serve.sh reported stage=%s - fetching /content/serve.log before stop" % stage)
+            with tempfile.TemporaryDirectory(prefix="collabosm-log-") as ld:
+                for rpath in ("/content/serve.log", "/content/bootstrap.log"):
+                    dest = os.path.join(ld, os.path.basename(rpath))
+                    colab(["download", "-s", session, rpath, dest], timeout=45)
+                    if os.path.exists(dest) and os.path.getsize(dest) > 0:
+                        lines = open(dest, encoding="utf-8", errors="replace").read().splitlines()[-60:]
+                        say("--- tail %s ---" % rpath)
+                        indented("\n".join(lines))
             return 8
         if stage == "ready_no_tunnel":
-            say("!! the API is healthy on the VM but no tunnel URL was published - see /content/tunnel.log")
+            say("!! the API is healthy on the VM but no tunnel URL was published - fetching /content/tunnel.log")
+            with tempfile.TemporaryDirectory(prefix="collabosm-log-") as ld:
+                dest = os.path.join(ld, "tunnel.log")
+                colab(["download", "-s", session, "/content/tunnel.log", dest], timeout=45)
+                if os.path.exists(dest) and os.path.getsize(dest) > 0:
+                    lines = open(dest, encoding="utf-8", errors="replace").read().splitlines()[-40:]
+                    indented("\n".join(lines))
             return 9
         rc, out = colab(["exec", "-s", session, "--timeout", "60", "-f",
                          os.path.join(HERE, "bootstrap_ok.py")], timeout=120)

@@ -138,5 +138,6 @@ if extra:
     argv += shlex.split(extra)
 os.execv(vllm_bin, argv)
 PY
+  SERVER_PID=$!
   VLLM_PROC='vllm serve'
 }
