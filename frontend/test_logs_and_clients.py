@@ -29,7 +29,7 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
         reg = recipe.load(str(ROOT / "recipes.json"))
         self.assertEqual(recipe.validate(reg), [])
         gpu_ids = [g["id"] for g in reg["gpus"]]
-        for gid in ("l4", "a100-40g", "a100-80g-hm", "g4", "h100"):
+        for gid in ("l4", "a100-40g", "a100-80g-hm", "g4", "h100", "tpu-v5e-1", "tpu-v6e-1"):
             self.assertIn(gid, gpu_ids)
         flat = {r["id"]: r for r in recipe.flat(reg)}
         # Artificial Analysis v5.0 intelligence scores propagate from models
@@ -41,6 +41,7 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
         # vLLM recipe emits expected env vars without leaking secrets
         env = recipe.launch_env(reg, "g4/nemotron35-lightning-nvfp4")
         self.assertEqual(env["ENGINE"], "vllm")
+        self.assertEqual(env["VARIANT"], "GPU")
         self.assertEqual(env["ACCELERATOR"], "G4")
         self.assertEqual(env["VLLM_MAX_LEN"], "262144")
         self.assertEqual(env["VLLM_KV_DTYPE"], "fp8")
@@ -48,12 +49,57 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
         self.assertEqual(env["VLLM_REASONING_PARSER"], "nemotron_v3")
         self.assertEqual(env["VLLM_TRUST_REMOTE_CODE"], "1")
 
-        # vllm.sh parses cleanly and never passes --api-key on CLI
+        # TPU v6e-1 & v5e-1 recipes emit Variant=TPU and vllm-tpu env vars
+        self.assertEqual(flat["tpu-v6e-1/gemma4-26b-a4b-fp8"]["variant"], "TPU")
+        tpu_env = recipe.launch_env(reg, "tpu-v6e-1/gemma4-26b-a4b-fp8")
+        self.assertEqual(tpu_env["VARIANT"], "TPU")
+        self.assertEqual(tpu_env["ACCELERATOR"], "V6E1")
+        self.assertEqual(tpu_env["SHAPE"], "st")
+        self.assertEqual(tpu_env["ENGINE"], "vllm")
+        self.assertEqual(tpu_env["VLLM_PKG"], "vllm-tpu")
+        self.assertEqual(tpu_env["VLLM_DEVICE"], "tpu")
+        self.assertEqual(tpu_env["VLLM_TP_SIZE"], "1")
+
+        tpu5_env = recipe.launch_env(reg, "tpu-v5e-1/gemma4-e2b")
+        self.assertEqual(tpu5_env["VARIANT"], "TPU")
+        self.assertEqual(tpu5_env["ACCELERATOR"], "V5E1")
+        self.assertEqual(tpu5_env["VLLM_DTYPE"], "bfloat16")
+
+        # restore.py infers TPU variant for V5E1/V6E1 and GPU otherwise
+        import restore
+        self.assertEqual(restore._infer_variant("V6E1"), "TPU")
+        self.assertEqual(restore._infer_variant("V5E1"), "TPU")
+        self.assertEqual(restore._infer_variant("A100"), "GPU")
+        self.assertEqual(restore._infer_variant("G4", "GPU"), "GPU")
+
+        # _parse_sessions recognizes TPU accelerators as active billing sessions
+        parsed = control._parse_sessions(
+            "[collabosm] m-tpu-123 | Hardware: V6E1 | Shape: Standard | Variant: TPU\n"
+        )
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0]["hardware"], "V6E1")
+        parsed_legacy = control._parse_sessions("V5E1  running\n")
+        self.assertEqual(parsed_legacy[0]["hardware"], "V5E1")
+
+        # Unassigned assign failure (billed=False) records 0 CU in ledger
+        with tempfile.TemporaryDirectory() as td:
+            c = control.Control(
+                str(ROOT), fake=True, state_dir=td, persist_ledger=False,
+                verbose=False, echo_logs=False,
+            )
+            c._open_session(flat["a100-80g/qwen38-fn"])
+            c.ledger["open"]["start"] -= 200.0
+            cu = c._close_session("failed", billed=False)
+            self.assertEqual(cu, 0.0)
+            self.assertEqual(c.ledger["closed_cu"], 0.0)
+
+        # vllm.sh, bootstrap.sh, serve.sh parse cleanly and never pass --api-key on CLI
         vllm_sh = (ROOT / "scripts" / "vllm.sh").read_text(encoding="utf-8")
         self.assertIn('VLLM_API_KEY="$KEY"', vllm_sh)
         self.assertNotIn("--api-key", vllm_sh)
-        chk = subprocess.run(["bash", "-n", str(ROOT / "scripts" / "vllm.sh")], capture_output=True, text=True)
-        self.assertEqual(chk.returncode, 0, chk.stderr)
+        for sh_name in ("vllm.sh", "bootstrap.sh", "serve.sh"):
+            chk = subprocess.run(["bash", "-n", str(ROOT / "scripts" / sh_name)], capture_output=True, text=True)
+            self.assertEqual(chk.returncode, 0, f"{sh_name}: {chk.stderr}")
 
 
 class ClientConfigTests(unittest.TestCase):

@@ -95,16 +95,25 @@ def describe(assignment):
     return "%s accel=%s shape=%s" % (assignment.endpoint, accel, attached_shape(assignment))
 
 
+TPU_ACCELERATORS = frozenset({"V5E1", "V6E1"})
+
+
+def _infer_variant(accelerator_name: str, explicit: str | None = None) -> str:
+    if explicit:
+        return explicit.upper()
+    return "TPU" if (accelerator_name or "").upper() in TPU_ACCELERATORS else "GPU"
+
+
 def register(state, SessionState, name, endpoint, token, url, accelerator, shape_note="",
-             assignment=None):
+             assignment=None, variant="GPU"):
     # with the token's expiry where the CLI keeps one (0.7): scripts/colab_record.py
     state.store.add(SessionState(name=name, token=token, url=url, endpoint=endpoint,
-                                 variant="GPU", accelerator=accelerator,
+                                 variant=variant, accelerator=accelerator,
                                  **(extra_fields(SessionState, assignment) if assignment else {})))
     try:
         state.history.log_event(name, "session_registered",
                                 {"endpoint": endpoint, "accelerator": accelerator,
-                                 "shape": shape_note})
+                                 "variant": variant, "shape": shape_note})
     except Exception:
         pass
 
@@ -132,22 +141,30 @@ def maybe_keepalive(state, name, endpoint, want):
         print("[restore] could not start keep-alive: %r" % exc)
 
 
-def _variant():
+def _variant(variant_name="GPU"):
     from colab_cli.commands.session import Variant
-    return Variant.GPU
+    return Variant.TPU if str(variant_name).upper() == "TPU" else Variant.GPU
 
 
-def create_high_ram(state, SessionState, name, accelerator, shape_code):
-    """Assign a new runtime, actually sending `shape=hm` (the upstream gap).
+def create_high_ram(state, SessionState, name, accelerator, shape_code, variant_name="GPU"):
+    """Assign a new GPU or TPU runtime, sending `shape=hm` when requested.
 
-    `st` sends no shape at all: Colab's default is the standard 40 GB shape (every
-    unpatched draw in colab.log came back machineShape 0), while `shape=st` itself
-    has never been sent and is not known to be accepted."""
+    `st` sends no shape at all: Colab's default is the standard shape (and single-shape
+    accelerators like L4, V5E1, V6E1 ignore `shape=hm`). Uses google-colab-cli 0.7.4+/0.8+'s
+    native `shape` parameter when available and falls back to patching `_build_assign_url`
+    for older CLI versions (google-colab-cli#47)."""
+    import inspect
     from urllib.parse import urljoin
 
     import requests
     from colab_cli import client as C
     from colab_cli.client import TUN_ENDPOINT, TooManyAssignmentsError, uuid_to_web_safe_base64
+
+    vname = _infer_variant(getattr(accelerator, "value", str(accelerator)), variant_name)
+    send_hm = (shape_code == "hm" and vname != "TPU"
+               and getattr(accelerator, "value", "").upper() not in ("L4", "V5E1", "V6E1"))
+    assign_sig = inspect.signature(state.client.assign)
+    native_shape = "shape" in assign_sig.parameters and hasattr(C, "Shape")
 
     orig = C.Client._build_assign_url
 
@@ -158,23 +175,38 @@ def create_high_ram(state, SessionState, name, accelerator, shape_code):
             params["variant"] = variant.value
         if accelerator:
             params["accelerator"] = accelerator.value
-        if shape_code == "hm":
-            params["shape"] = shape_code      # <-- the only added field
+        if send_hm:
+            params["shape"] = "hm"            # <-- the only added field
         return requests.Request("GET", url, params=params).prepare().url
 
-    C.Client._build_assign_url = _build
+    if not native_shape:
+        C.Client._build_assign_url = _build
     try:
-        res = state.client.assign(uuid.uuid4(), variant=_variant(), accelerator=accelerator)
+        kwargs = {"variant": _variant(vname), "accelerator": accelerator}
+        if native_shape:
+            kwargs["shape"] = C.Shape.HIGH_RAM if send_hm else None
+        res = state.client.assign(uuid.uuid4(), **kwargs)
     except TooManyAssignmentsError:
         raise SystemExit(3)
     except Exception as exc:
-        print("[restore] assign failed: %s: %s" % (type(exc).__name__, exc))
+        extra = ""
+        resp = getattr(exc, "response", None)
+        status_code = getattr(resp, "status_code", None)
+        body = (getattr(exc, "response_body", None) or "").strip()
+        if status_code:
+            extra += " [HTTP %s]" % status_code
+        if body:
+            one_line = " ".join(body.split())[:240]
+            extra += " body=%r" % one_line
+        print("[restore] assign failed: %s: %s%s" % (type(exc).__name__, exc, extra))
         raise SystemExit(4)
     finally:
-        C.Client._build_assign_url = orig
+        if not native_shape:
+            C.Client._build_assign_url = orig
 
     register(state, SessionState, name, res.endpoint, res.runtime_proxy_info.token,
-             res.runtime_proxy_info.url, accelerator.value, shape_code, assignment=res)
+             res.runtime_proxy_info.url, accelerator.value, shape_code, assignment=res,
+             variant=vname)
     granted = "?"
     try:
         for a in state.client.list_assignments():
@@ -182,7 +214,8 @@ def create_high_ram(state, SessionState, name, accelerator, shape_code):
                 granted = attached_shape(a)
     except Exception:
         pass
-    print("[restore] created %s endpoint=%s granted shape=%s" % (name, res.endpoint, granted))
+    print("[restore] created %s endpoint=%s variant=%s granted shape=%s"
+          % (name, res.endpoint, vname, granted))
     return res.endpoint, granted
 
 
@@ -223,9 +256,11 @@ def stop_session(colab, session):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="restore or create the collabosm A100-80GB box")
+    ap = argparse.ArgumentParser(description="restore or create a Colab GPU/TPU box")
     ap.add_argument("-n", "--name", default="collabosm")
     ap.add_argument("--accelerator", default="A100")
+    ap.add_argument("--variant", choices=["GPU", "TPU"], default=None,
+                    help="Colab runtime variant (default: inferred from accelerator)")
     ap.add_argument("--shape", choices=["hm", "st"], default="hm",
                     help="hm = HIGH_RAM (80 GB VRAM / 167 GB RAM), st = standard (40 GB)")
     ap.add_argument("--min-vram-gib", type=float, default=70.0,
@@ -241,6 +276,7 @@ def main():
     ap.add_argument("--no-verify", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
+    variant_name = _infer_variant(args.accelerator, args.variant)
 
     state, SessionState = _import_colab_cli()
     colab = colab_argv(args.colab)
@@ -273,7 +309,8 @@ def main():
         a = next(a for a in live if a.endpoint == mine.endpoint)
         keep_alive(state.client, mine.endpoint)          # 0.6 only; 0.7 has no ping
         register(state, SessionState, args.name, a.endpoint, a.runtime_proxy_info.token,
-                 a.runtime_proxy_info.url, args.accelerator, attached_shape(a), assignment=a)
+                 a.runtime_proxy_info.url, args.accelerator, attached_shape(a), assignment=a,
+                 variant=variant_name)
         print("[restore] re-issued token for existing registration: %s" % describe(a))
         maybe_keepalive(state, args.name, a.endpoint, args.keepalive)
         endpoint, granted, created = a.endpoint, attached_shape(a), False
@@ -286,7 +323,8 @@ def main():
             a = adopt[0]
             keep_alive(state.client, a.endpoint)
             register(state, SessionState, args.name, a.endpoint, a.runtime_proxy_info.token,
-                     a.runtime_proxy_info.url, args.accelerator, attached_shape(a), assignment=a)
+                     a.runtime_proxy_info.url, args.accelerator, attached_shape(a), assignment=a,
+                     variant=variant_name)
             print("[restore] adopted orphaned assignment %s (no new VM, no new billing)"
                   % describe(a))
             maybe_keepalive(state, args.name, a.endpoint, args.keepalive)
@@ -300,7 +338,8 @@ def main():
             if acc is None:
                 print("[restore] unknown accelerator %s" % args.accelerator)
                 return 2
-            endpoint, granted = create_high_ram(state, SessionState, args.name, acc, args.shape)
+            endpoint, granted = create_high_ram(
+                state, SessionState, args.name, acc, args.shape, variant_name=variant_name)
             created = True
 
     result = {"name": args.name, "endpoint": endpoint, "granted_shape": granted,

@@ -67,8 +67,8 @@ def _collabosm_heartbeat():
     up = read("/proc/uptime").split()
     beat["uptime_s"] = int(float(up[0])) if up else None
 
-    rows = sh("nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total,"
-              "temperature.gpu,power.draw --format=csv,noheader,nounits").splitlines()
+    rows = sh("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total,"
+              "temperature.gpu,power.draw --format=csv,noheader,nounits || true").splitlines()
     parts = [p.strip() for p in rows[0].split(",")] if rows else []
     beat["gpu"] = (dict(zip(("util_pct", "mem_used_mib", "mem_total_mib", "temp_c", "power_w"),
                             map(num, parts))) if len(parts) == 5 else None)
@@ -86,8 +86,8 @@ def _collabosm_heartbeat():
         beat["disk_free_gib"] = None
 
     # the model server, from inside the VM: no tunnel in the way
-    # ours (api_server.py), or the Strata-derived server used by Strata and Maya
-    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata'"))}
+    # ours (api_server.py), Strata/Maya, or vLLM (GPU/TPU)
+    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata|vllm serve'"))}
     code, _, ms = http("http://127.0.0.1:%d/health" % port)
     server.update(health=code, ms=ms)
     key = read("/content/api-key.txt")

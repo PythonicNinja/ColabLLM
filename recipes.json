@@ -75,6 +75,38 @@
         "cu_per_hour": {"v": 18.00, "measured": false, "src": "Colab Pro+ H100 reported rate (~18+ CU/h); not measured via ccu-info here"},
         "vram": {"v": 80, "unit": "GiB", "measured": false, "src": "NVIDIA H100 80 GB HBM3 (native FP8); not probed here"}
       }
+    },
+    {
+      "id": "tpu-v5e-1",
+      "card": "TPU v5e-1 · 16G",
+      "accelerator": "V5E1",
+      "variant": "TPU",
+      "shape": "st",
+      "vram_gb": 16,
+      "ram_gb": 47,
+      "min_vram_gib": 14,
+      "cu_per_hour": 2.95,
+      "facts": {
+        "cu_per_hour": {"v": 2.95, "measured": false, "src": "Colab TPU v5e-1 reported range (~2.9–3.0 CU/h); not measured via ccu-info here"},
+        "vram": {"v": 15.75, "unit": "GiB", "measured": false, "src": "Google Cloud TPU v5e single-chip 16 GB HBM (~15.75 GiB usable, 819 GB/s); not probed here"},
+        "ram": {"v": 47, "unit": "GiB", "measured": false, "src": "Colab v5e-1 host VM RAM; not probed here"}
+      }
+    },
+    {
+      "id": "tpu-v6e-1",
+      "card": "TPU v6e-1 · 32G",
+      "accelerator": "V6E1",
+      "variant": "TPU",
+      "shape": "st",
+      "vram_gb": 32,
+      "ram_gb": 173,
+      "min_vram_gib": 28,
+      "cu_per_hour": 4.05,
+      "facts": {
+        "cu_per_hour": {"v": 4.05, "measured": false, "src": "Colab TPU v6e-1 (Trillium) reported range (~4.0–4.1 CU/h); not measured via ccu-info here"},
+        "vram": {"v": 31.25, "unit": "GiB", "measured": false, "src": "Google Cloud TPU v6e Trillium single-chip 32 GB HBM (~31.25 GiB usable, 1,600 GB/s); not probed here"},
+        "ram": {"v": 173, "unit": "GiB", "measured": false, "src": "Colab v6e-1 host VM RAM; not probed here"}
+      }
     }
   ],
   "models": [
@@ -428,6 +460,227 @@
         "tool_call_parser": "qwen3_coder",
         "reasoning_parser": "nemotron_v3",
         "trust_remote_code": true
+      }
+    },
+    {
+      "id": "gemma4-26b-a4b-fp8",
+      "name": "Gemma 4 26B A4B",
+      "short": "FP8 · vLLM-TPU",
+      "params": "26B-A4B MoE",
+      "quant": "FP8 dynamic (RedHatAI), on vLLM-TPU",
+      "engine": "vllm",
+      "repo": "RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic",
+      "branch": "main",
+      "revision": "ed35d7abe5d940da41b4ff06eb482feb0be8cb44",
+      "dir": "/content/models/gemma4-26b-a4b-fp8",
+      "served_id": "gemma-4-26b-a4b-fp8",
+      "bytes": 28641731036,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "pkg": "vllm-tpu",
+        "device": "tpu",
+        "tensor_parallel_size": 1,
+        "max_model_len": 32768,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 1,
+        "prefix_caching": true,
+        "tool_call_parser": "gemma4",
+        "reasoning_parser": "gemma4"
+      }
+    },
+    {
+      "id": "qwen3-14b-fp8",
+      "name": "Qwen3-14B",
+      "short": "FP8 · vLLM-TPU",
+      "params": "14B dense",
+      "quant": "Official FP8 (Qwen), on vLLM-TPU",
+      "engine": "vllm",
+      "repo": "Qwen/Qwen3-14B-FP8",
+      "branch": "main",
+      "revision": "9a283b4a5efbc09ce247e0ae5b02b744739e525a",
+      "dir": "/content/models/qwen3-14b-fp8",
+      "served_id": "qwen3-14b-fp8",
+      "bytes": 16326253296,
+      "native_ctx": 40960,
+      "vision": false,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "pkg": "vllm-tpu",
+        "device": "tpu",
+        "tensor_parallel_size": 1,
+        "max_model_len": 40960,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 2,
+        "prefix_caching": true,
+        "tool_call_parser": "hermes",
+        "reasoning_parser": "qwen3"
+      }
+    },
+    {
+      "id": "gemma4-e4b",
+      "name": "Gemma 4 E4B",
+      "short": "BF16 · vLLM-TPU",
+      "params": "E4B multimodal",
+      "quant": "Google official BF16, on vLLM-TPU",
+      "engine": "vllm",
+      "repo": "google/gemma-4-E4B-it",
+      "branch": "main",
+      "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+      "dir": "/content/models/gemma4-e4b",
+      "served_id": "gemma-4-e4b",
+      "bytes": 15992595884,
+      "native_ctx": 131072,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "pkg": "vllm-tpu",
+        "device": "tpu",
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 65536,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 2,
+        "prefix_caching": true,
+        "tool_call_parser": "gemma4",
+        "reasoning_parser": "gemma4"
+      }
+    },
+    {
+      "id": "qwen35-9b",
+      "name": "Qwen3.5-9B",
+      "short": "BF16 · vLLM-TPU",
+      "params": "9B dense multimodal",
+      "quant": "Official BF16 (Qwen), on vLLM-TPU",
+      "engine": "vllm",
+      "repo": "Qwen/Qwen3.5-9B",
+      "branch": "main",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "dir": "/content/models/qwen35-9b",
+      "served_id": "qwen3.5-9b",
+      "bytes": 19306310880,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": true,
+      "vllm": {
+        "pkg": "vllm-tpu",
+        "device": "tpu",
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 65536,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 2,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen3_coder",
+        "reasoning_parser": "qwen3"
+      }
+    },
+    {
+      "id": "qwen3-8b-fp8",
+      "name": "Qwen3-8B",
+      "short": "FP8 · vLLM-TPU",
+      "params": "8B dense",
+      "quant": "Official FP8 (Qwen), on vLLM-TPU",
+      "engine": "vllm",
+      "repo": "Qwen/Qwen3-8B-FP8",
+      "branch": "main",
+      "revision": "220b46e3b2180893580a4454f21f22d3ebb187d3",
+      "dir": "/content/models/qwen3-8b-fp8",
+      "served_id": "qwen3-8b-fp8",
+      "bytes": 9436628784,
+      "native_ctx": 40960,
+      "vision": false,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "pkg": "vllm-tpu",
+        "device": "tpu",
+        "tensor_parallel_size": 1,
+        "max_model_len": 32768,
+        "gpu_memory_utilization": 0.88,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 2,
+        "prefix_caching": true,
+        "tool_call_parser": "hermes",
+        "reasoning_parser": "qwen3"
+      }
+    },
+    {
+      "id": "gemma4-e2b",
+      "name": "Gemma 4 E2B",
+      "short": "BF16 · vLLM-TPU",
+      "params": "E2B multimodal",
+      "quant": "Google official BF16, on vLLM-TPU",
+      "engine": "vllm",
+      "repo": "google/gemma-4-E2B-it",
+      "branch": "main",
+      "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+      "dir": "/content/models/gemma4-e2b",
+      "served_id": "gemma-4-e2b",
+      "bytes": 10246621918,
+      "native_ctx": 131072,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": false,
+      "vllm": {
+        "pkg": "vllm-tpu",
+        "device": "tpu",
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 32768,
+        "gpu_memory_utilization": 0.88,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 2,
+        "prefix_caching": true,
+        "tool_call_parser": "gemma4",
+        "reasoning_parser": "gemma4"
+      }
+    },
+    {
+      "id": "qwen35-4b",
+      "name": "Qwen3.5-4B",
+      "short": "BF16 · vLLM-TPU",
+      "params": "4B dense multimodal",
+      "quant": "Official BF16 (Qwen), on vLLM-TPU",
+      "engine": "vllm",
+      "repo": "Qwen/Qwen3.5-4B",
+      "branch": "main",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "dir": "/content/models/qwen35-4b",
+      "served_id": "qwen3.5-4b",
+      "bytes": 9319828096,
+      "native_ctx": 262144,
+      "vision": true,
+      "mtp": false,
+      "ngram": false,
+      "recurrent": true,
+      "vllm": {
+        "pkg": "vllm-tpu",
+        "device": "tpu",
+        "dtype": "bfloat16",
+        "tensor_parallel_size": 1,
+        "max_model_len": 32768,
+        "gpu_memory_utilization": 0.88,
+        "kv_cache_dtype": "auto",
+        "max_num_seqs": 2,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen3_coder",
+        "reasoning_parser": "qwen3"
       }
     }
   ],
@@ -919,6 +1172,153 @@
         "context": {"v": 262144, "measured": false, "src": "full native 262K context window with native Hopper FP8"},
         "vision": {"v": true, "measured": false, "src": "Qwen3.8-27B multimodal via vLLM; not measured on Colab H100"},
         "eta_min": {"v": 12, "measured": false, "src": "estimated vLLM install + 29.2 GiB HF download on H100"}
+      }
+    },
+    {
+      "id": "tpu-v6e-1/gemma4-26b-a4b-fp8",
+      "gpu": "tpu-v6e-1",
+      "model": "gemma4-26b-a4b-fp8",
+      "status": "unmeasured",
+      "eta_min": 14,
+      "env": {
+        "VLLM_MAX_LEN": 32768,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "fp8",
+        "VLLM_MAX_SEQS": 1
+      },
+      "facts": {
+        "weights": {"v": 26.67, "unit": "GiB", "measured": true, "src": "28,641,731,036 B at RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic@ed35d7ab (Hugging Face tree)"},
+        "vram_mib": {"v": 30000, "measured": false, "src": "estimated: 26.7 GiB FP8 weights + FP8 KV at 32K on 32 GB TPU v6e-1 HBM"},
+        "decode_tps": {"v": 115.0, "measured": false, "src": "bandwidth-scaled estimate for 4B active FP8 MoE on TPU v6e Trillium (1,600 GB/s HBM); not yet measured on Colab v6e-1"},
+        "context": {"v": 32768, "measured": false, "src": "conservative 32K context to leave headroom for XLA compilation buffers in 32 GB HBM"},
+        "vision": {"v": true, "measured": false, "src": "Gemma 4 native vision via vLLM-TPU; not yet measured on Colab v6e-1"},
+        "eta_min": {"v": 14, "measured": false, "src": "estimated vllm-tpu install + 26.7 GiB HF download + XLA compile warmup on v6e-1"}
+      }
+    },
+    {
+      "id": "tpu-v6e-1/qwen3-14b-fp8",
+      "gpu": "tpu-v6e-1",
+      "model": "qwen3-14b-fp8",
+      "status": "unmeasured",
+      "eta_min": 11,
+      "env": {
+        "VLLM_MAX_LEN": 40960,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "fp8",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 15.21, "unit": "GiB", "measured": true, "src": "16,326,253,296 B at Qwen/Qwen3-14B-FP8@9a283b4a (Hugging Face tree)"},
+        "vram_mib": {"v": 22000, "measured": false, "src": "estimated: 15.2 GiB FP8 weights + FP8 KV at 40K on 32 GB TPU v6e-1 HBM"},
+        "decode_tps": {"v": 75.0, "measured": false, "src": "bandwidth-scaled estimate for 15.2 GiB FP8 dense on TPU v6e Trillium (1,600 GB/s HBM); not yet measured on Colab v6e-1"},
+        "context": {"v": 40960, "measured": false, "src": "full native 40,960 context on 32 GB HBM"},
+        "vision": {"v": false, "measured": true, "src": "Qwen3-14B is text-only"},
+        "eta_min": {"v": 11, "measured": false, "src": "estimated vllm-tpu install + 15.2 GiB HF download + XLA warmup on v6e-1"}
+      }
+    },
+    {
+      "id": "tpu-v6e-1/gemma4-e4b",
+      "gpu": "tpu-v6e-1",
+      "model": "gemma4-e4b",
+      "status": "unmeasured",
+      "eta_min": 11,
+      "env": {
+        "VLLM_MAX_LEN": 65536,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 14.89, "unit": "GiB", "measured": true, "src": "15,992,595,884 B at google/gemma-4-E4B-it@4ecc2ba6 (Hugging Face tree)"},
+        "vram_mib": {"v": 22500, "measured": false, "src": "estimated: 14.9 GiB BF16 weights + KV at 65K on 32 GB TPU v6e-1 HBM"},
+        "decode_tps": {"v": 95.0, "measured": false, "src": "bandwidth-scaled estimate for Gemma 4 E4B BF16 on TPU v6e Trillium (1,600 GB/s HBM); not yet measured on Colab v6e-1"},
+        "context": {"v": 65536, "measured": false, "src": "65K context configured (native 131K) on 32 GB HBM"},
+        "vision": {"v": true, "measured": false, "src": "Gemma 4 E4B native multimodal via vLLM-TPU; not yet measured on Colab v6e-1"},
+        "eta_min": {"v": 11, "measured": false, "src": "estimated vllm-tpu install + 14.9 GiB HF download + XLA warmup on v6e-1"}
+      }
+    },
+    {
+      "id": "tpu-v6e-1/qwen35-9b",
+      "gpu": "tpu-v6e-1",
+      "model": "qwen35-9b",
+      "status": "unmeasured",
+      "eta_min": 12,
+      "env": {
+        "VLLM_MAX_LEN": 65536,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 17.98, "unit": "GiB", "measured": true, "src": "19,306,310,880 B at Qwen/Qwen3.5-9B@c2022362 (Hugging Face tree)"},
+        "vram_mib": {"v": 24500, "measured": false, "src": "estimated: 18.0 GiB BF16 weights + KV at 65K on 32 GB TPU v6e-1 HBM"},
+        "decode_tps": {"v": 68.0, "measured": false, "src": "bandwidth-scaled estimate for 18 GiB BF16 dense on TPU v6e Trillium (1,600 GB/s HBM); not yet measured on Colab v6e-1"},
+        "context": {"v": 65536, "measured": false, "src": "65K context configured (native 262K) on 32 GB HBM"},
+        "vision": {"v": true, "measured": false, "src": "Qwen3.5-9B native multimodal via vLLM-TPU; not yet measured on Colab v6e-1"},
+        "eta_min": {"v": 12, "measured": false, "src": "estimated vllm-tpu install + 18.0 GiB HF download + XLA warmup on v6e-1"}
+      }
+    },
+    {
+      "id": "tpu-v5e-1/qwen3-8b-fp8",
+      "gpu": "tpu-v5e-1",
+      "model": "qwen3-8b-fp8",
+      "status": "unmeasured",
+      "eta_min": 10,
+      "env": {
+        "VLLM_MAX_LEN": 32768,
+        "VLLM_GPU_UTIL": 0.88,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 8.79, "unit": "GiB", "measured": true, "src": "9,436,628,784 B at Qwen/Qwen3-8B-FP8@220b46e3 (Hugging Face tree)"},
+        "vram_mib": {"v": 13000, "measured": false, "src": "estimated: 8.8 GiB FP8 weights + KV at 32K on 16 GB TPU v5e-1 HBM"},
+        "decode_tps": {"v": 65.0, "measured": false, "src": "bandwidth-scaled estimate for 8.8 GiB FP8 dense on TPU v5e (819 GB/s HBM); not yet measured on Colab v5e-1"},
+        "context": {"v": 32768, "measured": false, "src": "32K context configured on 16 GB HBM"},
+        "vision": {"v": false, "measured": true, "src": "Qwen3-8B is text-only"},
+        "eta_min": {"v": 10, "measured": false, "src": "estimated vllm-tpu install + 8.8 GiB HF download + XLA warmup on v5e-1"}
+      }
+    },
+    {
+      "id": "tpu-v5e-1/gemma4-e2b",
+      "gpu": "tpu-v5e-1",
+      "model": "gemma4-e2b",
+      "status": "unmeasured",
+      "eta_min": 10,
+      "env": {
+        "VLLM_MAX_LEN": 32768,
+        "VLLM_GPU_UTIL": 0.88,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 9.54, "unit": "GiB", "measured": true, "src": "10,246,621,918 B at google/gemma-4-E2B-it@4adf1574 (Hugging Face tree)"},
+        "vram_mib": {"v": 13500, "measured": false, "src": "estimated: 9.5 GiB BF16 weights + KV at 32K on 16 GB TPU v5e-1 HBM"},
+        "decode_tps": {"v": 70.0, "measured": false, "src": "bandwidth-scaled estimate for Gemma 4 E2B BF16 on TPU v5e (819 GB/s HBM); not yet measured on Colab v5e-1"},
+        "context": {"v": 32768, "measured": false, "src": "32K context configured (native 131K) on 16 GB HBM"},
+        "vision": {"v": true, "measured": false, "src": "Gemma 4 E2B native multimodal via vLLM-TPU; not yet measured on Colab v5e-1"},
+        "eta_min": {"v": 10, "measured": false, "src": "estimated vllm-tpu install + 9.5 GiB HF download + XLA warmup on v5e-1"}
+      }
+    },
+    {
+      "id": "tpu-v5e-1/qwen35-4b",
+      "gpu": "tpu-v5e-1",
+      "model": "qwen35-4b",
+      "status": "unmeasured",
+      "eta_min": 10,
+      "env": {
+        "VLLM_MAX_LEN": 32768,
+        "VLLM_GPU_UTIL": 0.88,
+        "VLLM_KV_DTYPE": "auto",
+        "VLLM_MAX_SEQS": 2
+      },
+      "facts": {
+        "weights": {"v": 8.68, "unit": "GiB", "measured": true, "src": "9,319,828,096 B at Qwen/Qwen3.5-4B@851bf6e8 (Hugging Face tree)"},
+        "vram_mib": {"v": 12800, "measured": false, "src": "estimated: 8.7 GiB BF16 weights + KV at 32K on 16 GB TPU v5e-1 HBM"},
+        "decode_tps": {"v": 72.0, "measured": false, "src": "bandwidth-scaled estimate for 8.7 GiB BF16 dense on TPU v5e (819 GB/s HBM); not yet measured on Colab v5e-1"},
+        "context": {"v": 32768, "measured": false, "src": "32K context configured (native 262K) on 16 GB HBM"},
+        "vision": {"v": true, "measured": false, "src": "Qwen3.5-4B native multimodal via vLLM-TPU; not yet measured on Colab v5e-1"},
+        "eta_min": {"v": 10, "measured": false, "src": "estimated vllm-tpu install + 8.7 GiB HF download + XLA warmup on v5e-1"}
       }
     }
   ]

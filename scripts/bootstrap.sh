@@ -43,17 +43,25 @@ say()  { echo "[boot $(date -u +%H:%M:%S)] $*"; }
 status() { echo "$*" > /content/STATUS; }
 
 # ---------------------------------------------------------------- the image
-say "image probe"
+say "image probe (variant=${VARIANT:-GPU})"
 status "stage=probing"
-python - <<'PY' || fail "image probe"
-import json, sys
-try:
-    import torch
-    print("python", sys.version.split()[0], "torch", torch.__version__, "cuda", torch.version.cuda)
-except Exception as e:
-    raise SystemExit("torch missing: %r" % e)
+python3 - <<'PY' || fail "image probe"
+import os, sys
+variant = os.environ.get("VARIANT", "GPU").upper()
+if variant == "TPU":
+    try:
+        import jax
+        print("python", sys.version.split()[0], "jax", jax.__version__, "devices", jax.devices())
+    except Exception as e:
+        raise SystemExit("jax/TPU missing: %r" % e)
+else:
+    try:
+        import torch
+        print("python", sys.version.split()[0], "torch", torch.__version__, "cuda", torch.version.cuda)
+    except Exception as e:
+        raise SystemExit("torch missing: %r" % e)
 PY
-nvidia-smi --query-gpu=name,driver_version,compute_cap --format=csv,noheader | sed 's/^/  /' || true
+command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=name,driver_version,compute_cap --format=csv,noheader | sed 's/^/  /' || true
 
 # ------------------------------------------------------ a Strata recipe instead
 # Strata brings its own engine and server (strata.sh): the ExLlamaV3 runtime and the
@@ -133,12 +141,13 @@ fi   # ExLlamaV3 / Strata
 # Everything serve.sh (and a later restart of it) launches with: the recipe's
 # settings as up.sh resolved them, overrides included.
 status "stage=env"
-fixed="RECIPE ENGINE MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_SIZE CACHE_QUANT CPU_CACHE_GB
+fixed="RECIPE ENGINE VARIANT MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_SIZE CACHE_QUANT CPU_CACHE_GB
        RECURRENT_CACHE_GB NDT GCS PORT VISION YARN_FACTOR CONCURRENCY MTP NGRAM
        MAYA_DIR MAYA_DATA_DIR MAYA_MODEL_DIR MAYA_REPO MAYA_COMMIT MAYA_MODEL MAYA_MODEL_REPO
        MAYA_MODEL_REVISION MAYA_CONTEXT MAYA_RESERVE_MB MAYA_GPU MAYA_MIN_DISK_GIB MAYA_MIN_VRAM_GIB MAYA_ENGINE
-       VLLM_PKG VLLM_MAX_LEN VLLM_GPU_UTIL VLLM_KV_DTYPE VLLM_MAX_SEQS VLLM_MAX_BATCHED_TOKENS
-       VLLM_PREFIX_CACHE VLLM_TOOL_PARSER VLLM_REASONING_PARSER VLLM_TRUST_REMOTE_CODE VLLM_EXTRA_ARGS"
+       VLLM_PKG VLLM_DEVICE VLLM_DTYPE VLLM_TP_SIZE VLLM_ATTENTION_BACKEND VLLM_MAX_LEN VLLM_GPU_UTIL
+       VLLM_KV_DTYPE VLLM_MAX_SEQS VLLM_MAX_BATCHED_TOKENS VLLM_PREFIX_CACHE VLLM_TOOL_PARSER
+       VLLM_REASONING_PARSER VLLM_TRUST_REMOTE_CODE VLLM_EXTRA_ARGS"
 {
   for k in $fixed; do printf '%s=%q\n' "$k" "${!k-}"; done
   # and whatever else the recipe carries (EXL3_VISION_PINNED, ...), as up.sh wrote it
@@ -151,6 +160,6 @@ fixed="RECIPE ENGINE MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_SIZE CAC
 } > /content/collabosm.env
 say "wrote /content/collabosm.env (recipe ${RECIPE:-none})"
 du -sh "$MODEL_DIR" 2>/dev/null || true
-nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader || true
+command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader || true
 echo "BOOTSTRAP_OK"
 status "stage=bootstrapped"

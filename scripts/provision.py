@@ -187,14 +187,19 @@ def cmd_up(a) -> int:
     for k, v in registry.launch_env(registry.load(), rid).items():
         E.setdefault(k, v)                       # a variable set by the caller wins
     try:
-        # Source builds are slower than the verified prebuilt engine; leave enough
-        # room for compilation without changing the timeout on unrelated recipes.
-        wait_min = float(E.get("WAIT_MIN") or (120 if E.get("ENGINE") == "maya" else (75 if E.get("STRATA_BUILD") == "1" else 50)))
+        # Source builds and TPU XLA warmup are slower than prebuilt GPU recipes; leave
+        # enough room for compilation without changing the timeout on unrelated recipes.
+        default_wait = (
+            120 if E.get("ENGINE") == "maya"
+            else (75 if (E.get("STRATA_BUILD") == "1" or E.get("VARIANT") == "TPU") else 50)
+        )
+        wait_min = float(E.get("WAIT_MIN") or default_wait)
     except ValueError:
         say("!! WAIT_MIN must be a number")
         return 2
-    say("recipe %s: %s shape=%s (>= %s GiB) · %s@%s"
-        % (rid, E["ACCELERATOR"], E["SHAPE"], E["MIN_VRAM_GIB"], E["MODEL_REPO"],
+    variant = E.get("VARIANT") or "GPU"
+    say("recipe %s: %s (%s) shape=%s (>= %s GiB) · %s@%s"
+        % (rid, E["ACCELERATOR"], variant, E["SHAPE"], E["MIN_VRAM_GIB"], E["MODEL_REPO"],
            E["MODEL_REVISION"][:12]))
     if E.get("ENGINE") == "strata":
         say("  Strata %s @ %s: %s, context=%s kv=%s vision=%s, CUDA %s%s"
@@ -203,8 +208,10 @@ def cmd_up(a) -> int:
                E.get("STRATA_VISION") or "none", E.get("STRATA_CUDA") or "?",
                ", engine " + E["STRATA_ENGINE_ARGS"] if E.get("STRATA_ENGINE_ARGS") else ""))
     elif E.get("ENGINE") == "vllm":
-        say("  vLLM: max_len=%s kv=%s util=%s tool_parser=%s reasoning_parser=%s"
-            % (E.get("VLLM_MAX_LEN") or "?", E.get("VLLM_KV_DTYPE") or "auto",
+        say("  vLLM: device=%s dtype=%s max_len=%s kv=%s util=%s tool_parser=%s reasoning_parser=%s"
+            % (E.get("VLLM_DEVICE") or ("tpu" if variant == "TPU" else "cuda"),
+               E.get("VLLM_DTYPE") or "auto",
+               E.get("VLLM_MAX_LEN") or "?", E.get("VLLM_KV_DTYPE") or "auto",
                E.get("VLLM_GPU_UTIL") or "0.90", E.get("VLLM_TOOL_PARSER") or "none",
                E.get("VLLM_REASONING_PARSER") or "none"))
     else:
@@ -214,10 +221,11 @@ def cmd_up(a) -> int:
                E.get("VISION") or "0", E.get("YARN_FACTOR") or "0"))
 
     # ---- 1. the box
-    say("restoring/creating the %s box, shape %s (session: %s)" % (E["ACCELERATOR"], E["SHAPE"], session))
+    say("restoring/creating the %s (%s) box, shape %s (session: %s)"
+        % (E["ACCELERATOR"], variant, E["SHAPE"], session))
     restore_args = [cli_python(), os.path.join(HERE, "restore.py"), "-n", session,
-                    "--accelerator", E["ACCELERATOR"], "--shape", E["SHAPE"],
-                    "--min-vram-gib", E["MIN_VRAM_GIB"]]
+                    "--accelerator", E["ACCELERATOR"], "--variant", variant,
+                    "--shape", E["SHAPE"], "--min-vram-gib", E["MIN_VRAM_GIB"]]
     if E.get("STRATA_BUILD") == "1":
         # This pairing is specifically the 40 GiB card, not the high-memory A100.
         restore_args.extend(["--max-vram-gib", "45"])

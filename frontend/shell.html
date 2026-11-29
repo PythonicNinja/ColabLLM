@@ -73,36 +73,58 @@
 
   /* ---- header -------------------------------------------------------- */
   header {
-    flex: none; height: 52px; display: flex; align-items: center; gap: 12px;
+    flex: none; height: 52px; display: flex; align-items: center; gap: 10px;
     padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--bg);
   }
-  .brand { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
-  .mark { width: 20px; height: 20px; border-radius: 6px; background: var(--fg); display: grid; place-items: center; flex: none; }
+  .brand { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; letter-spacing: -.015em; }
+  .mark {
+    width: 22px; height: 22px; border-radius: 7px; background: var(--fg);
+    display: grid; place-items: center; flex: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+  }
   .mark::after { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--bg); }
   .closed { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 14px; padding: 0 16px; text-align: center; color: var(--muted); font-size: 14px; }
   .status {
-    display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 42vw; height: 28px;
-    padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 12.5px;
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 34vw; height: 28px;
+    padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 12px;
+    background: var(--soft);
   }
   .status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; }
-  .dot.on { background: var(--fg); border-color: var(--fg); }
+  .dot.on { background: #22c55e; border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .18); }
   .dot.busy { border-color: var(--fg); animation: breathe 1.4s ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px var(--ring); } }
   .spacer { flex: 1; }
-  .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 9px; }
+  .cmd-trigger {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 11px;
+    border: 1px solid var(--line-strong); border-radius: 9px; background: var(--soft);
+    color: var(--muted); font-size: 12px; cursor: pointer;
+    transition: border-color .15s, background-color .15s, color .15s;
+  }
+  .cmd-trigger:hover { border-color: var(--fg); color: var(--fg); background: var(--raise); }
+  .cmd-trigger .ico { width: 13px; height: 13px; color: var(--muted); }
+  .cmd-trigger span { white-space: nowrap; }
+  kbd {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px;
+    padding: 0 5px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--raise); color: var(--muted); font: 600 10.5px/1 var(--mono);
+    letter-spacing: .01em; white-space: nowrap;
+  }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--soft); }
   .seg button {
     height: 26px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 7px;
     background: transparent; color: var(--muted); font-size: 12px; font-weight: 550; cursor: pointer;
+    transition: background-color .15s, color .15s;
   }
   .seg button:hover { color: var(--fg); }
   .seg button[aria-pressed="true"] { background: var(--inv-bg); color: var(--inv-fg); }
   .icon-btn {
     width: 32px; height: 32px; display: grid; place-items: center; flex: none; cursor: pointer;
     border: 1px solid var(--line-strong); border-radius: 9px; background: transparent;
+    transition: border-color .15s, background-color .15s;
   }
-  .icon-btn:hover { border-color: var(--fg); }
+  .icon-btn:hover { border-color: var(--fg); background: var(--soft); }
 
   /* ---- buttons and small parts --------------------------------------- */
   .btn {
@@ -271,12 +293,47 @@
   .guide pre.log { margin-top: 10px; max-height: 120px; }
   .guide + .fine { margin-top: 4px; }
 
-  /* ---- GPUs ------------------------------------------------------------ */
-  .gpu { padding: 14px; border: 1px solid var(--line-strong); border-radius: 12px; }
+  /* ---- GPUs & TPUs ----------------------------------------------------- */
+  .hw-bar {
+    display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;
+  }
+  .hw-tabs { display: flex; align-items: center; gap: 6px; }
+  .hw-tabs .seg { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .hw-tabs .seg button { height: 24px; min-width: 0; padding: 0 6px; font-size: 11px; }
+  .hw-search-wrap { position: relative; display: flex; align-items: center; }
+  .hw-search-wrap .ico {
+    position: absolute; left: 10px; width: 13px; height: 13px; color: var(--muted); pointer-events: none;
+  }
+  .hw-search {
+    width: 100%; height: 32px; padding: 0 34px 0 30px; border: 1px solid var(--line-strong);
+    border-radius: 9px; background: var(--raise); color: var(--fg); font: inherit; font-size: 12px;
+    transition: border-color .15s, background-color .15s;
+  }
+  .hw-search::placeholder { color: var(--faint); }
+  .hw-search:hover, .hw-search:focus { border-color: var(--fg); }
+  .hw-search-wrap kbd {
+    position: absolute; right: 7px; min-width: 18px; height: 18px; font-size: 10px; pointer-events: none;
+  }
+  .hw-empty {
+    padding: 20px 14px; text-align: center; border: 1px dashed var(--line-strong);
+    border-radius: 12px; color: var(--muted); font-size: 12px;
+  }
+  .hw-empty .btn { width: auto; height: 28px; margin-top: 10px; font-size: 11.5px; }
+  .gpu {
+    padding: 14px; border: 1px solid var(--line-strong); border-radius: 13px;
+    background: var(--raise);
+    transition: border-color .16s ease, box-shadow .16s ease;
+  }
+  .gpu:hover { border-color: rgba(243, 239, 230, .28); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gpu:hover { border-color: rgba(27, 26, 24, .34); }
+  }
+  :root[data-theme="dark"] .gpu:hover { border-color: rgba(27, 26, 24, .34); }
   .gpu + .gpu { margin-top: 10px; }
-  .gpu.sel { border-color: var(--fg); }
+  .gpu.sel { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
   .gpu .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .gpu .top b { font-size: 14px; font-weight: 650; }
+  .gpu .top-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+  .gpu .top b { font-size: 13.5px; font-weight: 650; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gpu .chips { margin-top: 10px; gap: 5px; }
   .gpu .chip { padding: 0 8px; gap: 5px; }
   .pick { position: relative; display: block; margin-top: 12px; }
@@ -563,14 +620,153 @@
     }
   }
 
+  /* ---- Command Palette (Cmd+K) & Help modal (?) ------------------------- */
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  dialog#cmd-dialog, dialog#help-dialog {
+    padding: 0; border: 1px solid var(--line-strong); border-radius: 16px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    max-width: none; overflow: hidden;
+  }
+  dialog#cmd-dialog {
+    width: min(620px, calc(100vw - 28px)); max-height: 78vh;
+    margin-top: min(11vh, 96px);
+  }
+  dialog#help-dialog {
+    width: min(680px, calc(100vw - 28px)); max-height: 84vh;
+  }
+  dialog#cmd-dialog[open], dialog#help-dialog[open] { display: flex; flex-direction: column; }
+  dialog#cmd-dialog:modal, dialog#help-dialog:modal { overscroll-behavior: contain; }
+  .cmd-head {
+    flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    border-bottom: 1px solid var(--line); background: var(--raise);
+  }
+  .cmd-head .ico { width: 16px; height: 16px; color: var(--muted); }
+  .cmd-head input {
+    flex: 1; min-width: 0; height: 30px; border: 0; background: transparent; color: var(--fg);
+    font: 500 14.5px/1.3 inherit; outline: none;
+  }
+  .cmd-head input::placeholder { color: var(--faint); }
+  .cmd-list {
+    --scrollbar-thumb: var(--faint); --scrollbar-track: transparent;
+    flex: 1; min-height: 0; overflow-y: auto; padding: 8px;
+    scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+  .cmd-grp {
+    padding: 8px 10px 4px; color: var(--faint); font-size: 10.5px; font-weight: 650;
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .cmd-item {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+    border: 1px solid transparent; border-radius: 10px; background: transparent;
+    text-align: left; cursor: pointer; transition: background-color .1s, border-color .1s;
+  }
+  .cmd-item:hover, .cmd-item[aria-selected="true"] {
+    background: var(--raise); border-color: var(--line-strong);
+  }
+  .cmd-item[aria-selected="true"] { border-color: var(--fg); }
+  .cmd-item .ci-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .cmd-item .ci-title {
+    display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cmd-item .ci-sub {
+    color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cmd-item .ci-meta {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums;
+  }
+  .cmd-empty { padding: 32px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .cmd-foot {
+    flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 9px 16px;
+    border-top: 1px solid var(--line); background: var(--raise); color: var(--muted); font-size: 11px;
+  }
+  .cmd-foot .spacer { flex: 1; }
+  .cmd-foot span { display: inline-flex; align-items: center; gap: 5px; }
+
+  .help-body {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 22px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  }
+  .help-col h2 {
+    margin: 0 0 10px; color: var(--muted); font-size: 11px; font-weight: 650;
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .kbd-list { list-style: none; margin: 0; padding: 0; }
+  .kbd-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12.5px;
+  }
+  .kbd-list li:last-child { border-bottom: 0; }
+  .kbd-keys { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .help-steps { list-style: none; margin: 0; padding: 0; counter-reset: hs; }
+  .help-steps li {
+    position: relative; padding: 7px 0 7px 28px; color: var(--muted); font-size: 12.5px; line-height: 1.5;
+  }
+  .help-steps li::before {
+    counter-increment: hs; content: counter(hs); position: absolute; left: 0; top: 7px;
+    width: 20px; height: 20px; border-radius: 999px; border: 1px solid var(--line-strong);
+    background: var(--raise); color: var(--fg); font-size: 11px; font-weight: 650;
+    display: grid; place-items: center;
+  }
+  .help-steps b { color: var(--fg); }
+  .help-card {
+    margin-top: 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px;
+    background: var(--raise);
+  }
+  .help-card .hc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .help-card .btn { width: auto; height: 32px; margin: 0; padding: 0 12px; font-size: 12px; white-space: nowrap; }
+
+  /* Top-layer dialog entry/exit transitions (animate-to-from-top-layer) */
+  dialog {
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: .22s;
+    transition-timing-function: cubic-bezier(.16, 1, .3, 1);
+    transition-behavior: allow-discrete;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog { transform: translateY(6px) scale(.97); }
+  }
+  dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
+    transition-property: background-color, backdrop-filter, display, overlay;
+    transition-duration: .22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+  dialog[open]:where(:not([data-closing])) {
+    opacity: 1;
+    @starting-style { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(0) scale(1);
+      @starting-style { transform: translateY(6px) scale(.97); }
+    }
+    &::backdrop {
+      background-color: rgba(0, 0, 0, .54);
+      backdrop-filter: blur(4px);
+      @starting-style {
+        background-color: rgba(0, 0, 0, 0);
+        backdrop-filter: blur(0px);
+      }
+    }
+  }
+
   @media (max-width: 900px) {
     main, main.collapsed { grid-template-columns: minmax(0, 1fr); }
     #rail { position: fixed; top: 52px; right: 0; bottom: 0; z-index: 4; width: min(var(--rail), 100vw); box-shadow: var(--shadow); }
     .brand span:last-child { display: none; }
-    .status { max-width: 34vw; }
+    .cmd-trigger span { display: none; }
+    .status { max-width: 30vw; }
+    .help-body { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
+    *, *::before, *::after { animation: none !important; transition-duration: .08s !important; }
+    dialog { transform: none !important; }
   }
 </style>
 </head>
@@ -580,6 +776,11 @@
   <div class="status" id="status"><i class="dot" id="dot" aria-hidden="true"></i><span id="status-text"></span></div>
   <span class="tag solid" id="rehearsal" hidden></span>
   <span class="spacer"></span>
+  <button type="button" class="cmd-trigger" id="cmd-btn" data-act="open-cmd" aria-keyshortcuts="Meta+K Control+K">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span id="cmd-btn-label">Search…</span>
+    <kbd id="cmd-btn-kbd">⌘K</kbd>
+  </button>
   <div class="seg" id="langs" role="group">
     <button type="button" data-lang="en" lang="en">EN</button>
     <button type="button" data-lang="zh" lang="zh-CN">中</button>
@@ -591,6 +792,9 @@
   </button>
   <button type="button" class="icon-btn" id="logs-btn" data-act="openlogs">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
+  </button>
+  <button type="button" class="icon-btn" id="help-btn" data-act="open-help" aria-keyshortcuts="?">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
   </button>
   <button type="button" class="icon-btn" id="toggle">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M10 2.5v11"/></svg>
@@ -670,6 +874,33 @@
   </div>
   <div class="rdlg-body" id="recipe-dialog-body"></div>
   <div class="rdlg-foot" id="recipe-dialog-foot"></div>
+</dialog>
+<dialog id="cmd-dialog" closedby="any" aria-labelledby="cmd-dialog-title">
+  <h1 id="cmd-dialog-title" class="sr-only">Command palette</h1>
+  <div class="cmd-head">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <label for="cmd-input" class="sr-only">Search recipes and commands</label>
+    <input type="search" id="cmd-input" autocomplete="off" spellcheck="false" placeholder="Search recipes, GPUs, TPUs, or actions…" autofocus />
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="cmd-list" id="cmd-list" role="listbox" aria-label="Commands and recipes"></div>
+  <div class="cmd-foot" id="cmd-foot"></div>
+</dialog>
+<dialog id="help-dialog" closedby="any" aria-labelledby="help-dialog-title">
+  <div class="dlg-head">
+    <h1 id="help-dialog-title">Help &amp; keyboard shortcuts</h1>
+    <span class="spacer"></span>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="help-body" id="help-dialog-body"></div>
 </dialog>
 <div id="pareto-hover" popover="manual" role="tooltip"></div>
 <div id="tip" role="tooltip" hidden></div>
@@ -795,6 +1026,38 @@ const I18N = {
     'pareto.omitted': '{n} without AA v5 score (visible in t/s / CU)',
     'pareto.badge': '★ Pareto frontier',
     'pareto.hover.hint': 'Click point to open prefilled config →',
+    'hw.all': 'All ({n})', 'hw.gpu': 'GPUs ({n})', 'hw.tpu': 'TPUs ({n})',
+    'hw.search': 'Filter GPUs, TPUs, models…', 'hw.empty': 'No matching hardware or recipes.', 'hw.clear': 'Clear filter',
+    'cmd.trigger': 'Search…', 'cmd.title': 'Command palette',
+    'cmd.placeholder': 'Search recipes, GPUs, TPUs, or actions…',
+    'cmd.grp.actions': 'Quick actions', 'cmd.grp.recipes': 'Recipes',
+    'cmd.empty': 'No matching recipes or actions.',
+    'cmd.foot.nav': 'Navigate', 'cmd.foot.run': 'Open / run', 'cmd.foot.close': 'Close',
+    'cmd.act.pareto': 'Expand Pareto frontier chart', 'cmd.act.pareto.sub': 'Compare Intelligence, Cost (CU/h), and Tokens/s',
+    'cmd.act.mode.ic': 'Pareto view: Intelligence vs Cost (CU/h)',
+    'cmd.act.mode.it': 'Pareto view: Intelligence vs Speed (t/s)',
+    'cmd.act.mode.tc': 'Pareto view: Speed (t/s) vs Cost (CU/h)',
+    'cmd.act.logs': 'Open live Server logs', 'cmd.act.logs.sub': 'Real-time SSE stream with filter & search (Ctrl/⌘ J)',
+    'cmd.act.clients': 'Configure pi & omp clients', 'cmd.act.clients.sub': 'Write local proxy endpoint into ~/.pi and ~/.omp',
+    'cmd.act.copyurl': 'Copy local OpenAI API URL', 'cmd.act.copyurl.sub': 'http://127.0.0.1:3020/v1',
+    'cmd.act.filter.all': 'Show all hardware (GPUs + TPUs)',
+    'cmd.act.filter.gpu': 'Filter hardware: GPUs only',
+    'cmd.act.filter.tpu': 'Filter hardware: TPUs only',
+    'cmd.act.toggle': 'Toggle control panel', 'cmd.act.toggle.sub': 'Show or hide the right rail (Ctrl/⌘ B)',
+    'cmd.act.stop': 'Stop running VM & end billing', 'cmd.act.stop.sub': 'Calls POST /control/stop immediately',
+    'cmd.act.help': 'Help & keyboard shortcuts', 'cmd.act.help.sub': 'Shortcuts, workflow guide, and local API info (?)',
+    'help.btn': 'Help & shortcuts (?)', 'help.title': 'Help & keyboard shortcuts',
+    'help.sec.keys': 'Keyboard shortcuts', 'help.sec.flow': 'Quick workflow',
+    'help.k.cmd': 'Open command palette', 'help.k.find': 'Filter GPUs, TPUs & models',
+    'help.k.help': 'Open this help & shortcuts dialog', 'help.k.logs': 'Toggle live server logs console',
+    'help.k.rail': 'Show / hide control panel', 'help.k.nav': 'Move & select in command palette',
+    'help.k.esc': 'Close dialog or clear filter',
+    'help.s1': '<b>Connect Colab</b> once (Install CLI → Connect Google account).',
+    'help.s2': 'Compare recipes on the <b>Pareto chart</b> (or press <b>⌘K</b>) to balance Intelligence, CU/h, and Tokens/s.',
+    'help.s3': 'Click any point or card to review cost & config, then <b>Start</b>.',
+    'help.s4': 'Point <b>pi</b>, <b>omp</b>, or any OpenAI client at the local proxy, and press <b>Stop</b> when finished.',
+    'help.api.title': 'Local OpenAI-compatible endpoint',
+    'help.api.note': 'Stays fixed across every GPU/TPU restart; the local proxy injects the real VM key automatically.',
     'rdlg.sec.info': 'Model & hardware',
     'rdlg.sec.env': 'Prefilled launch config (editable for CLI command)',
     'rdlg.sec.cli': 'Launch command',
@@ -1102,6 +1365,38 @@ const I18N = {
     'pareto.omitted': '{n} 个暂无 AA v5 分数（可在「速度 / CU」查看）',
     'pareto.badge': '★ 帕累托前沿',
     'pareto.hover.hint': '点击圆点打开预填配置 →',
+    'hw.all': '全部 ({n})', 'hw.gpu': 'GPU ({n})', 'hw.tpu': 'TPU ({n})',
+    'hw.search': '筛选 GPU、TPU 或模型…', 'hw.empty': '没有匹配的硬件或配方。', 'hw.clear': '清除筛选',
+    'cmd.trigger': '搜索…', 'cmd.title': '命令面板',
+    'cmd.placeholder': '搜索配方、GPU、TPU 或快捷操作…',
+    'cmd.grp.actions': '快捷操作', 'cmd.grp.recipes': '配方',
+    'cmd.empty': '没有匹配的配方或操作。',
+    'cmd.foot.nav': '移动', 'cmd.foot.run': '打开 / 执行', 'cmd.foot.close': '关闭',
+    'cmd.act.pareto': '放大帕累托前沿图', 'cmd.act.pareto.sub': '对比智能指数、成本 (CU/h) 与速度 (t/s)',
+    'cmd.act.mode.ic': '帕累托视图：智能 / 成本 (CU/h)',
+    'cmd.act.mode.it': '帕累托视图：智能 / 速度 (t/s)',
+    'cmd.act.mode.tc': '帕累托视图：速度 (t/s) / 成本 (CU/h)',
+    'cmd.act.logs': '打开实时服务器日志', 'cmd.act.logs.sub': '实时 SSE 日志流与筛选 (Ctrl/⌘ J)',
+    'cmd.act.clients': '一键配置 pi 与 omp', 'cmd.act.clients.sub': '写入 ~/.pi 与 ~/.omp 配置文件',
+    'cmd.act.copyurl': '复制本地 OpenAI API 地址', 'cmd.act.copyurl.sub': 'http://127.0.0.1:3020/v1',
+    'cmd.act.filter.all': '显示全部硬件（GPU + TPU）',
+    'cmd.act.filter.gpu': '仅显示 GPU',
+    'cmd.act.filter.tpu': '仅显示 TPU',
+    'cmd.act.toggle': '展开 / 收起控制面板', 'cmd.act.toggle.sub': 'Ctrl/⌘ B',
+    'cmd.act.stop': '停止运行中的算力并结束计费', 'cmd.act.stop.sub': '立即调用 POST /control/stop',
+    'cmd.act.help': '帮助与快捷键', 'cmd.act.help.sub': '快捷键、快速流程与本地接口 (?)',
+    'help.btn': '帮助与快捷键 (?)', 'help.title': '帮助与快捷键',
+    'help.sec.keys': '快捷键', 'help.sec.flow': '快速使用流程',
+    'help.k.cmd': '打开命令面板', 'help.k.find': '快速筛选 GPU / TPU / 模型',
+    'help.k.help': '打开帮助与快捷键窗口', 'help.k.logs': '打开 / 关闭实时日志窗口',
+    'help.k.rail': '展开 / 收起右侧面板', 'help.k.nav': '在命令面板中选择并执行',
+    'help.k.esc': '关闭弹窗或清除筛选',
+    'help.s1': '首次使用先<b>连接 Colab</b>（安装 CLI → 登录 Google 账号）。',
+    'help.s2': '在<b>帕累托图</b>（或按 <b>⌘K</b>）按智能、成本与速度对比模型。',
+    'help.s3': '点击任意点或卡片确认费用与配置后<b>启动</b>。',
+    'help.s4': '在 <b>pi</b>、<b>omp</b> 或其他客户端使用本地接口，用完点击<b>停止</b>结束计费。',
+    'help.api.title': '本地 OpenAI 兼容接口',
+    'help.api.note': '切换 GPU/TPU 后地址保持不变，本地代理会自动附带真实密钥。',
     'rdlg.sec.info': '模型与硬件',
     'rdlg.sec.env': '预填启动参数（可编辑以生成 CLI 命令）',
     'rdlg.sec.cli': '启动命令',
@@ -1408,6 +1703,38 @@ const I18N = {
     'pareto.omitted': 'AA v5 未記録 {n} 件（速度 / CU で表示）',
     'pareto.badge': '★ パレート最適',
     'pareto.hover.hint': 'クリックして設定モーダルを開く →',
+    'hw.all': 'すべて ({n})', 'hw.gpu': 'GPU ({n})', 'hw.tpu': 'TPU ({n})',
+    'hw.search': 'GPU・TPU・モデルを絞り込み…', 'hw.empty': '一致するハードウェアやレシピがありません。', 'hw.clear': '絞り込みを解除',
+    'cmd.trigger': '検索…', 'cmd.title': 'コマンドパレット',
+    'cmd.placeholder': 'レシピ、GPU、TPU、操作を検索…',
+    'cmd.grp.actions': 'クイック操作', 'cmd.grp.recipes': 'レシピ',
+    'cmd.empty': '一致するレシピや操作がありません。',
+    'cmd.foot.nav': '移動', 'cmd.foot.run': '開く / 実行', 'cmd.foot.close': '閉じる',
+    'cmd.act.pareto': 'パレート図を拡大表示', 'cmd.act.pareto.sub': '知能・コスト (CU/h)・速度 (t/s) を比較',
+    'cmd.act.mode.ic': 'パレート表示：知能 / コスト (CU/h)',
+    'cmd.act.mode.it': 'パレート表示：知能 / 速度 (t/s)',
+    'cmd.act.mode.tc': 'パレート表示：速度 (t/s) / コスト (CU/h)',
+    'cmd.act.logs': 'リアルタイムログを開く', 'cmd.act.logs.sub': 'SSE ログコンソール (Ctrl/⌘ J)',
+    'cmd.act.clients': 'pi・omp クライアントを設定', 'cmd.act.clients.sub': '~/.pi と ~/.omp にローカル API を書き込み',
+    'cmd.act.copyurl': 'ローカル OpenAI API URL をコピー', 'cmd.act.copyurl.sub': 'http://127.0.0.1:3020/v1',
+    'cmd.act.filter.all': 'すべてのハードウェアを表示 (GPU + TPU)',
+    'cmd.act.filter.gpu': 'GPU のみ表示',
+    'cmd.act.filter.tpu': 'TPU のみ表示',
+    'cmd.act.toggle': 'コントロールパネルを表示 / 非表示', 'cmd.act.toggle.sub': 'Ctrl/⌘ B',
+    'cmd.act.stop': '稼働中の VM を停止して課金を終了', 'cmd.act.stop.sub': 'POST /control/stop を実行',
+    'cmd.act.help': 'ヘルプとキーボードショートカット', 'cmd.act.help.sub': 'ショートカット一覧と使い方 (?)',
+    'help.btn': 'ヘルプ・ショートカット (?)', 'help.title': 'ヘルプとキーボードショートカット',
+    'help.sec.keys': 'キーボードショートカット', 'help.sec.flow': 'クイック手順',
+    'help.k.cmd': 'コマンドパレットを開く', 'help.k.find': 'GPU / TPU / モデルを絞り込み',
+    'help.k.help': 'このヘルプを開く', 'help.k.logs': 'サーバーログを開閉',
+    'help.k.rail': 'パネルを表示 / 非表示', 'help.k.nav': 'コマンドパレットで移動・決定',
+    'help.k.esc': 'モーダルを閉じる / 絞り込み解除',
+    'help.s1': '初回のみ <b>Colab に接続</b>（CLI インストール → Google ログイン）。',
+    'help.s2': '<b>パレート図</b>（または <b>⌘K</b>）で知能・CU/h・速度を比較します。',
+    'help.s3': '点またはカードをクリックして設定と料金を確認し<b>起動</b>します。',
+    'help.s4': '<b>pi</b> や <b>omp</b> からローカル API に接続し、終わったら<b>停止</b>します。',
+    'help.api.title': 'ローカル OpenAI 互換エンドポイント',
+    'help.api.note': 'GPU/TPU を切り替えても URL は固定され、実キーはローカルプロキシが自動付与します。',
     'rdlg.sec.info': 'モデルとハードウェア',
     'rdlg.sec.env': 'プリセット起動設定（CLI コマンド用に編集可）',
     'rdlg.sec.cli': '起動コマンド',
@@ -1667,6 +1994,8 @@ const ICONS = {
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   trash: '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1713,12 +2042,21 @@ let logQuery = '';
 let logFollow = true;
 let logHasErr = false;
 let paretoMode = 'ic';  // 'ic' (Intel vs CU/h) | 'it' (Intel vs t/s) | 'tc' (t/s vs CU/h)
+let hwFilter = 'all';   // 'all' | 'gpu' | 'tpu'
+let hwQuery = '';
+const IS_MAC = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
+let cmdItems = [];
+let cmdIdx = 0;
+let cmdQuery = '';
 const GPU_COLORS = {
   l4: '#22c55e',
   'a100-40g': '#f97316',
   'a100-80g-hm': '#3b82f6',
   g4: '#a855f7',
   h100: '#ef4444',
+  'tpu-v5e-1': '#14b8a6',
+  'tpu-v6e-1': '#06b6d4',
 };
 
 function pickLang() {
@@ -2025,6 +2363,18 @@ function renderHeader() {
   logsBtn.title = t('logs.btn.label');
   logsBtn.setAttribute('aria-label', logsBtn.title);
   logsBtn.classList.toggle('has-err', logHasErr);
+  const cmdBtn = $('cmd-btn');
+  if (cmdBtn) {
+    $('cmd-btn-label').textContent = t('cmd.trigger');
+    $('cmd-btn-kbd').textContent = MOD_KEY + 'K';
+    cmdBtn.title = t('cmd.title') + ' (' + MOD_KEY + 'K)';
+    cmdBtn.setAttribute('aria-label', cmdBtn.title);
+  }
+  const helpBtn = $('help-btn');
+  if (helpBtn) {
+    helpBtn.title = t('help.btn');
+    helpBtn.setAttribute('aria-label', helpBtn.title);
+  }
   const collapsed = $('main').classList.contains('collapsed');
   $('toggle').title = t(collapsed ? 'toggle.show' : 'toggle.hide');
   $('toggle').setAttribute('aria-label', $('toggle').title);
@@ -2201,13 +2551,15 @@ function gpuHTML(g, locked) {
   const running = !!r && st.stage === 'ready' && st.selected === r.id;
   const rate = (g.facts || {}).cu_per_hour || {};
   const how = (f) => t(f && f.measured ? 'how.measured' : 'how.estimate');
+  const isTpu = (g.variant || 'GPU') === 'TPU';
+  const dotCol = GPU_COLORS[g.id] || 'var(--fg)';
   let h = '<article class="gpu' + (r && st.selected === r.id ? ' sel' : '') + '">'
-    + '<div class="top"><b>' + esc(g.card) + '</b>'
-    + (running ? '<span class="tag solid">' + esc(t('tag.current')) + '</span>' : '') + '</div>'
+    + '<div class="top"><span class="top-title"><i class="p-dot-sw" style="background:' + dotCol + '"></i><b>' + esc(g.card) + '</b></span>'
+    + (running ? '<span class="tag solid">' + esc(t('tag.current')) + '</span>' : (isTpu ? '<span class="tag">TPU</span>' : '')) + '</div>'
     + '<div class="chips">'
     + '<span class="chip' + (rate.measured ? '' : ' off') + '" tabindex="0" data-tip="' + esc(t('tip.rate', { how: how(rate) }))
     + '">' + ico('coins') + '<b>' + num(g.cu_per_hour, 2) + '/h</b></span>'
-    + '<span class="chip" tabindex="0" data-tip="' + esc(t('tip.gvram')) + '">' + ico('cpu') + '<b>' + num(g.vram_gb, 0) + ' GB</b></span>'
+    + '<span class="chip" tabindex="0" data-tip="' + esc(isTpu ? 'HBM' : t('tip.gvram')) + '">' + ico('cpu') + '<b>' + num(g.vram_gb, 0) + ' GB' + (isTpu ? ' HBM' : '') + '</b></span>'
     + (g.ram_gb ? '<span class="chip" tabindex="0" data-tip="' + esc(t('tip.gram')) + '">' + ico('memory') + '<b>' + num(g.ram_gb, 0) + ' GB</b></span>' : '')
     + '</div>';
   if (list.length) {
@@ -2450,8 +2802,9 @@ function paretoHTML(wide) {
 
   const modeBtn = (id) => '<button type="button" data-act="pareto-mode" data-mode="' + id + '" aria-pressed="'
     + (paretoMode === id) + '">' + esc(t('pareto.m.' + id)) + '</button>';
+  const cardShort = (c) => (c || '').startsWith('TPU ') ? c.split(' · ')[0] : (c || '').split(' ')[0];
   const gpuLeg = (st.gpus || []).map((g) =>
-    '<span><i class="p-dot-sw" style="background:' + gpuColor(g.id) + '"></i>' + esc(g.card.split(' ')[0]) + '</span>'
+    '<span><i class="p-dot-sw" style="background:' + gpuColor(g.id) + '"></i>' + esc(cardShort(g.card)) + '</span>'
   ).join('');
   const sizeHint = t(paretoMode === 'ic' ? 'pareto.size.tps' : paretoMode === 'it' ? 'pareto.size.cu' : 'pareto.size.intel');
 
@@ -2473,13 +2826,50 @@ function paretoHTML(wide) {
     + '</div></div>';
 }
 
+function filteredGpus() {
+  const q = hwQuery.trim().toLowerCase();
+  return (st.gpus || []).filter((g) => {
+    const isTpu = (g.variant || 'GPU') === 'TPU';
+    if (hwFilter === 'gpu' && isTpu) return false;
+    if (hwFilter === 'tpu' && !isTpu) return false;
+    if (!q) return true;
+    const gHay = [g.card, g.id, g.accelerator, isTpu ? 'tpu hbm' : 'gpu vram'].join(' ').toLowerCase();
+    if (gHay.includes(q)) return true;
+    return gpuRecipes(g).some((r) => [r.model, r.id, r.short, r.quant, (r.env || {}).ENGINE].join(' ').toLowerCase().includes(q));
+  });
+}
+
+function gpuCardsHTML(locked) {
+  const list = filteredGpus();
+  if (!list.length) {
+    return '<div class="hw-empty"><p>' + esc(t('hw.empty')) + '</p>'
+      + '<button type="button" class="btn" data-act="hw-clear">' + esc(t('hw.clear')) + '</button></div>';
+  }
+  return list.map((g) => gpuHTML(g, locked)).join('');
+}
+
 function gpusHTML() {
   const s = st.stage;
   const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing
     || !colabReady();
   const need = colabReady() || s === 'ready' || s === 'attached' ? ''
     : '<p class="fine">' + esc(t('gpus.need_colab')) + '</p>';
-  return need + paretoHTML(false) + (st.gpus || []).map((g) => gpuHTML(g, locked)).join('');
+  const all = st.gpus || [];
+  const tpuN = all.filter((g) => (g.variant || 'GPU') === 'TPU').length;
+  const gpuN = all.length - tpuN;
+  const fbtn = (id, label) => '<button type="button" data-act="hw-filter" data-hw="' + id + '" aria-pressed="'
+    + (hwFilter === id) + '">' + esc(label) + '</button>';
+  const bar = '<div class="hw-bar">'
+    + '<div class="hw-tabs"><div class="seg" role="group" aria-label="Hardware filter">'
+    + fbtn('all', t('hw.all', { n: all.length }))
+    + fbtn('gpu', t('hw.gpu', { n: gpuN }))
+    + fbtn('tpu', t('hw.tpu', { n: tpuN }))
+    + '</div></div>'
+    + '<div class="hw-search-wrap">' + ico('search')
+    + '<input type="search" id="gpu-search" class="hw-search" value="' + esc(hwQuery)
+    + '" placeholder="' + esc(t('hw.search')) + '" aria-label="' + esc(t('hw.search')) + '" />'
+    + '<kbd aria-hidden="true">/</kbd></div></div>';
+  return need + paretoHTML(false) + bar + '<div id="gpu-cards">' + gpuCardsHTML(locked) + '</div>';
 }
 
 // ---- speed ------------------------------------------------------------------- //
@@ -2795,7 +3185,17 @@ function render() {
   if (!st) return;
   put('f-colab', foldHTML('colab', 'compass', t('sec.colab'), colabHTML, colabStep() < 3));
   put('s-status', statusHTML());
-  put('f-gpus', foldHTML('gpus', 'cpu', t('sec.gpus'), gpusHTML));
+  const gpuSearchFocused = document.activeElement && document.activeElement.id === 'gpu-search';
+  if (gpuSearchFocused) {
+    const cardsEl = $('gpu-cards');
+    if (cardsEl) {
+      const s = st.stage;
+      const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing || !colabReady();
+      cardsEl.innerHTML = gpuCardsHTML(locked);
+    }
+  } else {
+    put('f-gpus', foldHTML('gpus', 'cpu', t('sec.gpus'), gpusHTML));
+  }
   put('f-clients', foldHTML('clients', 'terminal', t('sec.clients'), clientsHTML));
   put('f-speed', foldHTML('speed', 'gauge', t('sec.speed'), speedHTML));
   put('f-tunnel', foldHTML('tunnel', 'link', t('sec.tunnel'), tunnelHTML, tunnelView().state === 'down'));
@@ -2842,7 +3242,7 @@ function showParetoHover(el) {
     + '<div class="ph-meta">'
     + '<span>~$' + esc(usd) + '/h</span>'
     + (ctx && ctx.v ? '<span>ctx ' + esc(ktok(ctx.v)) + '</span>' : '')
-    + (vram && vram.v ? '<span>VRAM ' + num(vram.v / 1024, 1) + ' GiB</span>' : '')
+    + (vram && vram.v ? '<span>' + ((r.variant || 'GPU') === 'TPU' ? 'HBM ' : 'VRAM ') + num(vram.v / 1024, 1) + ' GiB</span>' : '')
     + (vis ? '<span>' + esc(t('fact.vision') + ': ' + t(vis.v ? 'vision.on' : 'vision.off')) + '</span>' : '')
     + (r.eta_min ? '<span>~' + num(r.eta_min, 0) + ' min</span>' : '')
     + '</div>'
@@ -2878,7 +3278,7 @@ function recipeEditableKeys(r) {
   const env = (r && r.env) || {};
   const eng = env.ENGINE || 'exl3';
   if (eng === 'vllm') {
-    return ['VLLM_MAX_LEN', 'VLLM_GPU_UTIL', 'VLLM_KV_DTYPE', 'VLLM_MAX_SEQS', 'VLLM_TOOL_PARSER', 'VLLM_REASONING_PARSER'];
+    return ['VLLM_DEVICE', 'VLLM_DTYPE', 'VLLM_TP_SIZE', 'VLLM_MAX_LEN', 'VLLM_GPU_UTIL', 'VLLM_KV_DTYPE', 'VLLM_MAX_SEQS', 'VLLM_TOOL_PARSER', 'VLLM_REASONING_PARSER'];
   }
   if (eng === 'strata') return ['STRATA_CONTEXT', 'STRATA_KV', 'STRATA_VISION'];
   if (eng === 'maya') return ['MAYA_CONTEXT', 'MAYA_RESERVE_MB'];
@@ -2975,7 +3375,7 @@ function renderRecipeDialog(force) {
     + (dec && dec.v != null ? num(dec.v, 1) : '—') + '</b><span>' + esc(dec && dec.measured ? 'measured t/s' : 'est. t/s') + '</span></div>'
     + '<div class="rdlg-kpi"><small>Cost</small><b>' + num(r.cu_per_hour, 2) + '</b><span>CU/h · ~$' + esc(usd) + '/h</span></div>'
     + '<div class="rdlg-kpi"><small>' + esc(t('fact.eta_min')) + '</small><b>~' + num(r.eta_min, 0) + 'm</b><span>'
-    + (weights && weights.v ? num(weights.v, 1) + ' GiB' : '') + (vram && vram.v ? ' · ' + num(vram.v / 1024, 0) + 'G VRAM' : '') + '</span></div>'
+    + (weights && weights.v ? num(weights.v, 1) + ' GiB' : '') + (vram && vram.v ? ' · ' + num(vram.v / 1024, 0) + 'G ' + ((r.variant || 'GPU') === 'TPU' ? 'HBM' : 'VRAM') : '') + '</span></div>'
     + '</div>'
     + (confirmForThis ? confirmHTML(confirmForThis) : '')
     + '<div class="rdlg-sec"><h2>' + esc(t('rdlg.sec.info')) + '</h2><div class="rdlg-grid">'
@@ -3365,6 +3765,24 @@ document.addEventListener('click', async (e) => {
     if (!dlg.open) dlg.showModal();
     return;
   }
+  if (act === 'open-cmd') { openCmdDialog(); return; }
+  if (act === 'open-help') { openHelpDialog(); return; }
+  if (act === 'hw-filter') {
+    hwFilter = b.dataset.hw || 'all';
+    render();
+    return;
+  }
+  if (act === 'hw-clear') {
+    hwFilter = 'all';
+    hwQuery = '';
+    render();
+    return;
+  }
+  if (act === 'cmd-run') {
+    const idx = Number(b.dataset.idx);
+    if (Number.isFinite(idx) && cmdItems[idx]) execCmdItem(cmdItems[idx]);
+    return;
+  }
   if (act === 'pareto-pick') {
     const rid = b.dataset.r;
     if (!rid) return;
@@ -3593,12 +4011,350 @@ function toggleRail(force) {
   renderHeader();
 }
 $('toggle').addEventListener('click', () => toggleRail());
+
+// ---- Top-layer dialog exit + light-dismiss fallbacks (modern-web-guidance) ----- //
+let supportsDisplayTransition;
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+function supportsTopLayerExit() {
+  return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+}
+async function closeTopLayer(dlg) {
+  if (!dlg || !dlg.open) return;
+  if (!supportsTopLayerExit()) {
+    dlg.setAttribute('data-closing', '');
+    const anims = typeof dlg.getAnimations === 'function' ? dlg.getAnimations({ subtree: true }) : [];
+    if (anims.length > 0) {
+      await Promise.race([
+        Promise.allSettled(anims.map((a) => a.finished)),
+        new Promise((r) => setTimeout(r, 400)),
+      ]);
+    }
+    if (!dlg.hasAttribute('data-closing')) return;
+    dlg.removeAttribute('data-closing');
+  }
+  if (dlg.open) dlg.close();
+}
+for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+  dlg.addEventListener('cancel', (ev) => {
+    if (!supportsTopLayerExit()) {
+      ev.preventDefault();
+      closeTopLayer(dlg);
+    }
+  });
+  // Fallback for browsers without <dialog closedby="any"> support (e.g. Safari)
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    dlg.addEventListener('click', (ev) => {
+      if (ev.target !== dlg) return;
+      const rect = dlg.getBoundingClientRect();
+      const inside = rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height
+        && rect.left <= ev.clientX && ev.clientX <= rect.left + rect.width;
+      if (!inside) closeTopLayer(dlg);
+    });
+  }
+}
+
+// ---- Command Palette (Cmd/Ctrl+K) ---------------------------------------------- //
+function buildCmdItems(rawQuery) {
+  const q = (rawQuery || '').trim().toLowerCase();
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const matches = (hay) => tokens.every((tok) => hay.includes(tok));
+  const out = [];
+
+  // 1. Quick actions
+  const actions = [
+    { id: 'pareto', title: t('cmd.act.pareto'), sub: t('cmd.act.pareto.sub'), ico: 'expand', kbd: '', run: () => {
+      const dlg = $('pareto-dialog');
+      $('pareto-dialog-title').textContent = t('pareto.title');
+      $('pareto-dialog-body').innerHTML = paretoHTML(true);
+      if (!dlg.open) dlg.showModal();
+    }},
+    { id: 'mode-ic', title: t('cmd.act.mode.ic'), sub: 'Pareto', ico: 'zap', run: () => { paretoMode = 'ic'; render(); } },
+    { id: 'mode-it', title: t('cmd.act.mode.it'), sub: 'Pareto', ico: 'zap', run: () => { paretoMode = 'it'; render(); } },
+    { id: 'mode-tc', title: t('cmd.act.mode.tc'), sub: 'Pareto (includes TPUs & unrated models)', ico: 'zap', run: () => { paretoMode = 'tc'; render(); } },
+    { id: 'logs', title: t('cmd.act.logs'), sub: t('cmd.act.logs.sub'), ico: 'terminal', kbd: MOD_KEY + 'J', run: () => openLogDialog() },
+    { id: 'clients', title: t('cmd.act.clients'), sub: t('cmd.act.clients.sub'), ico: 'plug', run: () => {
+      toggleRail(false);
+      folds.clients = true; saveFolds(); render();
+      $('f-clients')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }},
+    { id: 'copyurl', title: t('cmd.act.copyurl'), sub: localApi(), ico: 'copy', run: async () => {
+      const u = localApi();
+      const ok = await copyText(u);
+      toast(ok ? t('copied.local.url', { url: u }) : u);
+    }},
+    { id: 'hw-all', title: t('cmd.act.filter.all'), sub: 'GPUs + TPUs', ico: 'cpu', run: () => { hwFilter = 'all'; hwQuery = ''; folds.gpus = true; saveFolds(); toggleRail(false); render(); } },
+    { id: 'hw-gpu', title: t('cmd.act.filter.gpu'), sub: 'L4 · A100 · G4 · H100', ico: 'cpu', run: () => { hwFilter = 'gpu'; folds.gpus = true; saveFolds(); toggleRail(false); render(); } },
+    { id: 'hw-tpu', title: t('cmd.act.filter.tpu'), sub: 'TPU v5e-1 · TPU v6e-1', ico: 'cpu', run: () => { hwFilter = 'tpu'; folds.gpus = true; saveFolds(); toggleRail(false); render(); } },
+    { id: 'rail', title: t('cmd.act.toggle'), sub: t('cmd.act.toggle.sub'), ico: 'compass', kbd: MOD_KEY + 'B', run: () => toggleRail() },
+    { id: 'help', title: t('cmd.act.help'), sub: t('cmd.act.help.sub'), ico: 'help', kbd: '?', run: () => openHelpDialog() },
+  ];
+  if (st && stoppable(st)) {
+    actions.unshift({
+      id: 'stop', title: t('cmd.act.stop'), sub: t('cmd.act.stop.sub'), ico: 'alert',
+      run: async () => { say(await post('/control/stop', {})); },
+    });
+  }
+  for (const a of actions) {
+    const hay = (a.title + ' ' + (a.sub || '') + ' ' + a.id).toLowerCase();
+    if (!tokens.length || matches(hay)) out.push(Object.assign({ grp: 'actions' }, a));
+  }
+
+  // 2. Recipes (all GPU & TPU recipes, Pareto frontier boosted)
+  const frontSet = new Set();
+  if (st) {
+    const { pts } = paretoPoints('ic');
+    for (const p of paretoFrontier(pts, false)) frontSet.add(p.r.id);
+    const tc = paretoPoints('tc');
+    for (const p of paretoFrontier(tc.pts, false)) frontSet.add(p.r.id);
+  }
+  const recs = recipes().filter((r) => r.runnable).slice().sort((a, b) => {
+    return Number(frontSet.has(b.id)) - Number(frontSet.has(a.id)) || (a.cu_per_hour - b.cu_per_hour);
+  });
+  for (const r of recs) {
+    const eng = (r.env || {}).ENGINE || 'exl3';
+    const isTpu = (r.variant || 'GPU') === 'TPU';
+    const intel = (fact(r, 'intelligence') || {}).v;
+    const dec = (fact(r, 'decode_tps') || {}).v;
+    const hay = [r.id, r.model, r.card, r.short, r.quant, r.accelerator, eng, isTpu ? 'tpu hbm' : 'gpu vram', frontSet.has(r.id) ? 'pareto' : ''].join(' ').toLowerCase();
+    if (!tokens.length || matches(hay)) {
+      out.push({
+        grp: 'recipes', id: r.id, title: r.model,
+        sub: r.card + ' · ' + (r.short || '') + ' · ' + eng,
+        dot: GPU_COLORS[r.gpu] || 'var(--fg)',
+        front: frontSet.has(r.id),
+        isTpu,
+        meta: (intel != null ? 'AA ' + num(intel, 0) + ' · ' : '') + (dec != null ? num(dec, 0) + ' t/s · ' : '') + num(r.cu_per_hour, 2) + ' CU/h',
+        run: () => openRecipeDialog(r.id, frontSet.has(r.id)),
+      });
+    }
+  }
+  return out;
+}
+
+function renderCmdList() {
+  cmdItems = buildCmdItems(cmdQuery);
+  if (cmdIdx >= cmdItems.length) cmdIdx = Math.max(0, cmdItems.length - 1);
+  const listEl = $('cmd-list');
+  if (!cmdItems.length) {
+    listEl.innerHTML = '<div class="cmd-empty">' + esc(t('cmd.empty')) + '</div>';
+  } else {
+    let html = '';
+    let lastGrp = '';
+    cmdItems.forEach((it, idx) => {
+      if (it.grp !== lastGrp) {
+        lastGrp = it.grp;
+        html += '<div class="cmd-grp">' + esc(t('cmd.grp.' + it.grp)) + '</div>';
+      }
+      const lead = it.dot
+        ? '<i class="p-dot-sw" style="background:' + it.dot + ';width:9px;height:9px"></i>'
+        : ico(it.ico || 'zap');
+      html += '<button type="button" class="cmd-item" role="option" data-act="cmd-run" data-idx="' + idx
+        + '" aria-selected="' + (idx === cmdIdx) + '">'
+        + lead
+        + '<span class="ci-main"><span class="ci-title">' + esc(it.title)
+        + (it.front ? '<span class="tag solid">★</span>' : '')
+        + (it.isTpu ? '<span class="tag">TPU</span>' : '')
+        + '</span><span class="ci-sub">' + esc(it.sub || '') + '</span></span>'
+        + (it.meta ? '<span class="ci-meta">' + esc(it.meta) + '</span>' : '')
+        + (it.kbd ? '<kbd>' + esc(it.kbd) + '</kbd>' : '')
+        + '</button>';
+    });
+    listEl.innerHTML = html;
+  }
+  $('cmd-foot').innerHTML =
+    '<span><kbd>↑</kbd><kbd>↓</kbd> ' + esc(t('cmd.foot.nav')) + '</span>'
+    + '<span><kbd>↵</kbd> ' + esc(t('cmd.foot.run')) + '</span>'
+    + '<span><kbd>Esc</kbd> ' + esc(t('cmd.foot.close')) + '</span>'
+    + '<span class="spacer"></span><span>' + cmdItems.length + '</span>';
+}
+
+function execCmdItem(it) {
+  const dlg = $('cmd-dialog');
+  if (dlg && dlg.open) dlg.close();
+  if (it && typeof it.run === 'function') it.run();
+}
+
+function openCmdDialog() {
+  hideTip();
+  hideParetoHover();
+  const dlg = $('cmd-dialog');
+  if (dlg.open) { closeTopLayer(dlg); return; }
+  for (const other of document.querySelectorAll('dialog[open]')) {
+    if (other !== dlg) other.close();
+  }
+  cmdQuery = '';
+  cmdIdx = 0;
+  const inp = $('cmd-input');
+  inp.value = '';
+  inp.placeholder = t('cmd.placeholder');
+  $('cmd-dialog-title').textContent = t('cmd.title');
+  renderCmdList();
+  dlg.showModal();
+  inp.focus();
+}
+
+$('cmd-input').addEventListener('input', (e) => {
+  cmdQuery = e.target.value;
+  cmdIdx = 0;
+  renderCmdList();
+});
+$('cmd-input').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (!cmdItems.length) return;
+    cmdIdx = (cmdIdx + 1) % cmdItems.length;
+    renderCmdList();
+    $('cmd-list').querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!cmdItems.length) return;
+    cmdIdx = (cmdIdx - 1 + cmdItems.length) % cmdItems.length;
+    renderCmdList();
+    $('cmd-list').querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') {
+    // IME-safe Enter (modern-web-guidance: ime-safe-enter-submit)
+    e.preventDefault();
+    if (e.isComposing || e.keyCode === 229) return;
+    if (cmdItems[cmdIdx]) execCmdItem(cmdItems[cmdIdx]);
+  }
+});
+$('cmd-list').addEventListener('pointermove', (e) => {
+  const item = e.target.closest && e.target.closest('.cmd-item');
+  if (!item) return;
+  const idx = Number(item.dataset.idx);
+  if (Number.isFinite(idx) && idx !== cmdIdx) {
+    cmdIdx = idx;
+    for (const el of $('cmd-list').querySelectorAll('.cmd-item')) {
+      el.setAttribute('aria-selected', String(Number(el.dataset.idx) === cmdIdx));
+    }
+  }
+});
+
+// ---- Help & Keyboard Shortcuts (?) --------------------------------------------- //
+function renderHelpDialog() {
+  $('help-dialog-title').textContent = t('help.title');
+  const rows = [
+    [t('help.k.cmd'), '<kbd>' + esc(MOD_KEY) + '</kbd><kbd>K</kbd>'],
+    [t('help.k.find'), '<kbd>/</kbd>'],
+    [t('help.k.help'), '<kbd>?</kbd>'],
+    [t('help.k.logs'), '<kbd>' + esc(MOD_KEY) + '</kbd><kbd>J</kbd>'],
+    [t('help.k.rail'), '<kbd>' + esc(MOD_KEY) + '</kbd><kbd>B</kbd>'],
+    [t('help.k.nav'), '<kbd>↑</kbd><kbd>↓</kbd><kbd>↵</kbd>'],
+    [t('help.k.esc'), '<kbd>Esc</kbd>'],
+  ];
+  $('help-dialog-body').innerHTML =
+    '<div class="help-col"><h2>' + esc(t('help.sec.keys')) + '</h2>'
+    + '<ul class="kbd-list">' + rows.map(([lbl, keys]) =>
+      '<li><span>' + esc(lbl) + '</span><span class="kbd-keys">' + keys + '</span></li>'
+    ).join('') + '</ul></div>'
+    + '<div class="help-col"><h2>' + esc(t('help.sec.flow')) + '</h2>'
+    + '<ol class="help-steps">'
+    + '<li>' + t('help.s1') + '</li>'
+    + '<li>' + t('help.s2') + '</li>'
+    + '<li>' + t('help.s3') + '</li>'
+    + '<li>' + t('help.s4') + '</li>'
+    + '</ol>'
+    + '<div class="help-card"><div class="sub" style="margin:0">' + esc(t('help.api.title')) + '</div>'
+    + '<div class="mono" style="margin-top:6px">' + esc(localApi()) + '</div>'
+    + '<p class="fine" style="margin-top:6px">' + esc(t('help.api.note')) + '</p>'
+    + '<div class="hc-row">'
+    + '<button type="button" class="btn primary" data-act="copylocal">' + ico('copy') + esc(t('tunnel.copy.addr')) + '</button>'
+    + '<button type="button" class="btn" data-act="open-cmd">' + ico('search') + esc(t('cmd.title')) + '</button>'
+    + '</div></div></div>';
+}
+
+function openHelpDialog() {
+  hideTip();
+  hideParetoHover();
+  const dlg = $('help-dialog');
+  if (dlg.open) { closeTopLayer(dlg); return; }
+  renderHelpDialog();
+  dlg.showModal();
+}
+
+function focusQuickFilter() {
+  hideTip();
+  if ($('main').classList.contains('collapsed')) toggleRail(false);
+  if (!folds.gpus) {
+    folds.gpus = true;
+    saveFolds();
+    render();
+  }
+  const inp = $('gpu-search');
+  if (inp) {
+    inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    inp.focus();
+    inp.select();
+  } else {
+    openCmdDialog();
+  }
+}
+
+document.addEventListener('input', (e) => {
+  if (!e.target || e.target.id !== 'gpu-search') return;
+  hwQuery = e.target.value;
+  const cardsEl = $('gpu-cards');
+  if (cardsEl && st) {
+    const s = st.stage;
+    const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing || !colabReady();
+    cardsEl.innerHTML = gpuCardsHTML(locked);
+  }
+});
+
+function isTypingTarget(el) {
+  if (!el) return false;
+  const tag = (el.tagName || '').toUpperCase();
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+function anyDialogOpen() {
+  return Boolean(document.querySelector('dialog[open]'));
+}
+
 addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleRail(); }
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCmdDialog();
+    return;
+  }
+  if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleRail(); return; }
+  if (mod && e.key.toLowerCase() === 'j') {
     e.preventDefault();
     const dlg = $('log-dialog');
-    if (dlg.open) dlg.close(); else openLogDialog();
+    if (dlg.open) closeTopLayer(dlg); else openLogDialog();
+    return;
+  }
+  if (!mod && !e.altKey && !isTypingTarget(e.target) && !anyDialogOpen()) {
+    if (e.key === '/') {
+      e.preventDefault();
+      focusQuickFilter();
+      return;
+    }
+    if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+      e.preventDefault();
+      openHelpDialog();
+      return;
+    }
+  }
+  if (e.key === 'Escape' && e.target && e.target.id === 'gpu-search' && hwQuery) {
+    e.preventDefault();
+    hwQuery = '';
+    e.target.value = '';
+    render();
+    return;
   }
   if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('[data-act="pareto-pick"]')) {
     e.preventDefault();

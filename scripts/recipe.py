@@ -69,6 +69,8 @@ def validate(reg: dict) -> list:
                 out.append("gpu %s: no %s" % (g.get("id"), k))
         if g.get("shape") not in ("hm", "st"):
             out.append("gpu %s: shape must be hm or st" % g.get("id"))
+        if g.get("variant", "GPU") not in ("GPU", "TPU"):
+            out.append("gpu %s: variant must be GPU or TPU" % g.get("id"))
     dirs = {}
     for m in models.values():
         for k in ("name", "repo", "revision", "dir", "served_id"):
@@ -192,8 +194,10 @@ def launch_env(reg: dict, rid: str) -> dict:
     gpus, models, _ = _index(reg)
     r = find(reg, rid)
     g, m = gpus[r["gpu"]], models[r["model"]]
+    variant = g.get("variant", "GPU")
     env = {
         "RECIPE": r["id"],
+        "VARIANT": variant,
         "ACCELERATOR": g["accelerator"], "SHAPE": g["shape"], "MIN_VRAM_GIB": g["min_vram_gib"],
         "MODEL_REPO": m["repo"], "MODEL_REVISION": m["revision"], "MODEL_DIR": m["dir"],
         "MODEL_ID": m["served_id"],
@@ -225,6 +229,16 @@ def launch_env(reg: dict, rid: str) -> dict:
         v = m.get("vllm") or {}
         if v.get("pkg"):
             env["VLLM_PKG"] = v["pkg"]
+        if v.get("device"):
+            env["VLLM_DEVICE"] = v["device"]
+        elif variant == "TPU":
+            env["VLLM_DEVICE"] = "tpu"
+        if v.get("dtype"):
+            env["VLLM_DTYPE"] = v["dtype"]
+        if v.get("tensor_parallel_size"):
+            env["VLLM_TP_SIZE"] = v["tensor_parallel_size"]
+        if v.get("attention_backend"):
+            env["VLLM_ATTENTION_BACKEND"] = v["attention_backend"]
         if v.get("max_model_len"):
             env["VLLM_MAX_LEN"] = v["max_model_len"]
         if v.get("gpu_memory_utilization") is not None:
@@ -275,6 +289,7 @@ def flat(reg: dict) -> list:
             "id": r["id"], "status": r["status"],
             "verified": r["status"] == "verified", "runnable": r["status"] != "placeholder",
             "gpu": g["id"], "card": g["card"], "accelerator": g["accelerator"],
+            "variant": g.get("variant", "GPU"),
             "shape": g["shape"], "cu_per_hour": g["cu_per_hour"],
             "vram_gb": g["vram_gb"], "ram_gb": g.get("ram_gb"),
             "model_id": m["id"], "model": m["name"], "params": m.get("params"),

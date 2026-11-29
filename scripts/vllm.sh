@@ -6,10 +6,22 @@
 # dependencies never clash with ExLlamaV3 or Colab's base packages.
 set -uo pipefail
 
-VLLM_VENV=${VLLM_VENV:-/content/vllm-venv}
+VLLM_DEVICE=${VLLM_DEVICE:-}
+if [[ -z "$VLLM_DEVICE" && "${VARIANT:-GPU}" == "TPU" ]]; then
+  VLLM_DEVICE=tpu
+fi
+if [[ "$VLLM_DEVICE" == "tpu" ]]; then
+  VLLM_VENV=${VLLM_VENV:-/content/vllm-tpu-venv}
+  VLLM_PKG=${VLLM_PKG:-vllm-tpu}
+else
+  VLLM_VENV=${VLLM_VENV:-/content/vllm-venv}
+  VLLM_PKG=${VLLM_PKG:-vllm}
+fi
 VLLM_PY=$VLLM_VENV/bin/python
 VLLM_BIN=$VLLM_VENV/bin/vllm
-VLLM_PKG=${VLLM_PKG:-vllm}
+VLLM_DTYPE=${VLLM_DTYPE:-}
+VLLM_TP_SIZE=${VLLM_TP_SIZE:-}
+VLLM_ATTENTION_BACKEND=${VLLM_ATTENTION_BACKEND:-}
 VLLM_MAX_LEN=${VLLM_MAX_LEN:-131072}
 VLLM_GPU_UTIL=${VLLM_GPU_UTIL:-0.90}
 VLLM_KV_DTYPE=${VLLM_KV_DTYPE:-auto}
@@ -28,7 +40,7 @@ vllm_install() {
   if [[ -x "$VLLM_BIN" ]] && "$VLLM_PY" -c "import vllm" 2>/dev/null; then
     say "vllm already installed: $("$VLLM_PY" -c 'import vllm; print(vllm.__version__)' 2>/dev/null)"
   else
-    say "creating $VLLM_VENV and installing $VLLM_PKG"
+    say "creating $VLLM_VENV and installing $VLLM_PKG (device=${VLLM_DEVICE:-cuda})"
     local t0
     t0=$(date +%s)
     if command -v uv >/dev/null 2>&1; then
@@ -41,6 +53,9 @@ vllm_install() {
     fi
     "$VLLM_PY" -c "import vllm" || { vllm_fail "vllm still not importable after install"; return 1; }
     say "vllm installed in $(( $(date +%s) - t0 ))s: $("$VLLM_PY" -c 'import vllm; print(vllm.__version__)' 2>/dev/null)"
+  fi
+  if [[ "$VLLM_DEVICE" == "tpu" ]]; then
+    "$VLLM_PY" -c "import jax; print('[vllm-tpu] jax devices:', jax.devices())" || true
   fi
 
   status "stage=weights"
@@ -85,8 +100,22 @@ argv = [
     "--host", "127.0.0.1",
     "--port", port,
     "--max-model-len", os.environ.get("VLLM_MAX_LEN", "131072"),
-    "--gpu-memory-utilization", os.environ.get("VLLM_GPU_UTIL", "0.90"),
 ]
+dev = os.environ.get("VLLM_DEVICE", "").strip()
+if dev:
+    argv += ["--device", dev]
+tp_sz = os.environ.get("VLLM_TP_SIZE", "").strip()
+if tp_sz:
+    argv += ["--tensor-parallel-size", tp_sz]
+dtype = os.environ.get("VLLM_DTYPE", "").strip()
+if dtype:
+    argv += ["--dtype", dtype]
+util = os.environ.get("VLLM_GPU_UTIL", "0.90").strip()
+if util:
+    argv += ["--gpu-memory-utilization", util]
+attn = os.environ.get("VLLM_ATTENTION_BACKEND", "").strip()
+if attn:
+    argv += ["--attention-backend", attn]
 kv = os.environ.get("VLLM_KV_DTYPE", "").strip()
 if kv and kv != "auto":
     argv += ["--kv-cache-dtype", kv]

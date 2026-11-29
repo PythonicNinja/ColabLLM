@@ -67,7 +67,7 @@ else
 fi
 
 polls=120
-[[ "${ENGINE:-exl3}" == "maya" ]] && polls=180  # first Maya-L expert-tier warm-up took ~8 min once
+[[ "${ENGINE:-exl3}" == "maya" || "${VARIANT:-GPU}" == "TPU" ]] && polls=180  # Maya warm-up or TPU XLA compile
 for _ in $(seq 1 "$polls"); do
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:$PORT/health" || true)
   [[ "$code" == "200" ]] && break
@@ -77,7 +77,7 @@ for _ in $(seq 1 "$polls"); do
   sleep 5
 done
 [[ "${code:-}" == "200" ]] || { say "!! never became healthy"; tail -80 "$LOG"; status "stage=serve_timeout"; exit 1; }
-nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | sed 's/^/  /'
+command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | sed 's/^/  /' || true
 [ "${ENGINE:-exl3}" = "strata" ] && strata_warm   # its n-gram table into RAM (strata.sh)
 
 [[ -x /content/cloudflared ]] || curl -fsSL -o /content/cloudflared \

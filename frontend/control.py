@@ -119,7 +119,7 @@ from colab_setup import ColabSetup  # noqa: E402
 
 REGISTRY = registry.load()
 RECIPES = registry.flat(REGISTRY)
-GPUS = [{k: g.get(k) for k in ("id", "card", "accelerator", "shape", "vram_gb", "ram_gb",
+GPUS = [{k: g.get(k) for k in ("id", "card", "accelerator", "variant", "shape", "vram_gb", "ram_gb",
                                "cu_per_hour", "facts")} for g in REGISTRY["gpus"]]
 MODELS = [{k: m.get(k) for k in ("id", "name", "params", "quant", "native_ctx", "vision",
                                  "bytes")} for m in REGISTRY["models"]]
@@ -305,7 +305,7 @@ def _parse_sessions(out: str) -> list:
               "hardware": m.group("hw").strip()} for m in SESSION_LINE.finditer(out)]
     if not found:        # an older CLI printed one accelerator per line
         found = [{"name": None, "endpoint": None, "hardware": m.group(1)}
-                 for m in re.finditer(r"^\s*(A100|T4|L4|H100|G4)\b", out, re.M)]
+                 for m in re.finditer(r"^\s*(A100|T4|L4|H100|G4|V5E1|V6E1)\b", out, re.M)]
     return found
 
 
@@ -570,14 +570,14 @@ class Control:
             return min(now, op.get("seen", op["start"]) + STALE_GRACE_S)
         return now
 
-    def _close_session(self, reason: str) -> float:
+    def _close_session(self, reason: str, billed: bool = True) -> float:
         with self.lock:
             op = self.ledger.get("open")
             if not op:
                 return 0.0
             end = self._billed_until(op)
             hours = max(0.0, end - op["start"]) / 3600.0
-            cu = hours * op["cu_per_hour"]
+            cu = (hours * op["cu_per_hour"]) if billed else 0.0
             self.ledger["closed_cu"] = round(self.ledger.get("closed_cu", 0.0) + cu, 4)
             entry = {"start": op["start"], "end": end, "minutes": round(hours * 60, 1),
                      "cu": round(cu, 3), "recipe": op["recipe"],
@@ -983,9 +983,9 @@ class Control:
             return
         if rc == 5:
             self.colab.check()       # "cannot read assignments": most often a dead sign-in
-        # 2-5 never got a box and restore.py already stopped a 40 GB one (6); `down`
-        # is harmless for those and settles the question for all the rest.
-        self._fail(_note("fail.exit", rc=rc), "up exited %s" % rc)
+        # 2-5 never got a box (0 CU billed by Colab) and restore.py already stopped an
+        # unsuitable one (6); `down` is harmless for those and settles the question for all the rest.
+        self._fail(_note("fail.exit", rc=rc), "up exited %s" % rc, billed=(rc not in (2, 3, 4, 5)))
 
     def _after_ready(self, recipe: dict) -> None:
         """Couple to what `up` just brought up: the key and the published URL come
@@ -1051,8 +1051,8 @@ class Control:
         self._probe_sessions()
         self._balance_soon()
 
-    def _fail(self, note: dict, why: str, vm_possible: bool = True) -> None:
-        cu = self._close_session("failed")
+    def _fail(self, note: dict, why: str, vm_possible: bool = True, billed: bool = True) -> None:
+        cu = self._close_session("failed", billed=billed)
         note["a"]["autostop"] = "running" if vm_possible else "none"
         with self.lock:
             self._let_go()

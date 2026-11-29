@@ -27,6 +27,7 @@ try:
     d["torch"] = torch.__version__
     d["cuda"] = getattr(torch.version, "cuda", None)
     if torch.cuda.is_available():
+        d["accelerator_kind"] = "gpu"
         d["device"] = torch.cuda.get_device_name(0)
         p = torch.cuda.get_device_properties(0)
         d["cc"] = "%d.%d" % (p.major, p.minor)          # 8.0 for A100 -- NOT a size test
@@ -37,6 +38,33 @@ try:
         d["cuda_available"] = False
 except Exception as exc:
     d["torch_err"] = repr(exc)[:200]
+
+if "vram_GiB" not in d:
+    try:
+        import jax
+        d["jax"] = jax.__version__
+        tpu_devs = [dev for dev in jax.devices() if getattr(dev, "platform", "") == "tpu"]
+        if tpu_devs:
+            d["accelerator_kind"] = "tpu"
+            d["tpu_count"] = len(tpu_devs)
+            kind = str(getattr(tpu_devs[0], "device_kind", "TPU"))
+            d["device"] = kind
+            d["cc"] = "tpu"
+            hbm_bytes = None
+            try:
+                stats = tpu_devs[0].memory_stats() or {}
+                if stats.get("bytes_limit"):
+                    hbm_bytes = int(stats["bytes_limit"]) * len(tpu_devs)
+            except Exception:
+                pass
+            if not hbm_bytes:
+                low = kind.lower()
+                per_chip = 32 if "v6" in low else (16 if ("v5" in low or "v2" in low or "v3" in low) else 16)
+                hbm_bytes = per_chip * (2 ** 30) * len(tpu_devs)
+            d["vram_bytes"] = int(hbm_bytes)
+            d["vram_GiB"] = round(hbm_bytes / 2 ** 30, 1)
+    except Exception as exc:
+        d["jax_err"] = repr(exc)[:200]
 
 try:
     d["ram_GiB"] = round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2 ** 30, 1)
