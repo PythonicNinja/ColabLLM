@@ -7,50 +7,107 @@
 <title>colabllm</title>
 <link rel="icon" type="image/svg+xml" href="/colabllm-icon.svg">
 <link rel="apple-touch-icon" href="/colabllm-icon.png">
+<script>
+// Apply saved theme synchronously before first paint (zero light/dark flash)
+try {
+  var _t = localStorage.getItem('colabllm.theme') || 'system';
+  var _ok = ['system', 'dark', 'light', 'dark-terminal', 'forest', 'tokyo-night', 'catppuccin', 'nord'];
+  if (_ok.indexOf(_t) < 0) _t = 'system';
+  var _resolved = _t === 'system'
+    ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    : _t;
+  document.documentElement.dataset.themePref = _t;
+  document.documentElement.dataset.theme = _resolved;
+} catch (e) {}
+</script>
 <style>
-  /* Colour-blocked on purpose: the panel (header + rail) is always the WebUI's
-     opposite. By day the WebUI is white, so the panel is warm ink; by night the
-     WebUI is near-black, so the panel turns to paper. Neither end is pure -- #fff
-     and #0a0a0a belong to the WebUI, and a panel that repeated them would read as
-     part of it. The warmth stays low (little chroma) so it sits beside the WebUI's
-     neutral greys instead of fighting them. The WebUI's own mode picks the side. */
-  :root {
+  /* Unified developer themes: header, main-stage Pareto launcher, chat pane, and control rail
+     all share one cohesive palette (never inverted). */
+  :root, :root[data-theme="light"] {
     --rail: 368px;
-    --page: #ffffff; --page-scheme: light;         /* the WebUI's page, behind the iframe */
-    --bg: #1b1a18; --raise: #24231f; --fg: #f3efe6; --muted: #aaa498; --faint: #7d786f;
-    --line: rgba(243, 239, 230, .09); --line-strong: rgba(243, 239, 230, .18);
-    --soft: rgba(243, 239, 230, .055); --ring: rgba(243, 239, 230, .18);
-    --inv-bg: #f3efe6; --inv-fg: #1b1a18;
-    --shadow: 0 18px 48px rgba(0, 0, 0, .30);
+    --page: #ffffff; --page-scheme: light;
+    --bg: #f7f6f3; --raise: #ffffff; --fg: #181715; --muted: #5f5b53; --faint: #878278;
+    --line: rgba(24, 23, 21, .09); --line-strong: rgba(24, 23, 21, .18);
+    --soft: rgba(24, 23, 21, .045); --ring: rgba(24, 23, 21, .16);
+    --inv-bg: #181715; --inv-fg: #f8f7f4; --accent: #181715;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .14);
     --cjk: "PingFang SC", "Hiragino Sans", "Microsoft YaHei UI", "Microsoft YaHei",
            "Yu Gothic UI", "Noto Sans CJK SC";
     --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "JetBrains Mono", Menlo, monospace;
-    color-scheme: dark;
+    color-scheme: light;
   }
   :root:lang(ja) {
     --cjk: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo,
            "Noto Sans JP", "Noto Sans CJK JP";
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --page: #0a0a0a; --page-scheme: dark;
-      --bg: #eeebe4; --raise: #f6f4ef; --fg: #1b1a18; --muted: #68635a; --faint: #8a847a;
-      --line: rgba(27, 26, 24, .10); --line-strong: rgba(27, 26, 24, .20);
-      --soft: rgba(27, 26, 24, .05); --ring: rgba(27, 26, 24, .16);
-      --inv-bg: #1b1a18; --inv-fg: #eeebe4;
-      --shadow: 0 18px 48px rgba(0, 0, 0, .45);
-      color-scheme: light;
+    :root:not([data-theme]) {
+      --page: #0c0c0e; --page-scheme: dark;
+      --bg: #131316; --raise: #1b1b20; --fg: #f3f3f6; --muted: #a1a1aa; --faint: #71717a;
+      --line: rgba(244, 244, 245, .09); --line-strong: rgba(244, 244, 245, .17);
+      --soft: rgba(244, 244, 245, .055); --ring: rgba(244, 244, 245, .18);
+      --inv-bg: #f3f3f6; --inv-fg: #111114; --accent: #f3f3f6;
+      --shadow: 0 18px 48px rgba(0, 0, 0, .48);
+      color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --page: #0a0a0a; --page-scheme: dark;
-    --bg: #eeebe4; --raise: #f6f4ef; --fg: #1b1a18; --muted: #68635a; --faint: #8a847a;
-    --line: rgba(27, 26, 24, .10); --line-strong: rgba(27, 26, 24, .20);
-    --soft: rgba(27, 26, 24, .05); --ring: rgba(27, 26, 24, .16);
-    --inv-bg: #1b1a18; --inv-fg: #eeebe4;
-    --shadow: 0 18px 48px rgba(0, 0, 0, .45);
-    color-scheme: light;
+    --page: #0c0c0e; --page-scheme: dark;
+    --bg: #131316; --raise: #1b1b20; --fg: #f3f3f6; --muted: #a1a1aa; --faint: #71717a;
+    --line: rgba(244, 244, 245, .09); --line-strong: rgba(244, 244, 245, .17);
+    --soft: rgba(244, 244, 245, .055); --ring: rgba(244, 244, 245, .18);
+    --inv-bg: #f3f3f6; --inv-fg: #111114; --accent: #f3f3f6;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .48);
+    color-scheme: dark;
   }
+  :root[data-theme="dark-terminal"] {
+    --page: #050906; --page-scheme: dark;
+    --bg: #09100b; --raise: #0f1a12; --fg: #d9ffe4; --muted: #78b38a; --faint: #4c7a5b;
+    --line: rgba(74, 222, 128, .12); --line-strong: rgba(74, 222, 128, .26);
+    --soft: rgba(74, 222, 128, .065); --ring: rgba(74, 222, 128, .28);
+    --inv-bg: #4ade80; --inv-fg: #051108; --accent: #4ade80;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .62);
+    color-scheme: dark;
+  }
+  :root[data-theme="forest"] {
+    --page: #161d19; --page-scheme: dark;
+    --bg: #1d2621; --raise: #25302a; --fg: #e6eadc; --muted: #9da997; --faint: #6f7c6c;
+    --line: rgba(211, 224, 198, .10); --line-strong: rgba(167, 192, 128, .24);
+    --soft: rgba(167, 192, 128, .07); --ring: rgba(167, 192, 128, .26);
+    --inv-bg: #a7c080; --inv-fg: #151c18; --accent: #a7c080;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .50);
+    color-scheme: dark;
+  }
+  :root[data-theme="tokyo-night"] {
+    --page: #131522; --page-scheme: dark;
+    --bg: #1a1d2e; --raise: #23273d; --fg: #d5defa; --muted: #8b95ba; --faint: #5e678a;
+    --line: rgba(169, 177, 214, .11); --line-strong: rgba(122, 162, 247, .24);
+    --soft: rgba(122, 162, 247, .075); --ring: rgba(122, 162, 247, .28);
+    --inv-bg: #7aa2f7; --inv-fg: #11131f; --accent: #7aa2f7;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .54);
+    color-scheme: dark;
+  }
+  :root[data-theme="catppuccin"] {
+    --page: #181825; --page-scheme: dark;
+    --bg: #1e1e2e; --raise: #28283d; --fg: #cdd6f4; --muted: #a6adc8; --faint: #7f849c;
+    --line: rgba(205, 214, 244, .10); --line-strong: rgba(203, 166, 247, .24);
+    --soft: rgba(203, 166, 247, .07); --ring: rgba(203, 166, 247, .28);
+    --inv-bg: #cba6f7; --inv-fg: #141421; --accent: #cba6f7;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .52);
+    color-scheme: dark;
+  }
+  :root[data-theme="nord"] {
+    --page: #242933; --page-scheme: dark;
+    --bg: #2e3440; --raise: #3b4252; --fg: #eceff4; --muted: #aeb8cc; --faint: #7b869e;
+    --line: rgba(236, 239, 244, .10); --line-strong: rgba(136, 192, 208, .25);
+    --soft: rgba(136, 192, 208, .075); --ring: rgba(136, 192, 208, .28);
+    --inv-bg: #88c0d0; --inv-fg: #1f242e; --accent: #88c0d0;
+    --shadow: 0 18px 48px rgba(0, 0, 0, .46);
+    color-scheme: dark;
+  }
+  :root[data-theme="dark-terminal"] .brand,
+  :root[data-theme="dark-terminal"] .status,
+  :root[data-theme="dark-terminal"] .fold-head { font-family: var(--mono); }
   ::selection { background: var(--inv-bg); color: var(--inv-fg); }
 
   * { box-sizing: border-box; }
@@ -189,6 +246,12 @@
   .lang-pop [focusgroup~="menu"] .hint {
     margin-inline-start: auto; color: var(--faint); font: 600 10.5px/1 var(--mono);
   }
+  .theme-sw {
+    width: 12px; height: 12px; border-radius: 999px; flex: none;
+    border: 1px solid var(--line-strong);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+  }
+  .theme-pop { min-width: 214px; }
 
   /* ---- buttons and small parts --------------------------------------- */
   .btn {
@@ -247,28 +310,11 @@
   }
   iframe { flex: 1; min-height: 160px; display: block; width: 100%; height: 100%; border: 0; background: var(--page); color-scheme: var(--page-scheme); }
 
-  /* ---- main-stage Pareto launcher (shown above chat when no VM is active) ---- */
+  /* ---- main-stage Pareto launcher (inherits active unified theme) ---- */
   #stage-hero {
-    --bg: #ffffff; --raise: #f8f7f4; --fg: #181715; --muted: #5e5a52; --faint: #847f75;
-    --line: rgba(24, 23, 21, .09); --line-strong: rgba(24, 23, 21, .16);
-    --soft: rgba(24, 23, 21, .045); --inv-bg: #181715; --inv-fg: #f8f7f4;
     flex: none; padding: 0; border-bottom: 1px solid var(--line);
-    background: linear-gradient(180deg, #faf9f6 0%, #ffffff 100%);
+    background: var(--bg);
     color: var(--fg); max-height: 62vh; overflow-y: auto; scrollbar-width: thin;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) #stage-hero {
-      --bg: #0f0f0e; --raise: #171715; --fg: #f3efe6; --muted: #a6a094; --faint: #78736a;
-      --line: rgba(243, 239, 230, .09); --line-strong: rgba(243, 239, 230, .17);
-      --soft: rgba(243, 239, 230, .055); --inv-bg: #f3efe6; --inv-fg: #141413;
-      background: linear-gradient(180deg, #141413 0%, #0d0d0c 100%);
-    }
-  }
-  :root[data-theme="dark"] #stage-hero {
-    --bg: #0f0f0e; --raise: #171715; --fg: #f3efe6; --muted: #a6a094; --faint: #78736a;
-    --line: rgba(243, 239, 230, .09); --line-strong: rgba(243, 239, 230, .17);
-    --soft: rgba(243, 239, 230, .055); --inv-bg: #f3efe6; --inv-fg: #141413;
-    background: linear-gradient(180deg, #141413 0%, #0d0d0c 100%);
   }
   .hero-bar {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -430,25 +476,87 @@
   .live-vm-acts .btn.danger:hover:not(:disabled) { border-color: #ef4444; color: #ef4444; }
   .sub-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
   .sub-acts .sub-act { margin-left: 0; }
+  .vrb-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 6px; font-size: 11px; color: var(--muted);
+  }
+  .vrb-hdr .sub-act { height: 22px; padding: 0 8px; font-size: 11px; }
   .vm-req-banner {
     margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--line-strong);
     border-radius: 11px; background: var(--raise); font-size: 12px;
   }
-  .vm-req-banner .vrb-top { display: flex; align-items: center; gap: 7px; }
-  .vm-req-banner .vrb-top b { font-size: 12.5px; font-weight: 650; }
+  .vm-req-banner .vrb-top { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+  .vm-req-banner .vrb-top b { font-size: 12px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .vm-req-banner .vrb-chain {
+    margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--muted);
+  }
+  .vm-req-banner .vrb-step {
+    padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-strong);
+    font-weight: 550; white-space: nowrap;
+  }
+  .vm-req-banner .vrb-step.now { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
   .vm-req-banner .vrb-err {
     margin-top: 5px; color: var(--muted); font: 11px/1.4 var(--mono);
     overflow-wrap: anywhere;
   }
-  .vm-req-banner .btn { width: auto; height: 26px; margin-top: 8px; padding: 0 10px; font-size: 11.5px; }
+  .vm-req-banner .vrb-acts { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .vm-req-banner .btn { width: auto; height: 26px; margin: 0; padding: 0 10px; font-size: 11.5px; }
   dialog#vm-req-dialog {
     padding: 0; border: 1px solid var(--line-strong); border-radius: 16px;
     background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
-    width: min(560px, calc(100vw - 28px)); max-width: none; max-height: 88vh; overflow: hidden;
+    width: min(620px, calc(100vw - 28px)); max-width: none; max-height: 90vh; overflow: hidden;
   }
   dialog#vm-req-dialog[open] { display: flex; flex-direction: column; }
   dialog#vm-req-dialog:modal { overscroll-behavior: contain; }
-  .vr-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 18px; }
+  .vr-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .vr-sec-lbl { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; }
+  .vr-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .vr-mode-btn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--raise); color: var(--fg); text-align: left; cursor: pointer;
+    transition: border-color .15s, background-color .15s;
+  }
+  .vr-mode-btn:hover { border-color: var(--fg); }
+  .vr-mode-btn[aria-pressed="true"] {
+    border-color: var(--fg); background: var(--inv-bg); color: var(--inv-fg);
+  }
+  .vr-mode-btn b { font-size: 12px; font-weight: 650; }
+  .vr-mode-btn span { font-size: 10.5px; opacity: .78; line-height: 1.3; }
+  .vr-quick { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .vr-qchip {
+    display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 9px;
+    border: 1px solid var(--line-strong); border-radius: 999px; background: var(--soft);
+    color: var(--fg); font-size: 11px; font-weight: 550; cursor: pointer; white-space: nowrap;
+    transition: border-color .15s, background-color .15s;
+  }
+  .vr-qchip:hover:not(:disabled) { border-color: var(--fg); background: var(--raise); }
+  .vr-qchip:disabled { opacity: .4; cursor: not-allowed; }
+  .vr-targets { display: flex; flex-direction: column; gap: 6px; }
+  .vr-trow {
+    display: flex; align-items: center; gap: 6px; padding: 7px 9px;
+    border: 1px solid var(--line-strong); border-radius: 10px; background: var(--raise);
+  }
+  .vr-tbadge {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--soft);
+    display: grid; place-items: center; font: 650 11px/1 var(--mono); color: var(--muted); flex: none;
+  }
+  .vr-trow select {
+    height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px;
+    background: var(--bg); color: var(--fg); font: inherit; font-size: 12px; min-width: 0;
+  }
+  .vr-trow select.vr-tacc { flex: 1.4 1 140px; }
+  .vr-trow select.vr-tsh { flex: 1 1 110px; }
+  .vr-trow select:disabled { opacity: .55; }
+  .vr-tcu { font: 600 11px/1 var(--mono); color: var(--muted); white-space: nowrap; flex: none; }
+  .vr-tbtn {
+    width: 24px; height: 24px; display: grid; place-items: center; flex: none;
+    border: 1px solid var(--line-strong); border-radius: 6px; background: transparent;
+    color: var(--muted); cursor: pointer; padding: 0; font-size: 12px;
+  }
+  .vr-tbtn:hover:not(:disabled) { border-color: var(--fg); color: var(--fg); }
+  .vr-tbtn:disabled { opacity: .3; cursor: not-allowed; }
   .vr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .vr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .vr-field.full { grid-column: 1 / -1; }
@@ -459,10 +567,22 @@
   }
   .vr-field select option { background: var(--raise); color: var(--fg); }
   .vr-confirm {
-    margin-top: 14px; padding: 12px 14px; border: 1.5px solid var(--fg); border-radius: 12px;
-    background: var(--raise); font-size: 12px; line-height: 1.5;
+    padding: 12px 14px; border: 1.5px solid var(--fg); border-radius: 12px;
+    background: var(--raise); font-size: 12px; line-height: 1.55;
   }
   .vr-confirm b { color: var(--fg); }
+  .vr-confirm ul { margin: 6px 0; padding-left: 16px; }
+  .vr-warn-note {
+    margin-top: 6px; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, .45); background: rgba(239, 68, 68, .08);
+    color: var(--fg); font-size: 11.5px;
+  }
+  .vr-safe-note {
+    margin-top: 6px; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid rgba(34, 197, 94, .4); background: rgba(34, 197, 94, .08);
+    color: var(--fg); font-size: 11.5px;
+  }
+  @media (max-width: 560px) { .vr-modes { grid-template-columns: 1fr; } }
   .vr-foot {
     flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
     padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raise);
@@ -557,11 +677,7 @@
     background: var(--raise);
     transition: border-color .16s ease, box-shadow .16s ease;
   }
-  .gpu:hover { border-color: rgba(243, 239, 230, .28); }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .gpu:hover { border-color: rgba(27, 26, 24, .34); }
-  }
-  :root[data-theme="dark"] .gpu:hover { border-color: rgba(27, 26, 24, .34); }
+  .gpu:hover { border-color: var(--fg); }
   .gpu + .gpu { margin-top: 10px; }
   .gpu.sel { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
   .gpu .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1014,6 +1130,25 @@
     <span id="cmd-btn-label">Search…</span>
     <kbd id="cmd-btn-kbd">⌘K</kbd>
   </button>
+  <button type="button" class="lang-btn" id="theme-trigger" aria-haspopup="menu" aria-expanded="false"
+    commandfor="theme-menu" command="toggle-popover">
+    <i class="theme-sw" id="theme-sw" style="background:linear-gradient(135deg,#131316 50%,#f3f3f6 50%)" aria-hidden="true"></i>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <div id="theme-menu" popover="auto" class="lang-pop theme-pop">
+    <div focusgroup="menu nomemory" aria-labelledby="theme-trigger">
+      <div role="group" id="themes" aria-label="Theme">
+        <button type="button" role="menuitemradio" aria-checked="true" data-theme-id="system"><i class="theme-sw" style="background:linear-gradient(135deg,#131316 50%,#f7f6f3 50%)" aria-hidden="true"></i>System <span class="hint" aria-hidden="true">Auto</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="dark"><i class="theme-sw" style="background:linear-gradient(135deg,#0c0c0e 50%,#f3f3f6 50%)" aria-hidden="true"></i>Obsidian Dark</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="light"><i class="theme-sw" style="background:linear-gradient(135deg,#ffffff 50%,#181715 50%)" aria-hidden="true"></i>Paper Light</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="dark-terminal"><i class="theme-sw" style="background:linear-gradient(135deg,#050906 50%,#4ade80 50%)" aria-hidden="true"></i>Dark Terminal</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="forest"><i class="theme-sw" style="background:linear-gradient(135deg,#161d19 50%,#a7c080 50%)" aria-hidden="true"></i>Everforest</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="tokyo-night"><i class="theme-sw" style="background:linear-gradient(135deg,#131522 50%,#7aa2f7 50%)" aria-hidden="true"></i>Tokyo Night</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="catppuccin"><i class="theme-sw" style="background:linear-gradient(135deg,#181825 50%,#cba6f7 50%)" aria-hidden="true"></i>Catppuccin</button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-id="nord"><i class="theme-sw" style="background:linear-gradient(135deg,#242933 50%,#88c0d0 50%)" aria-hidden="true"></i>Nord</button>
+      </div>
+    </div>
+  </div>
   <button type="button" class="lang-btn" id="lang-trigger" aria-haspopup="menu" aria-expanded="false"
     commandfor="lang-menu" command="toggle-popover">
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
@@ -1363,6 +1498,16 @@ const I18N = {
     'live.req.ok': 'Assigned {acc} ({ep}) — pick a fitting recipe below.',
     'live.req.fail': 'Custom request failed ({acc})',
     'live.req.cancelled': 'Custom request cancelled ({acc})',
+    'live.req.cancel_all': 'Cancel all',
+    'live.req.strat': 'Strategy mode',
+    'live.req.targets': 'Target VMs (up to 6)',
+    'live.req.m.race': 'Race (Parallel)',
+    'live.req.m.race.sub': 'Try all at once; first VM wins & auto-cancels the rest',
+    'live.req.m.waterfall': 'Waterfall (Priority)',
+    'live.req.m.waterfall.sub': 'Try #1 → #2 → #3 in order each round until one succeeds',
+    'live.req.m.independent': 'Keep all running',
+    'live.req.m.independent.sub': 'Run every target independently (may bill multiple VMs)',
+    'live.req.active_n': '{n} active VM request(s)',
     'rdlg.sec.info': 'Model & hardware',
     'rdlg.sec.env': 'Prefilled launch config (editable for CLI command)',
     'rdlg.sec.cli': 'Launch command',
@@ -1574,6 +1719,8 @@ const I18N = {
     'hero.pick.go': 'Configure →',
     'tip.btn.cmd': 'Open the command palette to search recipes, GPUs, TPUs, and actions ({mod}K)',
     'tip.btn.lang': 'Switch interface language (8 languages available)',
+    'theme.label': 'Theme',
+    'tip.btn.theme': 'Choose a unified UI theme (System, Dark, Light, Dark Terminal, Everforest, Tokyo Night, Catppuccin, Nord)',
     'tip.btn.logs': 'Open live real-time server logs & SSE stream console (Ctrl/⌘ J)',
     'tip.btn.help': 'View keyboard shortcuts, quick workflow, and local API details (?)',
     'tip.btn.toggle': 'Show or hide the right-hand hardware & control panel (Ctrl/⌘ B)',
@@ -1795,6 +1942,16 @@ const I18N = {
     'live.req.ok': '已分配 {acc}（{ep}），可在下方选择配方部署。',
     'live.req.fail': '自定义申请失败（{acc}）',
     'live.req.cancelled': '已取消申请（{acc}）',
+    'live.req.cancel_all': '全部取消',
+    'live.req.strat': '请求策略',
+    'live.req.targets': '目标 VM（最多 6 个）',
+    'live.req.m.race': '并行竞速',
+    'live.req.m.race.sub': '同时申请多个；首个成功后自动取消其余',
+    'live.req.m.waterfall': '优先级瀑布',
+    'live.req.m.waterfall.sub': '每轮按 #1 → #2 → #3 顺序回退尝试',
+    'live.req.m.independent': '全部独立运行',
+    'live.req.m.independent.sub': '各自独立保持运行（可能同时计费多台 VM）',
+    'live.req.active_n': '{n} 个进行中的 VM 请求',
     'rdlg.sec.info': '模型与硬件',
     'rdlg.sec.env': '预填启动参数（可编辑以生成 CLI 命令）',
     'rdlg.sec.cli': '启动命令',
@@ -2005,6 +2162,8 @@ const I18N = {
     'hero.pick.go': '配置 →',
     'tip.btn.cmd': '打开命令面板以快速搜索配方、GPU、TPU 和操作（{mod}K）',
     'tip.btn.lang': '切换界面语言（支持 8 种语言）',
+    'theme.label': '主题',
+    'tip.btn.theme': '切换统一界面主题（跟随系统、暗黑、浅色、终端绿、森林、Tokyo Night、Catppuccin、Nord）',
     'tip.btn.logs': '打开实时服务端日志与 SSE 流控制台（Ctrl/⌘ J）',
     'tip.btn.help': '查看快捷键、快速流程和本地 API 信息（?）',
     'tip.btn.toggle': '显示或隐藏右侧硬件与控制面板（Ctrl/⌘ B）',
@@ -2226,6 +2385,16 @@ const I18N = {
     'live.req.ok': '{acc} ({ep}) を確保しました。下でレシピを適用できます。',
     'live.req.fail': 'カスタム申請に失敗 ({acc})',
     'live.req.cancelled': '申請をキャンセル ({acc})',
+    'live.req.cancel_all': 'すべてキャンセル',
+    'live.req.strat': '要求戦略',
+    'live.req.targets': '対象 VM（最大 6 件）',
+    'live.req.m.race': '並列レース',
+    'live.req.m.race.sub': '同時に試行し最初に確保した VM のみ維持',
+    'live.req.m.waterfall': '優先フォールバック',
+    'live.req.m.waterfall.sub': '毎ラウンド #1 → #2 → #3 の順に試行',
+    'live.req.m.independent': 'すべて独立実行',
+    'live.req.m.independent.sub': '各要求を独立維持（複数 VM 課金の可能性）',
+    'live.req.active_n': '進行中の VM 要求: {n} 件',
     'rdlg.sec.info': 'モデルとハードウェア',
     'rdlg.sec.env': 'プリセット起動設定（CLI コマンド用に編集可）',
     'rdlg.sec.cli': '起動コマンド',
@@ -2436,6 +2605,8 @@ const I18N = {
     'hero.pick.go': '設定 →',
     'tip.btn.cmd': 'コマンドパレットを開いてレシピ・GPU・TPU・操作を検索（{mod}K）',
     'tip.btn.lang': '表示言語を切り替え（8 言語対応）',
+    'theme.label': 'テーマ',
+    'tip.btn.theme': '統一 UI テーマを選択（System / Dark / Light / Dark Terminal / Everforest / Tokyo Night / Catppuccin / Nord）',
     'tip.btn.logs': 'リアルタイムのサーバーログ＆SSE ストリームを開く（Ctrl/⌘ J）',
     'tip.btn.help': 'ショートカット・手順・ローカル API 情報を表示（?）',
     'tip.btn.toggle': '右側のハードウェア＆コントロールパネルを開閉（Ctrl/⌘ B）',
@@ -2657,6 +2828,16 @@ const I18N = {
     'live.req.ok': 'Przydzielono {acc} ({ep}) — wybierz pasujący przepis poniżej.',
     'live.req.fail': 'Nie udało się zamówić VM ({acc})',
     'live.req.cancelled': 'Anulowano zamawianie VM ({acc})',
+    'live.req.cancel_all': 'Anuluj wszystkie',
+    'live.req.strat': 'Strategia żądań',
+    'live.req.targets': 'Docelowe VM (do 6)',
+    'live.req.m.race': 'Wyścig (równolegle)',
+    'live.req.m.race.sub': 'Wszystkie naraz; pierwsza VM wygrywa i anuluje resztę',
+    'live.req.m.waterfall': 'Priorytet (kaskada)',
+    'live.req.m.waterfall.sub': 'Próbuje #1 → #2 → #3 po kolei w każdej rundzie',
+    'live.req.m.independent': 'Wszystkie niezależnie',
+    'live.req.m.independent.sub': 'Każde żądanie działa osobno (ryzyko wielu VM)',
+    'live.req.active_n': 'Aktywne żądania VM: {n}',
     'rdlg.sec.info': 'Model i sprzęt',
     'rdlg.sec.env': 'Wstępna konfiguracja uruchomienia (edytowalna dla CLI)',
     'rdlg.sec.cli': 'Polecenie uruchomienia',
@@ -2868,6 +3049,8 @@ const I18N = {
     'hero.pick.go': 'Konfiguruj →',
     'tip.btn.cmd': 'Otwórz paletę poleceń, aby szukać przepisów, GPU, TPU i akcji ({mod}K)',
     'tip.btn.lang': 'Zmień język interfejsu (dostępnych 8 języków)',
+    'theme.label': 'Motyw',
+    'tip.btn.theme': 'Wybierz spójny motyw UI (System, Dark, Light, Dark Terminal, Everforest, Tokyo Night, Catppuccin, Nord)',
     'tip.btn.logs': 'Otwórz logi serwera na żywo i strumień SSE (Ctrl/⌘ J)',
     'tip.btn.help': 'Zobacz skróty klawiszowe, instrukcję i lokalne API (?)',
     'tip.btn.toggle': 'Pokaż lub ukryj prawy panel sprzętu i sterowania (Ctrl/⌘ B)',
@@ -3089,6 +3272,16 @@ const I18N = {
     'live.req.ok': '{acc} attribuée ({ep}) — choisissez une recette compatible ci-dessous.',
     'live.req.fail': 'Échec de la demande personnalisée ({acc})',
     'live.req.cancelled': 'Demande personnalisée annulée ({acc})',
+    'live.req.cancel_all': 'Tout annuler',
+    'live.req.strat': 'Stratégie de demande',
+    'live.req.targets': 'VMs cibles (jusqu’à 6)',
+    'live.req.m.race': 'Course (parallèle)',
+    'live.req.m.race.sub': 'Tout essayer en parallèle ; la 1re VM annule les autres',
+    'live.req.m.waterfall': 'Cascade (priorité)',
+    'live.req.m.waterfall.sub': 'Essaye #1 → #2 → #3 dans l’ordre à chaque tour',
+    'live.req.m.independent': 'Tout garder actif',
+    'live.req.m.independent.sub': 'Exécute chaque cible séparément (plusieurs VMs possibles)',
+    'live.req.active_n': '{n} demande(s) de VM active(s)',
     'rdlg.sec.info': 'Modèle et matériel',
     'rdlg.sec.env': 'Configuration préremplie (modifiable pour la commande CLI)',
     'rdlg.sec.cli': 'Commande de lancement',
@@ -3300,6 +3493,8 @@ const I18N = {
     'hero.pick.go': 'Configurer →',
     'tip.btn.cmd': 'Ouvrir la palette pour rechercher recettes, GPU, TPU et actions ({mod}K)',
     'tip.btn.lang': 'Changer la langue de l’interface (8 langues disponibles)',
+    'theme.label': 'Thème',
+    'tip.btn.theme': 'Choisir un thème unifié (System, Dark, Light, Dark Terminal, Everforest, Tokyo Night, Catppuccin, Nord)',
     'tip.btn.logs': 'Ouvrir la console de journaux serveur en direct (Ctrl/⌘ J)',
     'tip.btn.help': 'Voir les raccourcis clavier, le guide rapide et l’API locale (?)',
     'tip.btn.toggle': 'Afficher ou masquer le panneau latéral de contrôle (Ctrl/⌘ B)',
@@ -3521,6 +3716,16 @@ const I18N = {
     'live.req.ok': 'Tildelt {acc} ({ep}) — velg en passende oppskrift under.',
     'live.req.fail': 'Egendefinert forespørsel feilet ({acc})',
     'live.req.cancelled': 'Egendefinert forespørsel avbrutt ({acc})',
+    'live.req.cancel_all': 'Avbryt alle',
+    'live.req.strat': 'Forespørselsstrategi',
+    'live.req.targets': 'Mål-VM-er (opptil 6)',
+    'live.req.m.race': 'Kappløp (parallelt)',
+    'live.req.m.race.sub': 'Prøv alle samtidig; første VM vinner og avbryter resten',
+    'live.req.m.waterfall': 'Prioritet (foss)',
+    'live.req.m.waterfall.sub': 'Prøver #1 → #2 → #3 i rekkefølge hver runde',
+    'live.req.m.independent': 'Hold alle aktive',
+    'live.req.m.independent.sub': 'Kjør hvert mål uavhengig (kan fakturere flere VM-er)',
+    'live.req.active_n': '{n} aktive VM-forespørsler',
     'rdlg.sec.info': 'Modell og maskinvare',
     'rdlg.sec.env': 'Forhåndsutfylt oppstartsoppsett (redigerbart for CLI)',
     'rdlg.sec.cli': 'Oppstartskommando',
@@ -3732,6 +3937,8 @@ const I18N = {
     'hero.pick.go': 'Konfigurer →',
     'tip.btn.cmd': 'Åpne kommandopaletten for å søke i oppskrifter, GPU, TPU og handlinger ({mod}K)',
     'tip.btn.lang': 'Bytt grensesnittspråk (8 språk tilgjengelig)',
+    'theme.label': 'Tema',
+    'tip.btn.theme': 'Velg et enhetlig UI-tema (System, Dark, Light, Dark Terminal, Everforest, Tokyo Night, Catppuccin, Nord)',
     'tip.btn.logs': 'Åpne live serverlogger og SSE-strøm (Ctrl/⌘ J)',
     'tip.btn.help': 'Vis hurtigtaster, arbeidsflyt og lokal API-informasjon (?)',
     'tip.btn.toggle': 'Vis eller skjul høyre maskinvare- og kontrollpanel (Ctrl/⌘ B)',
@@ -3953,6 +4160,16 @@ const I18N = {
     'live.req.ok': 'Asignada {acc} ({ep}) — elige una receta compatible abajo.',
     'live.req.fail': 'Solicitud personalizada fallida ({acc})',
     'live.req.cancelled': 'Solicitud personalizada cancelada ({acc})',
+    'live.req.cancel_all': 'Cancelar todas',
+    'live.req.strat': 'Estrategia de solicitud',
+    'live.req.targets': 'VMs objetivo (hasta 6)',
+    'live.req.m.race': 'Carrera (paralelo)',
+    'live.req.m.race.sub': 'Prueba todas a la vez; la 1.ª VM cancela el resto',
+    'live.req.m.waterfall': 'Cascada (prioridad)',
+    'live.req.m.waterfall.sub': 'Prueba #1 → #2 → #3 en orden cada ronda',
+    'live.req.m.independent': 'Mantener todas',
+    'live.req.m.independent.sub': 'Ejecuta cada objetivo aparte (puede facturar varias VMs)',
+    'live.req.active_n': '{n} solicitud(es) de VM activa(s)',
     'rdlg.sec.info': 'Modelo y hardware',
     'rdlg.sec.env': 'Configuración precargada (editable para CLI)',
     'rdlg.sec.cli': 'Comando de lanzamiento',
@@ -4164,6 +4381,8 @@ const I18N = {
     'hero.pick.go': 'Configurar →',
     'tip.btn.cmd': 'Abrir la paleta para buscar recetas, GPU, TPU y acciones ({mod}K)',
     'tip.btn.lang': 'Cambiar el idioma de la interfaz (8 idiomas disponibles)',
+    'theme.label': 'Tema',
+    'tip.btn.theme': 'Elegir un tema unificado (System, Dark, Light, Dark Terminal, Everforest, Tokyo Night, Catppuccin, Nord)',
     'tip.btn.logs': 'Abrir la consola de registros del servidor en vivo (Ctrl/⌘ J)',
     'tip.btn.help': 'Ver atajos de teclado, flujo rápido y detalles de la API local (?)',
     'tip.btn.toggle': 'Mostrar u ocultar el panel derecho de hardware y control (Ctrl/⌘ B)',
@@ -4385,6 +4604,16 @@ const I18N = {
     'live.req.ok': '{acc} zugewiesen ({ep}) — wähle unten ein passendes Rezept.',
     'live.req.fail': 'Anforderung fehlgeschlagen ({acc})',
     'live.req.cancelled': 'Anforderung abgebrochen ({acc})',
+    'live.req.cancel_all': 'Alle abbrechen',
+    'live.req.strat': 'Anforderungsstrategie',
+    'live.req.targets': 'Ziel-VMs (bis zu 6)',
+    'live.req.m.race': 'Wettlauf (parallel)',
+    'live.req.m.race.sub': 'Alle zugleich; erste VM gewinnt & bricht den Rest ab',
+    'live.req.m.waterfall': 'Priorität (Kaskade)',
+    'live.req.m.waterfall.sub': 'Testet #1 → #2 → #3 pro Runde der Reihe nach',
+    'live.req.m.independent': 'Alle laufen lassen',
+    'live.req.m.independent.sub': 'Jedes Ziel unabhängig (mehrere VMs möglich)',
+    'live.req.active_n': '{n} aktive VM-Anforderung(en)',
     'rdlg.sec.info': 'Modell & Hardware',
     'rdlg.sec.env': 'Vorausgefüllte Start-Konfiguration (für CLI bearbeitbar)',
     'rdlg.sec.cli': 'Startbefehl',
@@ -4596,6 +4825,8 @@ const I18N = {
     'hero.pick.go': 'Konfigurieren →',
     'tip.btn.cmd': 'Befehlspalette öffnen für Rezepte, GPUs, TPUs und Aktionen ({mod}K)',
     'tip.btn.lang': 'Oberflächensprache wechseln (8 Sprachen verfügbar)',
+    'theme.label': 'Theme',
+    'tip.btn.theme': 'Einheitliches UI-Theme wählen (System, Dark, Light, Dark Terminal, Everforest, Tokyo Night, Catppuccin, Nord)',
     'tip.btn.logs': 'Live-Serverlogs & SSE-Stream-Konsole öffnen (Ctrl/⌘ J)',
     'tip.btn.help': 'Tastenkürzel, Kurzanleitung und lokale API-Infos anzeigen (?)',
     'tip.btn.toggle': 'Rechtes Hardware- & Steuerungspanel ein- oder ausblenden (Ctrl/⌘ B)',
@@ -4735,11 +4966,30 @@ const choice = loadJSON('colabllm.choice', {});  // GPU id -> the recipe picked 
 const liveChoice = loadJSON('colabllm.liveChoice', {});  // live endpoint -> fitting recipe picked
 let refreshingVms = false;
 let terminatingEp = null;
-let dismissedVmReqAt = 0;
-let vmReqForm = loadJSON('colabllm.vmReq', {
-  accelerator: 'A100', shape: 'hm', retries: 10, backoff_s: 15, max_backoff_s: 60,
-  backoff_mode: 'exponential', read_timeout_s: 180,
-});
+const dismissedVmReqIds = new Set();
+let vmReqForm = (() => {
+  const saved = loadJSON('colabllm.vmReq', null);
+  const base = {
+    mode: 'race',
+    targets: [
+      { accelerator: 'G4', shape: 'st' },
+      { accelerator: 'A100', shape: 'hm' },
+    ],
+    retries: 15, backoff_s: 15, max_backoff_s: 60,
+    backoff_mode: 'exponential', read_timeout_s: 180,
+  };
+  if (!saved || typeof saved !== 'object') return base;
+  const targets = Array.isArray(saved.targets) && saved.targets.length
+    ? saved.targets.slice(0, 6).map((x) => ({
+        accelerator: String(x.accelerator || 'A100').toUpperCase(),
+        shape: x.shape === 'hm' ? 'hm' : 'st',
+      }))
+    : [{ accelerator: String(saved.accelerator || 'A100').toUpperCase(), shape: saved.shape === 'hm' ? 'hm' : 'st' }];
+  return Object.assign(base, saved, {
+    mode: ['race', 'waterfall', 'independent'].includes(saved.mode) ? saved.mode : 'race',
+    targets,
+  });
+})();
 let vmReqConfirm = null;
 let toastTimer = null;
 let clientsState = null;
@@ -5083,6 +5333,19 @@ function renderHeader() {
   $('stop').disabled = pending;
   $('stop-label').textContent = t(st && st.stage === 'attached' ? 'btn.detach' : 'btn.stop');
   if (st) $('stop').dataset.tip = stopTip(st);
+  const themeTrigger = $('theme-trigger');
+  if (themeTrigger) {
+    const meta = THEMES[themePref] || THEMES.system;
+    const sw = $('theme-sw');
+    if (sw) sw.style.background = meta.swatch;
+    themeTrigger.removeAttribute('title');
+    themeTrigger.dataset.tip = t('tip.btn.theme') + ' · ' + meta.name;
+    themeTrigger.setAttribute('aria-label', t('theme.label') + ': ' + meta.name);
+  }
+  for (const b of document.querySelectorAll('#themes button[data-theme-id]')) {
+    b.setAttribute('aria-checked', String(b.dataset.themeId === themePref));
+  }
+  if ($('themes')) $('themes').setAttribute('aria-label', t('theme.label'));
   const langTrigger = $('lang-trigger');
   if (langTrigger) {
     $('lang-code').textContent = LANG_BADGE[lang] || lang.toUpperCase();
@@ -5228,35 +5491,64 @@ function liveVmColor(sess) {
   return 'var(--fg)';
 }
 
+function vmReqList() {
+  if (!st) return [];
+  if (Array.isArray(st.vm_requests) && st.vm_requests.length) return st.vm_requests;
+  return st.vm_request ? [st.vm_request] : [];
+}
+
 function vmReqBannerHTML() {
-  const req = st && st.vm_request;
-  if (!req) return '';
-  if (req.status !== 'running' && req.finished_at && req.finished_at <= dismissedVmReqAt) return '';
-  const shapeLabel = req.shape === 'hm' ? 'High-RAM' : 'Standard';
-  if (req.status === 'running') {
-    return '<div class="vm-req-banner">'
-      + '<div class="vrb-top"><i class="dot busy"></i><b>'
-      + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: req.attempt || 1, max: req.max_attempts || req.retries }))
-      + '</b>'
-      + (req.delay_s ? '<span class="tag" style="margin-left:auto">' + esc(t('live.req.waiting', { s: req.delay_s })) + '</span>' : '')
-      + '</div>'
-      + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
-      + '<button type="button" class="btn" data-act="cancel-vm-req">' + ico('x') + esc(t('live.req.cancel')) + '</button>'
-      + '</div>';
+  const all = vmReqList().filter((r) => r && (r.status === 'running' || !dismissedVmReqIds.has(r.id || String(r.finished_at))));
+  if (!all.length) return '';
+  const running = all.filter((r) => r.status === 'running');
+  let out = '';
+  if (running.length >= 2) {
+    out += '<div class="vrb-hdr"><span>' + esc(t('live.req.active_n', { n: running.length })) + '</span>'
+      + '<button type="button" class="sub-act" data-act="cancel-all-vm-req">'
+      + ico('x') + esc(t('live.req.cancel_all')) + '</button></div>';
   }
-  const msg = req.status === 'succeeded'
-    ? t('live.req.ok', { acc: req.accelerator, ep: req.endpoint || '' })
-    : req.status === 'cancelled'
-      ? t('live.req.cancelled', { acc: req.accelerator })
-      : t('live.req.fail', { acc: req.accelerator });
-  return '<div class="vm-req-banner">'
-    + '<div class="vrb-top">'
-    + ico(req.status === 'succeeded' ? 'okc' : 'alert')
-    + '<b>' + esc(msg) + '</b>'
-    + '<button type="button" class="sub-act" data-act="dismiss-vm-req" aria-label="Dismiss">' + ico('x') + '</button>'
-    + '</div>'
-    + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
-    + '</div>';
+  const modeTag = (m) => m === 'waterfall' ? t('live.req.m.waterfall') : m === 'independent' ? t('live.req.m.independent') : t('live.req.m.race');
+  for (const req of all) {
+    const rid = req.id || String(req.finished_at || '');
+    const shapeLabel = req.shape === 'hm' ? 'High-RAM' : 'Standard';
+    const col = liveVmColor({ hardware: req.accelerator, shape: shapeLabel });
+    const isWf = req.mode === 'waterfall' && Array.isArray(req.targets) && req.targets.length > 1;
+    const chain = isWf
+      ? '<div class="vrb-chain">' + req.targets.map((tg, i) =>
+          '<span class="vrb-step' + (req.status === 'running' && i === (req.active_target_idx || 0) ? ' now' : '') + '">'
+          + '#' + (i + 1) + ' ' + esc(tg.accelerator + (tg.shape === 'hm' ? ' HM' : '')) + '</span>'
+        ).join('<span>→</span>') + '</div>'
+      : '';
+    if (req.status === 'running') {
+      out += '<div class="vm-req-banner">'
+        + '<div class="vrb-top"><i class="dot busy"></i>'
+        + '<i class="p-dot-sw" style="background:' + col + ';flex:none"></i>'
+        + '<b>' + esc(t('live.req.running', { acc: req.accelerator, shape: shapeLabel, a: req.attempt || 1, max: req.max_attempts || req.retries })) + '</b>'
+        + '<span class="tag">' + esc(modeTag(req.mode)) + '</span>'
+        + (req.delay_s ? '<span class="tag" style="margin-left:auto">' + esc(t('live.req.waiting', { s: req.delay_s })) + '</span>' : '')
+        + '</div>'
+        + chain
+        + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
+        + '<div class="vrb-acts"><button type="button" class="btn" data-act="cancel-vm-req" data-req-id="' + esc(rid) + '">'
+        + ico('x') + esc(t('live.req.cancel')) + '</button></div>'
+        + '</div>';
+    } else {
+      const msg = req.status === 'succeeded'
+        ? t('live.req.ok', { acc: req.accelerator, ep: req.endpoint || '' })
+        : req.status === 'cancelled'
+          ? t('live.req.cancelled', { acc: req.accelerator })
+          : t('live.req.fail', { acc: req.accelerator });
+      out += '<div class="vm-req-banner">'
+        + '<div class="vrb-top">'
+        + ico(req.status === 'succeeded' ? 'okc' : 'alert')
+        + '<b>' + esc(msg) + '</b>'
+        + '<button type="button" class="sub-act" style="margin-left:auto" data-act="dismiss-vm-req" data-req-id="' + esc(rid) + '" aria-label="Dismiss">' + ico('x') + '</button>'
+        + '</div>'
+        + (req.last_error ? '<div class="vrb-err">' + esc(req.last_error) + '</div>' : '')
+        + '</div>';
+    }
+  }
+  return out;
 }
 
 function liveComputeHTML() {
@@ -5264,12 +5556,12 @@ function liveComputeHTML() {
   const sessions = (st.billing && st.billing.sessions) || [];
   const s = st.stage;
   const locked = BUSY.includes(s) || s === 'ready' || s === 'attached' || !!st.confirm || !!st.downing;
-  const reqBusy = Boolean(st.vm_request && st.vm_request.status === 'running');
+  const activeReqs = vmReqList().filter((r) => r && r.status === 'running').length;
   let h = '<div class="blk"><div class="sub">' + ico('cloud')
     + '<span>' + esc(t('live.title')) + '</span>'
     + (sessions.length ? '<span class="tag solid" style="margin-left:0">' + sessions.length + '</span>' : '')
     + '<span class="sub-acts">'
-    + '<button type="button" class="sub-act" data-act="open-vm-req"' + (reqBusy || pending ? ' disabled' : '')
+    + '<button type="button" class="sub-act" data-act="open-vm-req"' + (activeReqs >= 6 || pending ? ' disabled' : '')
     + ' aria-label="' + esc(t('live.req.title')) + '">' + esc(t('live.req.btn')) + '</button>'
     + '<button type="button" class="sub-act icon" data-act="refresh-vms"' + (refreshingVms || pending ? ' disabled' : '')
     + ' aria-label="' + esc(t(refreshingVms ? 'live.refreshing' : 'live.refresh')) + '">'
@@ -5709,7 +6001,7 @@ function stageHeroHTML() {
   const stageName = t('stage.' + s, null, s);
   const title = busy ? t('hero.busy.title', { stage: stageName }) : t('hero.idle.title');
   const sub = busy ? t('hero.busy.sub') : t('hero.idle.sub');
-  const reqBusy = Boolean(st.vm_request && st.vm_request.status === 'running');
+  const reqBusy = vmReqList().filter((r) => r && r.status === 'running').length >= 6;
   const cardsN = (st.gpus || []).length;
   const recsN = recipes().filter((r) => r.runnable).length;
   const cardShort = (c) => (c || '').startsWith('TPU ') ? c.split(' · ')[0] : (c || '').split(' ')[0];
@@ -6372,6 +6664,8 @@ function btnTipFor(el) {
   if (el.tagName !== 'BUTTON') return '';
   const act = (el.dataset && el.dataset.act) || '';
   if (act === 'open-vm-req') return t('tip.btn.req_vm');
+  if (act === 'cancel-vm-req') return t('live.req.cancel');
+  if (act === 'cancel-all-vm-req') return t('live.req.cancel_all');
   if (act === 'refresh-vms') return t('tip.btn.refresh_vms');
   if (act === 'apply-live') return t('tip.btn.apply_live');
   if (act === 'terminate-vm') return t('tip.btn.term_vm');
@@ -6436,7 +6730,7 @@ function tipTarget(node) {
   const explicit = node.closest('[data-tip]');
   if (explicit) return explicit;
   const btnEl = node.closest('button');
-  if (btnEl && !btnEl.closest('#lang-menu') && !btnEl.classList.contains('fold-head') && btnTipFor(btnEl)) return btnEl;
+  if (btnEl && !btnEl.closest('#lang-menu') && !btnEl.closest('#theme-menu') && !btnEl.classList.contains('fold-head') && btnTipFor(btnEl)) return btnEl;
   return null;
 }
 document.addEventListener('pointerover', (e) => {
@@ -6732,16 +7026,16 @@ function setLang(l) {
   }
 }
 
-// Language dropdown menu interaction & browser fallbacks (modern-web-guidance: menu, viewport-aware-dropdowns)
-(() => {
-  const trigger = $('lang-trigger');
-  const pop = $('lang-menu');
+// Accessible popover dropdown menu helper (modern-web-guidance: menu, viewport-aware-dropdowns)
+function wireMenuPopover(triggerId, popId) {
+  const trigger = $(triggerId);
+  const pop = $(popId);
   const fg = pop && pop.querySelector('[focusgroup~="menu"]');
   if (!trigger || !pop || !fg) return;
   let enterOnOpen = false;
   let pointerOpen = false;
 
-  // Fallback for browsers without native commandfor="lang-menu" invoker support
+  // Fallback for browsers without native commandfor invoker support
   if (!('commandForElement' in HTMLButtonElement.prototype)) {
     trigger.addEventListener('click', () => {
       if (!pointerOpen) enterOnOpen = true;
@@ -6771,7 +7065,7 @@ function setLang(l) {
       // Fallback positioning when CSS Anchor Positioning (position-area) is unsupported
       if (!window.CSS?.supports?.('position-area: block-end')) {
         const r = trigger.getBoundingClientRect();
-        const pw = pop.offsetWidth || 180;
+        const pw = pop.offsetWidth || 190;
         const left = Math.max(8, Math.min(r.right - pw, innerWidth - pw - 8));
         pop.style.left = Math.round(left) + 'px';
         pop.style.top = Math.round(r.bottom + 6) + 'px';
@@ -6807,9 +7101,13 @@ function setLang(l) {
       trigger.focus({ preventScroll: true });
     }
   });
-})();
+}
+wireMenuPopover('theme-trigger', 'theme-menu');
+wireMenuPopover('lang-trigger', 'lang-menu');
 
 document.addEventListener('click', async (e) => {
+  const tb = e.target.closest('[data-theme-id]');
+  if (tb) return setTheme(tb.dataset.themeId);
   const lb = e.target.closest('[data-lang]');
   if (lb) return setLang(lb.dataset.lang);
   const b = e.target.closest('[data-act]');
@@ -7066,10 +7364,58 @@ document.addEventListener('click', async (e) => {
     await submitVmReq(true);
     return;
   }
-  if (act === 'cancel-vm-req') {
+  if (act === 'vm-req-mode') {
+    const m = b.dataset.mode;
+    if (['race', 'waterfall', 'independent'].includes(m)) {
+      vmReqForm.mode = m;
+      vmReqConfirm = null;
+      saveJSON('colabllm.vmReq', vmReqForm);
+      renderVmReqDialog();
+    }
+    return;
+  }
+  if (act === 'vm-req-add') {
+    const acc = b.dataset.acc || 'A100';
+    const sh = b.dataset.sh || 'st';
+    const cur = vmReqForm.targets || [];
+    if (cur.length < 6 && !cur.some((x) => x.accelerator === acc && x.shape === sh)) {
+      cur.push({ accelerator: acc, shape: sh });
+      vmReqForm.targets = cur;
+      if (acc === 'V5E1' || acc === 'V6E1') vmReqForm.read_timeout_s = Math.max(vmReqForm.read_timeout_s || 180, 360);
+      vmReqConfirm = null;
+      saveJSON('colabllm.vmReq', vmReqForm);
+      renderVmReqDialog();
+    }
+    return;
+  }
+  if (act === 'vm-req-rm') {
+    const idx = Number(b.dataset.idx);
+    if (Number.isFinite(idx) && (vmReqForm.targets || []).length > 1) {
+      vmReqForm.targets.splice(idx, 1);
+      vmReqConfirm = null;
+      saveJSON('colabllm.vmReq', vmReqForm);
+      renderVmReqDialog();
+    }
+    return;
+  }
+  if (act === 'vm-req-up' || act === 'vm-req-down') {
+    const idx = Number(b.dataset.idx);
+    const list = vmReqForm.targets || [];
+    const swap = act === 'vm-req-up' ? idx - 1 : idx + 1;
+    if (Number.isFinite(idx) && swap >= 0 && swap < list.length) {
+      const tmp = list[idx]; list[idx] = list[swap]; list[swap] = tmp;
+      vmReqConfirm = null;
+      saveJSON('colabllm.vmReq', vmReqForm);
+      renderVmReqDialog();
+    }
+    return;
+  }
+  if (act === 'cancel-vm-req' || act === 'cancel-all-vm-req') {
     try {
+      const reqId = act === 'cancel-all-vm-req' ? 'all' : (b.dataset.reqId || null);
       const res = await fetch('/control/sessions/request/cancel', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reqId ? { id: reqId } : {}),
       });
       await res.json();
       await refresh();
@@ -7077,7 +7423,8 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (act === 'dismiss-vm-req') {
-    dismissedVmReqAt = (st && st.vm_request && st.vm_request.finished_at) || Date.now() / 1000;
+    const rid = b.dataset.reqId;
+    if (rid) dismissedVmReqIds.add(rid);
     render();
     return;
   }
@@ -7164,31 +7511,110 @@ async function terminateLiveVm(ep) {
   }
 }
 
+const VM_SINGLE_SHAPE = new Set(['L4', 'G4', 'H100', 'V5E1', 'V6E1']);
+const VM_EST_CU = (acc, sh) => {
+  if (acc === 'T4') return sh === 'hm' ? 1.87 : 1.17;
+  if (acc === 'L4') return 1.80;
+  if (acc === 'A100') return sh === 'hm' ? 6.77 : 5.37;
+  if (acc === 'G4') return 8.50;
+  if (acc === 'H100') return 18.00;
+  if (acc === 'V5E1') return 2.95;
+  if (acc === 'V6E1') return 4.05;
+  return 0.15;
+};
+
 function renderVmReqDialog() {
   $('vm-req-dialog-title').textContent = t('live.req.title');
   const f = vmReqForm;
-  const singleShape = ['L4', 'G4', 'H100', 'V5E1', 'V6E1'].includes(f.accelerator);
+  if (!Array.isArray(f.targets) || !f.targets.length) f.targets = [{ accelerator: 'G4', shape: 'st' }];
   const accOpts = [
-    ['T4', 'T4 GPU (16 GB VRAM · ~1.17–1.87 CU/h)'],
-    ['L4', 'L4 GPU (24 GB VRAM · ~1.80 CU/h)'],
-    ['A100', 'A100 GPU (40 GB / 80 GB High-RAM · ~5.37–6.77 CU/h)'],
-    ['G4', 'G4 · RTX PRO 6000 (96 GB VRAM · ~8.50 CU/h)'],
-    ['H100', 'H100 GPU (80 GB VRAM · ~18.00 CU/h)'],
-    ['V5E1', 'TPU v5e-1 (16 GB HBM · ~2.95 CU/h)'],
-    ['V6E1', 'TPU v6e-1 Trillium (32 GB HBM · ~4.05 CU/h)'],
-    ['NONE', 'CPU only (~0.15 CU/h)'],
+    ['G4', 'G4 · RTX PRO 6000 (96G)'],
+    ['A100', 'A100 GPU (40G / 80G HM)'],
+    ['H100', 'H100 GPU (80G)'],
+    ['L4', 'L4 GPU (24G)'],
+    ['T4', 'T4 GPU (16G)'],
+    ['V6E1', 'TPU v6e-1 (32G HBM)'],
+    ['V5E1', 'TPU v5e-1 (16G HBM)'],
+    ['NONE', 'CPU only'],
   ];
+  const quickPresets = [
+    ['G4', 'st', 'G4 96G'],
+    ['A100', 'hm', 'A100 80G'],
+    ['A100', 'st', 'A100 40G'],
+    ['H100', 'st', 'H100 80G'],
+    ['L4', 'st', 'L4 24G'],
+    ['T4', 'hm', 'T4 HM'],
+    ['V6E1', 'st', 'TPU v6e'],
+    ['V5E1', 'st', 'TPU v5e'],
+  ];
+  const hasTarget = (a, s) => f.targets.some((x) => x.accelerator === a && x.shape === s);
+  const modesHTML = ['race', 'waterfall', 'independent'].map((m) =>
+    '<button type="button" class="vr-mode-btn" data-act="vm-req-mode" data-mode="' + m
+    + '" aria-pressed="' + (f.mode === m) + '">'
+    + '<b>' + esc(t('live.req.m.' + m)) + '</b>'
+    + '<span>' + esc(t('live.req.m.' + m + '.sub')) + '</span></button>'
+  ).join('');
+  const quickHTML = quickPresets.map(([a, s, lbl]) => {
+    const col = liveVmColor({ hardware: a, shape: s === 'hm' ? 'High-RAM' : 'Standard' });
+    const dis = hasTarget(a, s) || f.targets.length >= 6;
+    return '<button type="button" class="vr-qchip" data-act="vm-req-add" data-acc="' + a + '" data-sh="' + s + '"'
+      + (dis ? ' disabled' : '') + '><i class="p-dot-sw" style="background:' + col + '"></i>+ ' + esc(lbl) + '</button>';
+  }).join('');
+  const rowsHTML = f.targets.map((tg, idx) => {
+    const single = VM_SINGLE_SHAPE.has(tg.accelerator);
+    const sh = single ? 'st' : (tg.shape === 'hm' ? 'hm' : 'st');
+    const col = liveVmColor({ hardware: tg.accelerator, shape: sh === 'hm' ? 'High-RAM' : 'Standard' });
+    const cu = VM_EST_CU(tg.accelerator, sh);
+    const badge = f.mode === 'waterfall'
+      ? '<span class="vr-tbadge">#' + (idx + 1) + '</span>'
+      : '<span class="vr-tbadge"><i class="p-dot-sw" style="background:' + col + '"></i></span>';
+    return '<div class="vr-trow">'
+      + badge
+      + '<select class="vr-tacc" data-vrt-idx="' + idx + '" data-vrt-k="accelerator" aria-label="Target accelerator ' + (idx + 1) + '">'
+      + accOpts.map(([v, lbl]) => '<option value="' + v + '"' + (tg.accelerator === v ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('')
+      + '</select>'
+      + '<select class="vr-tsh" data-vrt-idx="' + idx + '" data-vrt-k="shape" aria-label="Target shape ' + (idx + 1) + '"' + (single ? ' disabled' : '') + '>'
+      + '<option value="st"' + (sh === 'st' ? ' selected' : '') + '>Standard</option>'
+      + '<option value="hm"' + (sh === 'hm' ? ' selected' : '') + '>High-RAM</option>'
+      + '</select>'
+      + '<span class="vr-tcu">' + num(cu, 2) + ' CU/h</span>'
+      + (f.mode === 'waterfall' && f.targets.length > 1
+        ? '<button type="button" class="vr-tbtn" data-act="vm-req-up" data-idx="' + idx + '"' + (idx === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button>'
+          + '<button type="button" class="vr-tbtn" data-act="vm-req-down" data-idx="' + idx + '"' + (idx === f.targets.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>'
+        : '')
+      + '<button type="button" class="vr-tbtn" data-act="vm-req-rm" data-idx="' + idx + '"' + (f.targets.length <= 1 ? ' disabled' : '') + ' aria-label="Remove target">×</button>'
+      + '</div>';
+  }).join('');
+
+  let confirmBlock = '';
+  if (vmReqConfirm) {
+    const w = vmReqConfirm;
+    const wTargets = Array.isArray(w.targets) && w.targets.length ? w.targets : [w];
+    const safety = w.mode === 'independent' && wTargets.length > 1
+      ? '<div class="vr-warn-note">Warning: Keep-all mode can allocate up to <b>' + wTargets.length
+        + ' VMs simultaneously</b> (up to ~' + num(w.total_cu_per_hour, 2) + ' CU/h · ~$' + num(w.total_usd_per_hour, 2) + '/h).</div>'
+      : '<div class="vr-safe-note">Billing guardrail active: only <b>1 VM</b> will be kept (max ~'
+        + num(w.max_cu_per_hour ?? w.cu_per_hour, 2) + ' CU/h · ~$' + num(w.max_usd_per_hour ?? w.usd_per_hour, 2)
+        + '/h). Other in-flight requests cancel automatically on first win.</div>';
+    confirmBlock = '<div class="vr-confirm">'
+      + '<b>' + esc(t('live.req.m.' + (w.mode || 'race'))) + '</b> · ' + wTargets.length + ' target(s):'
+      + '<ul>' + wTargets.map((tg, i) =>
+          '<li>' + (w.mode === 'waterfall' ? '<b>#' + (i + 1) + '</b> ' : '')
+          + '<b>' + esc(tg.accelerator) + ' (' + esc(tg.shape === 'hm' ? 'High-RAM' : 'Standard') + ')</b> · '
+          + '~' + num(tg.cu_per_hour, 2) + ' CU/h (~$' + num(tg.usd_per_hour, 2) + '/h)</li>'
+        ).join('') + '</ul>'
+      + 'Retry policy: up to <b>' + esc(w.retries) + '</b> rounds · '
+      + esc(w.backoff_mode) + ' backoff ' + esc(w.backoff_s) + 's → ' + esc(w.max_backoff_s) + 's · '
+      + 'timeout ' + esc(w.read_timeout_s) + 's.'
+      + safety + '</div>';
+  }
+
   $('vm-req-body').innerHTML =
-    '<div class="vr-grid">'
-    + '<div class="vr-field full"><label for="vr-acc">' + esc(t('live.req.acc')) + '</label>'
-    + '<select id="vr-acc" data-vr="accelerator">'
-    + accOpts.map(([v, lbl]) => '<option value="' + v + '"' + (f.accelerator === v ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('')
-    + '</select></div>'
-    + '<div class="vr-field full"><label for="vr-shape">' + esc(t('live.req.shape')) + '</label>'
-    + '<select id="vr-shape" data-vr="shape"' + (singleShape ? ' disabled' : '') + '>'
-    + '<option value="st"' + (singleShape || f.shape === 'st' ? ' selected' : '') + '>' + esc(t('live.req.shape.st')) + '</option>'
-    + '<option value="hm"' + (!singleShape && f.shape === 'hm' ? ' selected' : '') + '>' + esc(t('live.req.shape.hm')) + '</option>'
-    + '</select></div>'
+    '<div><div class="vr-sec-lbl">' + esc(t('live.req.strat')) + '</div><div class="vr-modes">' + modesHTML + '</div></div>'
+    + '<div><div class="vr-sec-lbl">' + esc(t('live.req.targets')) + '</div>'
+    + '<div class="vr-quick">' + quickHTML + '</div>'
+    + '<div class="vr-targets">' + rowsHTML + '</div></div>'
+    + '<div class="vr-grid">'
     + '<div class="vr-field"><label for="vr-retries">' + esc(t('live.req.retries')) + '</label>'
     + '<input id="vr-retries" type="number" min="1" max="60" step="1" data-vr="retries" value="' + esc(f.retries) + '" /></div>'
     + '<div class="vr-field"><label for="vr-mode">' + esc(t('live.req.mode')) + '</label>'
@@ -7203,13 +7629,7 @@ function renderVmReqDialog() {
     + '<div class="vr-field full"><label for="vr-timeout">' + esc(t('live.req.timeout')) + '</label>'
     + '<input id="vr-timeout" type="number" min="15" max="600" step="5" data-vr="read_timeout_s" value="' + esc(f.read_timeout_s) + '" /></div>'
     + '</div>'
-    + (vmReqConfirm ? '<div class="vr-confirm">'
-        + '<b>' + esc(vmReqConfirm.accelerator) + ' (' + esc(vmReqConfirm.shape === 'hm' ? 'High-RAM' : 'Standard') + ')</b> · '
-        + '<b>~' + num(vmReqConfirm.cu_per_hour, 2) + ' CU/h</b> (~$' + num(vmReqConfirm.usd_per_hour, 2) + '/h)<br/>'
-        + 'Retry policy: up to <b>' + esc(vmReqConfirm.retries) + '</b> attempts · '
-        + esc(vmReqConfirm.backoff_mode) + ' backoff ' + esc(vmReqConfirm.backoff_s) + 's → ' + esc(vmReqConfirm.max_backoff_s) + 's · '
-        + 'timeout ' + esc(vmReqConfirm.read_timeout_s) + 's.'
-        + '</div>' : '');
+    + confirmBlock;
   $('vm-req-foot').innerHTML =
     '<form method="dialog"><button type="submit" class="btn">' + esc(t('btn.cancel')) + '</button></form>'
     + (vmReqConfirm
@@ -7228,7 +7648,22 @@ function openVmReqDialog() {
 
 async function submitVmReq(confirmFlag) {
   try {
-    const payload = Object.assign({}, vmReqForm, { confirm: !!confirmFlag });
+    const f = vmReqForm;
+    const targets = (f.targets || []).map((tg) => ({
+      accelerator: tg.accelerator,
+      shape: VM_SINGLE_SHAPE.has(tg.accelerator) ? 'st' : (tg.shape === 'hm' ? 'hm' : 'st'),
+    }));
+    const payload = {
+      mode: f.mode || 'race',
+      auto_cancel_others: (f.mode || 'race') !== 'independent',
+      targets,
+      retries: f.retries,
+      backoff_s: f.backoff_s,
+      max_backoff_s: f.max_backoff_s,
+      backoff_mode: f.backoff_mode,
+      read_timeout_s: f.read_timeout_s,
+      confirm: !!confirmFlag,
+    };
     const res = await fetch('/control/sessions/request', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -7269,14 +7704,26 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  const vrtIdx = e.target && e.target.dataset && e.target.dataset.vrtIdx;
+  if (vrtIdx !== undefined) {
+    const idx = Number(vrtIdx);
+    const k = e.target.dataset.vrtK;
+    if (Number.isFinite(idx) && vmReqForm.targets && vmReqForm.targets[idx] && k) {
+      vmReqForm.targets[idx][k] = e.target.value;
+      if (k === 'accelerator') {
+        const acc = e.target.value;
+        if (VM_SINGLE_SHAPE.has(acc)) vmReqForm.targets[idx].shape = 'st';
+        if (acc === 'V5E1' || acc === 'V6E1') vmReqForm.read_timeout_s = Math.max(vmReqForm.read_timeout_s || 180, 360);
+      }
+      vmReqConfirm = null;
+      saveJSON('colabllm.vmReq', vmReqForm);
+      renderVmReqDialog();
+    }
+    return;
+  }
   const vr = e.target && e.target.dataset && e.target.dataset.vr;
   if (vr) {
     vmReqForm[vr] = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
-    if (vr === 'accelerator') {
-      const isTpu = vmReqForm.accelerator === 'V5E1' || vmReqForm.accelerator === 'V6E1';
-      vmReqForm.read_timeout_s = isTpu ? 360 : 180;
-      if (['L4', 'G4', 'H100', 'V5E1', 'V6E1'].includes(vmReqForm.accelerator)) vmReqForm.shape = 'st';
-    }
     vmReqConfirm = null;
     saveJSON('colabllm.vmReq', vmReqForm);
     renderVmReqDialog();
@@ -7403,6 +7850,13 @@ function buildCmdItems(rawQuery) {
     { id: 'hw-tpu', title: t('cmd.act.filter.tpu'), sub: 'TPU v5e-1 · TPU v6e-1', ico: 'cpu', run: () => { hwFilter = 'tpu'; folds.gpus = true; saveFolds(); toggleRail(false); render(); } },
     { id: 'rail', title: t('cmd.act.toggle'), sub: t('cmd.act.toggle.sub'), ico: 'compass', kbd: MOD_KEY + 'B', run: () => toggleRail() },
     { id: 'help', title: t('cmd.act.help'), sub: t('cmd.act.help.sub'), ico: 'help', kbd: '?', run: () => openHelpDialog() },
+    ...Object.entries(THEMES).map(([tid, tm]) => ({
+      id: 'theme-' + tid,
+      title: t('theme.label') + ': ' + tm.name,
+      sub: tid === themePref ? 'Active theme' : 'Switch unified UI theme',
+      ico: 'sliders',
+      run: () => setTheme(tid),
+    })),
   ];
   if (st && stoppable(st)) {
     actions.unshift({
@@ -7666,32 +8120,91 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') hideTip();
 });
 
-// Follow the WebUI's own light/dark mode (mode-watcher puts `dark` on its <html>).
-// Read-only: the iframe is same-origin and nothing in it is changed. When it cannot
-// be read, the shell falls back to the system preference.
-let themeWatch = null;
-function syncTheme() {
-  let dark = null;
+// ---- Unified developer theme engine + same-origin chat iframe bridge ----------- //
+const THEMES = {
+  system:          { name: 'System (Auto)',  scheme: null,    swatch: 'linear-gradient(135deg,#131316 50%,#f7f6f3 50%)' },
+  dark:            { name: 'Obsidian Dark',  scheme: 'dark',  swatch: 'linear-gradient(135deg,#0c0c0e 50%,#f3f3f6 50%)', page: '#0c0c0e', card: '#131316', fg: '#f3f3f6', muted: '#a1a1aa', border: 'rgba(244,244,245,.12)' },
+  light:           { name: 'Paper Light',    scheme: 'light', swatch: 'linear-gradient(135deg,#ffffff 50%,#181715 50%)', page: '#ffffff', card: '#f7f6f3', fg: '#181715', muted: '#5f5b53', border: 'rgba(24,23,21,.12)' },
+  'dark-terminal': { name: 'Dark Terminal',  scheme: 'dark',  swatch: 'linear-gradient(135deg,#050906 50%,#4ade80 50%)', page: '#050906', card: '#0b140d', fg: '#d9ffe4', muted: '#78b38a', border: 'rgba(74,222,128,.22)', accent: '#4ade80' },
+  forest:          { name: 'Everforest',     scheme: 'dark',  swatch: 'linear-gradient(135deg,#161d19 50%,#a7c080 50%)', page: '#161d19', card: '#1f2923', fg: '#e6eadc', muted: '#9da997', border: 'rgba(167,192,128,.20)', accent: '#a7c080' },
+  'tokyo-night':   { name: 'Tokyo Night',    scheme: 'dark',  swatch: 'linear-gradient(135deg,#131522 50%,#7aa2f7 50%)', page: '#131522', card: '#1c2033', fg: '#d5defa', muted: '#8b95ba', border: 'rgba(122,162,247,.20)', accent: '#7aa2f7' },
+  catppuccin:      { name: 'Catppuccin',     scheme: 'dark',  swatch: 'linear-gradient(135deg,#181825 50%,#cba6f7 50%)', page: '#181825', card: '#212134', fg: '#cdd6f4', muted: '#a6adc8', border: 'rgba(203,166,247,.20)', accent: '#cba6f7' },
+  nord:            { name: 'Nord',           scheme: 'dark',  swatch: 'linear-gradient(135deg,#242933 50%,#88c0d0 50%)', page: '#242933', card: '#2e3440', fg: '#eceff4', muted: '#aeb8cc', border: 'rgba(136,192,208,.22)', accent: '#88c0d0' },
+};
+let themePref = (() => {
   try {
-    const root = $('ui').contentDocument && $('ui').contentDocument.documentElement;
-    if (root) {
-      dark = root.classList.contains('dark');
-      if (!themeWatch) {
-        themeWatch = new MutationObserver(syncTheme);
-        themeWatch.observe(root, { attributes: true, attributeFilter: ['class'] });
-      }
-    }
-  } catch (e) { dark = null; }
-  if (dark === null) delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const s = localStorage.getItem('colabllm.theme');
+    return (s && THEMES[s]) ? s : 'system';
+  } catch (e) { return 'system'; }
+})();
+
+function resolvedThemeId() {
+  if (themePref !== 'system') return themePref;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
+
+function bridgeIframeTheme(resolvedId) {
+  const meta = THEMES[resolvedId] || THEMES.dark;
+  const isDark = meta.scheme !== 'light';
+  try { localStorage.setItem('mode-watcher-mode', isDark ? 'dark' : 'light'); } catch (e) { /* ignore */ }
+  try {
+    const doc = $('ui') && $('ui').contentDocument;
+    if (!doc || !doc.documentElement) return;
+    doc.documentElement.classList.toggle('dark', isDark);
+    doc.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    let stEl = doc.getElementById('colabllm-theme-bridge');
+    if (!stEl) {
+      stEl = doc.createElement('style');
+      stEl.id = 'colabllm-theme-bridge';
+      (doc.head || doc.documentElement).appendChild(stEl);
+    }
+    const monoRule = resolvedId === 'dark-terminal'
+      ? 'body, textarea, input { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace !important; }'
+      : '';
+    stEl.textContent = resolvedId === 'light' || resolvedId === 'dark'
+      ? ''
+      : ':root, .dark { --background: ' + meta.page + ' !important; --card: ' + meta.card
+        + ' !important; --popover: ' + meta.card + ' !important; --secondary: ' + meta.card
+        + ' !important; --foreground: ' + meta.fg + ' !important; --card-foreground: ' + meta.fg
+        + ' !important; --muted-foreground: ' + meta.muted + ' !important; --border: ' + meta.border
+        + ' !important; --input: ' + meta.border + ' !important;'
+        + (meta.accent ? ' --ring: ' + meta.accent + ' !important;' : '')
+        + ' } html, body { background-color: ' + meta.page + ' !important; color: ' + meta.fg + ' !important; } '
+        + monoRule;
+  } catch (e) { /* iframe not ready yet */ }
+}
+
+function applyTheme() {
+  const res = resolvedThemeId();
+  document.documentElement.dataset.themePref = themePref;
+  document.documentElement.dataset.theme = res;
+  bridgeIframeTheme(res);
+  renderHeader();
+}
+
+function setTheme(id) {
+  if (!THEMES[id]) return;
+  themePref = id;
+  try { localStorage.setItem('colabllm.theme', id); } catch (e) { /* storage blocked */ }
+  applyTheme();
+  const tm = $('theme-menu');
+  if (tm && tm.matches && tm.matches(':popover-open')) {
+    setTimeout(() => { try { tm.hidePopover(); } catch (e) { /* ignore */ } }, 120);
+  }
+}
+
 $('ui').addEventListener('load', () => {
-  if (themeWatch) themeWatch.disconnect();
-  themeWatch = null;
-  syncTheme();
+  bridgeIframeTheme(resolvedThemeId());
+  setTimeout(() => bridgeIframeTheme(resolvedThemeId()), 250);
 });
+if (window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (themePref === 'system') applyTheme();
+  });
+}
 
 if (innerWidth < 900) $('main').classList.add('collapsed');
+applyTheme();
 setLang(lang);
 connectLogStream();
 refreshClients();

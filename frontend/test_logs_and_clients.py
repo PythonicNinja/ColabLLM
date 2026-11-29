@@ -119,6 +119,10 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
             self.assertEqual(colab_vm.compute_delay(3, 15, 60, "fixed"), 15.0)
             self.assertEqual(colab_vm.infer_variant("V6E1"), "TPU")
             self.assertEqual(colab_vm.infer_variant("CPU"), "DEFAULT")
+            self.assertEqual(
+                colab_vm._clean_error_body("<!DOCTYPE html><html><title>Error 503</title><p>Service Unavailable</p></html>"),
+                "Error 503 Service Unavailable",
+            )
 
             req_preview = c.request_vm({
                 "accelerator": "A100", "shape": "hm", "retries": 12,
@@ -146,6 +150,81 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
             term = c.terminate_session(ep)
             self.assertTrue(term["ok"])
             self.assertEqual(term["code"], "vm_terminated")
+
+            # Multi-strategy Parallel Race: first winner auto-cancels sibling, double-win guard blocks duplicates
+            race_prev = c.request_vm({
+                "mode": "race",
+                "targets": [
+                    {"accelerator": "G4", "shape": "hm"},  # G4 single-shape -> normalized to st
+                    {"accelerator": "A100", "shape": "hm"},
+                ],
+                "retries": 5, "backoff_s": 10, "max_backoff_s": 60,
+            }, confirm=False)
+            self.assertTrue(race_prev["ok"])
+            self.assertEqual(race_prev["warning"]["mode"], "race")
+            self.assertTrue(race_prev["warning"]["auto_cancel_others"])
+            self.assertEqual(len(race_prev["warning"]["targets"]), 2)
+            self.assertEqual(race_prev["warning"]["targets"][0]["shape"], "st")
+
+            race_go = c.request_vm({
+                "mode": "race",
+                "targets": [
+                    {"accelerator": "G4", "shape": "st"},
+                    {"accelerator": "A100", "shape": "hm"},
+                ],
+                "retries": 5,
+            }, confirm=True)
+            self.assertTrue(race_go["ok"])
+            self.assertEqual(len(race_go["requests"]), 2)
+            gid = race_go["group_id"]
+            deadline = time.time() + 3.0
+            while time.time() < deadline and any(
+                r["status"] == "running" for r in c.state["vm_requests"] if r.get("group_id") == gid
+            ):
+                time.sleep(0.05)
+            grp_reqs = [r for r in c.state["vm_requests"] if r.get("group_id") == gid]
+            self.assertEqual(sum(1 for r in grp_reqs if r["status"] == "succeeded"), 1)
+            self.assertEqual(sum(1 for r in grp_reqs if r["status"] == "cancelled"), 1)
+            # Duplicate win claim in the same race group must be rejected (keep=False)
+            keep_dup, _ = c._claim_group_win("req-late-dup", gid, "G4", "ep-dup")
+            self.assertFalse(keep_dup)
+
+            # Priority Waterfall: spawns 1 ordered runner with all targets
+            wf_go = c.request_vm({
+                "mode": "waterfall",
+                "targets": [
+                    {"accelerator": "G4", "shape": "st"},
+                    {"accelerator": "A100", "shape": "hm"},
+                    {"accelerator": "L4", "shape": "st"},
+                ],
+                "retries": 4,
+            }, confirm=True)
+            self.assertTrue(wf_go["ok"])
+            self.assertEqual(wf_go["mode"], "waterfall")
+            self.assertEqual(len(wf_go["requests"]), 1)
+            self.assertEqual(len(wf_go["requests"][0]["targets"]), 3)
+            wf_id = wf_go["requests"][0]["id"]
+            deadline = time.time() + 3.0
+            while time.time() < deadline and next(r for r in c.state["vm_requests"] if r["id"] == wf_id)["status"] == "running":
+                time.sleep(0.05)
+            self.assertEqual(next(r for r in c.state["vm_requests"] if r["id"] == wf_id)["status"], "succeeded")
+
+            # Independent mode + individual cancel by req_id leaves sibling untouched
+            ind_go = c.request_vm({
+                "mode": "independent",
+                "targets": [
+                    {"accelerator": "L4", "shape": "st"},
+                    {"accelerator": "T4", "shape": "hm"},
+                ],
+                "retries": 3,
+            }, confirm=True)
+            self.assertTrue(ind_go["ok"])
+            self.assertEqual(len(ind_go["requests"]), 2)
+            r0_id = ind_go["requests"][0]["id"]
+            c_one = c.cancel_vm_request(req_id=r0_id)
+            self.assertTrue(c_one["ok"])
+            self.assertEqual(c_one["cancelled"], [r0_id])
+            c.cancel_vm_request()  # cancel remaining
 
         # Unassigned assign failure (billed=False) records 0 CU in ledger
         with tempfile.TemporaryDirectory() as td:
@@ -460,6 +539,10 @@ class ServerRoutesSmokeTests(unittest.TestCase):
         self.assertIn('id="stage-hero"', shell_html)
         self.assertIn('id="lang-trigger"', shell_html)
         self.assertIn('id="lang-menu"', shell_html)
+        self.assertIn('id="theme-trigger"', shell_html)
+        self.assertIn('id="theme-menu"', shell_html)
+        for tid in ("system", "dark", "light", "dark-terminal", "forest", "tokyo-night", "catppuccin", "nord"):
+            self.assertIn(f'data-theme-id="{tid}"', shell_html)
 
         # Verify every language in I18N has 100% key and {placeholder} parity with I18N.en
         m = re.search(r"const I18N = (\{.*?\n\});", shell_html, re.S)

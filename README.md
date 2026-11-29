@@ -1,24 +1,34 @@
 # colabllm — Colab GPU/TPU OpenAI-Compatible LLM Workbench
 
-Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**, **Nemotron 3.5**, **GLM-5.3-Flash**) on your own **Google Colab GPUs & TPUs**, exposed as a stable local OpenAI-compatible API at `http://127.0.0.1:3020/v1` with an interactive **Pareto frontier launcher**, **8-language UI** (`EN`, `PL`, `FR`, `NO`, `ES`, `DE`, `ZH`, `JA`), live server logs, and one-click **`pi`** / **`omp`** setup.
+Run frontier open-weight LLMs (**Qwen3.8**, **Qwen3.5**, **Qwen3**, **Gemma 4**, **Nemotron 3.5**, **GLM-5.3-Flash**) on your own **Google Colab GPUs & TPUs**, exposed as a stable local OpenAI-compatible API at `http://127.0.0.1:3020/v1` with a **main-stage Pareto launcher**, **multi-strategy VM requester** (*Parallel Race* & *Priority Waterfall*), **8 unified developer themes**, **8-language UI** (`EN`, `PL`, `FR`, `NO`, `ES`, `DE`, `ZH`, `JA`), live SSE logs, and one-click **`pi`** / **`omp`** setup.
 
 > You pay Google directly in Colab compute units only while a VM is running; `colabllm` itself is free, local, and MIT-licensed.
 
-![Workbench UI with Pareto chart, All/GPUs/TPUs filter, and Cmd+K command palette trigger](docs/images/workbench-ui.png)
+![Workbench UI with Pareto launcher, unified themes, language selector, and Cmd+K command palette](docs/images/workbench-ui.png)
 
 ---
 
 ## What's included
 
-1. **Interactive Pareto frontier selector** — compare **Intelligence (Artificial Analysis v5.0)**, **cost (Colab Units / hour)**, and **speed (Tokens/s)** across `Intel / CU`, `Intel / t/s`, and `t/s / CU` views. Hover any point for full details, or click a point to open a prefilled configuration modal with editable engine flags, `pi`/`omp` snippets, and billing-confirmed start.
-2. **Keyboard-first UX (`⌘K`, `/`, `?`)** — fuzzy-search all 25 GPU & TPU recipes and actions via **`⌘K` / `Ctrl+K`** Command Palette, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open the shortcuts & workflow guide with **`?`**, and monitor live SSE server logs with **`⌘J` / `Ctrl+J`**.
-3. **8 Colab GPU & TPU tiers · 28 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `strata`, and `maya` engines.
-4. **Live Colab VM detection, Refresh & Apply** — started a GPU/TPU directly in the Colab web UI? Click **Refresh** under **Live Colab VMs** (or run it from `⌘K`) to fetch your currently assigned Colab runtime and deploy any fitting recipe straight onto that existing VM without creating a second one.
-5. **One-click `omp` & `pi` client config & `google-colab-cli 0.8+` keyring auth** — merges the local endpoint into `~/.omp/agent/models.yml` and `~/.pi/agent/models.json` without touching other providers or keys, with native OS keyring auth and automatic API-key redaction in logs.
+1. **Main-stage Pareto frontier launcher** — whenever no VM is running, a collapsible launcher sits directly above the chat with an interactive **Intelligence (AA v5.0) vs. Cost (CU/h) vs. Decode Speed (Tokens/s)** chart and three curated quick-pick cards (*Best value*, *Peak intelligence*, *Fastest decode*). Click any point or card to open a prefilled configuration modal with editable engine flags, `pi`/`omp` snippets, and billing-confirmed start.
+2. **Multi-strategy Custom Colab VM requests & Live VMs panel** — allocate scarce Colab GPUs/TPUs without babysitting retries:
+   - **Race (Parallel, default):** probe multiple targets at once (e.g. `G4` + `A100 High-RAM` + `H100`); the first VM assigned wins and all other in-flight requests cancel automatically (with duplicate-win auto-termination so you never double-bill).
+   - **Waterfall (Priority):** try an ordered list (`#1 → #2 → #3`) each round with custom exponential or fixed backoff until one succeeds.
+   - **Live VMs Refresh, Apply & Terminate:** started a GPU/TPU directly in Colab UI? Click **Refresh** to detect it, **Apply recipe** to deploy directly onto it without spawning a second VM, or **Terminate** to stop billing immediately.
+3. **8 unified developer themes (zero flash, synced with chat)** — switch seamlessly via the header **Theme Picker** or `⌘K`: **System (Auto)**, **Obsidian Dark**, **Paper Light**, **Dark Terminal**, **Everforest**, **Tokyo Night**, **Catppuccin**, and **Nord**. Header, Pareto launcher, chat pane, and control rail all share one cohesive palette.
+4. **8-language UI & full button tooltips** — compact globe dropdown supporting **English (`EN`)**, **Polski (`PL`)**, **Français (`FR`)**, **Norsk (`NO`)**, **Español (`ES`)**, **Deutsch (`DE`)**, **中文 (`中`)**, and **日本語 (`日`)**, with descriptive tooltips on every action button.
+5. **Keyboard-first UX (`⌘K`, `/`, `?`, `⌘J`, `⌘B`)** — fuzzy-search all **28 GPU & TPU recipes**, themes, and actions via **`⌘K` / `Ctrl+K`**, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open shortcuts & local API info with **`?`**, and stream live server logs via **`⌘J` / `Ctrl+J`**.
+6. **8 Colab GPU & TPU tiers · 28 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `strata`, and `maya` engines, plus one-click **`pi` / `omp`** config and `google-colab-cli 0.8+` OS keyring auth.
 
 ---
 
 ## Screenshots
+
+### Unified Developer Themes (Dark Terminal · Everforest · Tokyo Night · Catppuccin · Nord)
+![Dark Terminal unified theme with header theme picker open](docs/images/themes-terminal.png)
+
+### Multi-Strategy Custom VM Request (Parallel Race & Priority Waterfall)
+![Multi-strategy custom Colab VM request modal in Everforest theme](docs/images/vm-request-strategies.png)
 
 ### Pareto Frontier (Cost · Intelligence · Tokens/s)
 ![Interactive Pareto frontier chart comparing Intelligence (AA v5), Colab Units/hour, and Tokens/s](docs/images/pareto-frontier.png)
@@ -83,7 +93,7 @@ In the right-hand **Colab** section:
 
 | Shortcut | Action |
 |---|---|
-| `⌘K` / `Ctrl+K` | Open **Command Palette** (fuzzy-search all 25 recipes, switch Pareto views, configure clients, stop VM) |
+| `⌘K` / `Ctrl+K` | Open **Command Palette** (fuzzy-search all 28 recipes, switch themes & Pareto views, request VMs, configure clients, stop VM) |
 | `/` | Focus **Hardware & Recipe filter** (`All · GPUs · TPUs` cards) |
 | `?` | Open **Help & Keyboard Shortcuts** dialog |
 | `⌘J` / `Ctrl+J` | Toggle **Live Server Logs** console (SSE stream) |
@@ -149,7 +159,7 @@ python3 -m unittest discover -s frontend -p 'test_*.py' -v
 
 ## Troubleshooting
 
-- **`503 Service Unavailable` (`rc=4`) when starting A100-80G High-RAM**: Google Colab's `A100` High-RAM pool occasionally runs out of capacity in a region (~30s proxy timeout). No VM is left running and 0 CU are billed by Colab — try **G4 (96G)**, **H100-80G**, **A100-40G**, **L4-24G**, or **TPU v6e-1 / v5e-1**, or retry later.
+- **`503 Service Unavailable` (`rc=4`) when starting G4 or A100-80G High-RAM**: Google Colab's scarce GPU pools occasionally run out of capacity in a region (~30s backend timeout). No VM is left running and 0 CU are billed by Colab — use **+ Request** in **Race (Parallel)** or **Waterfall (Priority)** mode (e.g. `G4` + `A100 High-RAM` + `L4`) with exponential backoff, or pick **A100-40G**, **L4-24G**, or **TPU v6e-1 / v5e-1**.
 - **TPU first-run startup takes longer**: `vllm-tpu` (`tpu-inference`) runs XLA graph compilation on first boot (~3–8 extra minutes). Watch live progress with `Ctrl/⌘ + J`.
 - **Closing the app does not stop a running VM**: always click **Stop** (or run `provision.py down`) before closing the terminal or clicking **Quit** (`⏻`).
 - **Update**: stop any running VM, run `git pull`, and restart `python3 frontend/colabllm.py`.

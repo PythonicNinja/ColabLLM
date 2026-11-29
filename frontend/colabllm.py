@@ -540,10 +540,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": {"message": "bad json"}})
             res = CONTROL.request_vm(body, confirm=bool(body.get("confirm")))
             status = {"bad_accelerator": 400, "bad_retry_policy": 400,
-                      "colab_setup": 409, "request_busy": 409}.get(res.get("code"), 200)
+                      "colab_setup": 409, "request_busy": 409,
+                      "too_many_requests": 409}.get(res.get("code"), 200)
             return self._json(status, res)
         if path == "/control/sessions/request/cancel":
-            return self._json(200, CONTROL.cancel_vm_request())
+            try:
+                body = json.loads(raw or b"{}") if raw else {}
+            except Exception:
+                body = {}
+            req_id = body.get("id") if isinstance(body, dict) else None
+            return self._json(200, CONTROL.cancel_vm_request(req_id=req_id))
         if path.startswith("/control/colab/"):
             # the rail's Colab guide: each answers at once, the work runs behind it
             act = {"install": CONTROL.colab_install, "connect": CONTROL.colab_connect,

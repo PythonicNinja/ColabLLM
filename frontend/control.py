@@ -490,8 +490,10 @@ class Control:
         self.lock = threading.RLock()
         self.log_cond = threading.Condition(self.lock)
         self.proc = None
-        self.vm_req_proc = None
-        self.vm_req_cancel = False
+        self.vm_req_procs = {}
+        self.vm_req_cancels = set()
+        self.vm_req_groups = {}
+        self.vm_req_seq = 0
         self.job_recipe = None
         self.job_started = 0.0
         self.stage_started = 0.0
@@ -577,6 +579,7 @@ class Control:
                     "command": None, "checked_at": None},
             "confirm": None,
             "vm_request": None,
+            "vm_requests": [],
             "fake": fake,
             "outgoing_model": None,
         }
@@ -2126,93 +2129,280 @@ class Control:
             return 4.05
         return 0.15
 
-    def request_vm(self, body: dict, confirm: bool = False) -> dict:
-        """Request any Colab VM directly with a custom retry policy (requires explicit confirm)."""
-        acc = str(body.get("accelerator") or "T4").strip().upper()
+    def _parse_vm_target(self, raw: dict, defaults: dict) -> tuple[dict | None, str | None]:
+        acc = str(raw.get("accelerator") or defaults.get("accelerator") or "T4").strip().upper()
         if acc == "CPU":
             acc = "NONE"
         valid_accs = {"T4", "L4", "A100", "G4", "H100", "V5E1", "V6E1", "NONE"}
         if acc not in valid_accs:
-            return {"ok": False, "code": "bad_accelerator"}
+            return None, "bad_accelerator"
         variant = "DEFAULT" if acc == "NONE" else ("TPU" if acc in ("V5E1", "V6E1") else "GPU")
-        raw_shape = str(body.get("shape") or "st").strip().lower()
+        raw_shape = str(raw.get("shape") or defaults.get("shape") or "st").strip().lower()
         shape = "hm" if raw_shape in ("hm", "high", "high_ram", "high-ram") else "st"
         if acc in ("L4", "G4", "H100", "V5E1", "V6E1"):
             shape = "st"
         try:
-            retries = max(1, min(60, int(body.get("retries", 10))))
-            backoff_s = max(1.0, min(600.0, float(body.get("backoff_s", 15))))
-            max_backoff_s = max(backoff_s, min(600.0, float(body.get("max_backoff_s", 60))))
-            read_timeout_s = max(15.0, min(600.0, float(
-                body.get("read_timeout_s", 360 if variant == "TPU" else 180)
+            retries = max(1, min(60, int(raw.get("retries", defaults.get("retries", 10)))))
+            backoff_s = max(1.0, min(600.0, float(raw.get("backoff_s", defaults.get("backoff_s", 15)))))
+            max_backoff_s = max(backoff_s, min(600.0, float(
+                raw.get("max_backoff_s", defaults.get("max_backoff_s", 60))
             )))
+            def_rt = defaults.get("read_timeout_s")
+            if def_rt is None:
+                def_rt = 360 if variant == "TPU" else 180
+            read_timeout_s = max(15.0, min(600.0, float(raw.get("read_timeout_s", def_rt))))
         except (TypeError, ValueError):
-            return {"ok": False, "code": "bad_retry_policy"}
-        backoff_mode = "fixed" if str(body.get("backoff_mode") or "exponential").lower() == "fixed" else "exponential"
-
-        if not self.fake and not self.colab.ready():
-            return {"ok": False, "code": "colab_setup", "stage": self.colab.snapshot().get("stage")}
-        with self.lock:
-            cur = self.state.get("vm_request")
-            if cur and cur.get("status") == "running":
-                return {"ok": False, "code": "request_busy"}
-
+            return None, "bad_retry_policy"
+        raw_bm = str(raw.get("backoff_mode") or defaults.get("backoff_mode") or "exponential").lower()
+        backoff_mode = "fixed" if raw_bm == "fixed" else "exponential"
         cu_h = self._estimate_vm_cu(acc, shape)
-        spec = {
+        return {
             "accelerator": acc, "variant": variant, "shape": shape,
             "cu_per_hour": cu_h, "usd_per_hour": round(cu_h * 0.0999, 2),
             "retries": retries, "backoff_s": backoff_s, "max_backoff_s": max_backoff_s,
             "backoff_mode": backoff_mode, "read_timeout_s": int(read_timeout_s),
+        }, None
+
+    def _sync_vm_request_primary(self) -> None:
+        """Keep legacy `state['vm_request']` pointing at the latest running or most recent strategy. Caller holds lock."""
+        reqs = self.state.get("vm_requests") or []
+        running = next((r for r in reqs if r.get("status") == "running"), None)
+        self.state["vm_request"] = running or (reqs[0] if reqs else None)
+
+    def _find_vm_req(self, req_id: str) -> dict | None:
+        for r in (self.state.get("vm_requests") or []):
+            if r.get("id") == req_id:
+                return r
+        return None
+
+    def _terminate_req_procs(self, procs: list) -> None:
+        for proc in procs:
+            if proc is not None and proc.poll() is None:
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
+
+    def request_vm(self, body: dict, confirm: bool = False) -> dict:
+        """Request one or more Colab VMs with custom retry strategies (race, waterfall, or independent).
+
+        Requires explicit confirm=True before starting any Colab assign calls.
+        """
+        raw_targets = body.get("targets")
+        if isinstance(raw_targets, list) and raw_targets:
+            target_inputs = raw_targets[:6]
+        else:
+            target_inputs = [body]
+
+        defaults = {
+            "retries": body.get("retries", 10),
+            "backoff_s": body.get("backoff_s", 15),
+            "max_backoff_s": body.get("max_backoff_s", 60),
+            "backoff_mode": body.get("backoff_mode", "exponential"),
+            "read_timeout_s": body.get("read_timeout_s"),
         }
+        targets = []
+        seen_keys = set()
+        for raw_t in target_inputs:
+            if not isinstance(raw_t, dict):
+                return {"ok": False, "code": "bad_accelerator"}
+            spec, err = self._parse_vm_target(raw_t, defaults)
+            if err:
+                return {"ok": False, "code": err}
+            key = (spec["accelerator"], spec["shape"])
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            targets.append(spec)
+        if not targets:
+            return {"ok": False, "code": "bad_accelerator"}
+
+        raw_mode = str(body.get("mode") or "race").strip().lower()
+        mode = raw_mode if raw_mode in ("race", "waterfall", "independent") else "race"
+        if "auto_cancel_others" in body:
+            auto_cancel = bool(body.get("auto_cancel_others"))
+        else:
+            auto_cancel = (mode != "independent")
+        if mode == "waterfall":
+            auto_cancel = True
+
+        if not self.fake and not self.colab.ready():
+            return {"ok": False, "code": "colab_setup", "stage": self.colab.snapshot().get("stage")}
+
+        new_runners = 1 if mode == "waterfall" else len(targets)
+        with self.lock:
+            active_n = sum(1 for r in (self.state.get("vm_requests") or []) if r.get("status") == "running")
+            if active_n + new_runners > 6:
+                return {"ok": False, "code": "too_many_requests", "active": active_n, "limit": 6}
+
+        cus = [t["cu_per_hour"] for t in targets]
+        first = targets[0]
+        warn = dict(
+            first,
+            mode=mode,
+            auto_cancel_others=auto_cancel,
+            targets=targets,
+            min_cu_per_hour=round(min(cus), 2),
+            max_cu_per_hour=round(max(cus), 2),
+            total_cu_per_hour=round(sum(cus), 2),
+            max_usd_per_hour=round(max(cus) * 0.0999, 2),
+            total_usd_per_hour=round(sum(cus) * 0.0999, 2),
+        )
         if not confirm:
-            return {"ok": True, "code": "confirm_required", "warning": spec}
+            return {"ok": True, "code": "confirm_required", "warning": warn}
 
+        now = time.time()
+        started = []
         with self.lock:
-            self.vm_req_cancel = False
-            self.state["vm_request"] = dict(
-                spec, status="running", attempt=0, max_attempts=retries,
-                delay_s=None, last_error=None, endpoint=None, granted_shape=None,
-                started_at=time.time(), finished_at=None,
-            )
+            self.vm_req_seq += 1
+            group_id = "grp-%d-%s" % (self.vm_req_seq, secrets.token_hex(3))
+            self.vm_req_groups[group_id] = {
+                "mode": mode,
+                "auto_cancel_others": auto_cancel,
+                "winner_id": None,
+                "winner_acc": None,
+            }
+            if mode == "waterfall":
+                self.vm_req_seq += 1
+                req_id = "req-%d-%s" % (self.vm_req_seq, secrets.token_hex(3))
+                entry = dict(
+                    first,
+                    id=req_id, group_id=group_id, mode="waterfall",
+                    auto_cancel_others=True,
+                    targets=list(targets), active_target_idx=0,
+                    status="running", attempt=0, max_attempts=first["retries"],
+                    delay_s=None, last_error=None, endpoint=None, granted_shape=None,
+                    started_at=now, finished_at=None,
+                )
+                self.state["vm_requests"].insert(0, entry)
+                started.append((entry, list(targets)))
+            else:
+                for spec in targets:
+                    self.vm_req_seq += 1
+                    req_id = "req-%d-%s" % (self.vm_req_seq, secrets.token_hex(3))
+                    entry = dict(
+                        spec,
+                        id=req_id, group_id=group_id, mode=mode,
+                        auto_cancel_others=auto_cancel,
+                        targets=[spec], active_target_idx=0,
+                        status="running", attempt=0, max_attempts=spec["retries"],
+                        delay_s=None, last_error=None, endpoint=None, granted_shape=None,
+                        started_at=now, finished_at=None,
+                    )
+                    self.state["vm_requests"].insert(0, entry)
+                    started.append((entry, [spec]))
+            # Keep most recent 12 entries (always retaining all running entries)
+            reqs = self.state["vm_requests"]
+            running_list = [r for r in reqs if r.get("status") == "running"]
+            done_list = [r for r in reqs if r.get("status") != "running"][:max(0, 12 - len(running_list))]
+            self.state["vm_requests"] = running_list + done_list
+            self._sync_vm_request_primary()
+
+        label = " -> ".join("%s(%s)" % (t["accelerator"], t["shape"]) for t in targets)
         self.emit("colab", "info",
-                  "custom VM request started: %s (%s, shape=%s, retries=%d, backoff=%gs/%gs %s, timeout=%ds)"
-                  % (acc, variant, shape, retries, backoff_s, max_backoff_s, backoff_mode, int(read_timeout_s)))
-        threading.Thread(target=self._run_vm_request, args=(spec,), daemon=True).start()
-        return {"ok": True, "code": "vm_request_started", "request": dict(self.state["vm_request"])}
+                  "custom VM strategy started [%s, auto_cancel=%s]: %s (retries=%d, backoff=%gs/%gs %s)"
+                  % (mode, auto_cancel, label, first["retries"], first["backoff_s"],
+                     first["max_backoff_s"], first["backoff_mode"]))
+        for entry, runner_targets in started:
+            threading.Thread(
+                target=self._run_vm_request,
+                args=(entry["id"], entry["group_id"], entry["mode"], runner_targets),
+                daemon=True,
+            ).start()
+        return {
+            "ok": True,
+            "code": "vm_request_started",
+            "group_id": group_id,
+            "mode": mode,
+            "request": dict(started[0][0]),
+            "requests": [dict(e) for e, _ in started],
+        }
 
-    def cancel_vm_request(self) -> dict:
+    def cancel_vm_request(self, req_id: str | None = None) -> dict:
+        procs = []
+        cancelled_ids = []
+        now = time.time()
         with self.lock:
-            cur = self.state.get("vm_request")
-            proc = self.vm_req_proc
-            if not cur or cur.get("status") != "running":
-                return {"ok": True, "code": "nothing_to_cancel"}
-            self.vm_req_cancel = True
-            cur["status"] = "cancelled"
-            cur["delay_s"] = None
-            cur["finished_at"] = time.time()
-        if proc is not None and proc.poll() is None:
-            try:
-                proc.terminate()
-            except Exception:
-                pass
-        self.emit("colab", "info", "custom VM request cancelled")
-        return {"ok": True, "code": "vm_request_cancelled"}
+            for r in (self.state.get("vm_requests") or []):
+                if r.get("status") != "running":
+                    continue
+                if req_id and req_id != "all" and r.get("id") != req_id:
+                    continue
+                rid = r["id"]
+                self.vm_req_cancels.add(rid)
+                r["status"] = "cancelled"
+                r["delay_s"] = None
+                r["finished_at"] = now
+                cancelled_ids.append(rid)
+                proc = self.vm_req_procs.pop(rid, None)
+                if proc is not None:
+                    procs.append(proc)
+            self._sync_vm_request_primary()
+        if not cancelled_ids:
+            return {"ok": True, "code": "nothing_to_cancel"}
+        self._terminate_req_procs(procs)
+        self.emit("colab", "info", "cancelled %d custom VM request(s): %s"
+                  % (len(cancelled_ids), ", ".join(cancelled_ids)))
+        return {"ok": True, "code": "vm_request_cancelled", "cancelled": cancelled_ids}
 
-    def _run_vm_request(self, spec: dict) -> None:
+    def _claim_group_win(self, req_id: str, group_id: str, acc: str, ep: str) -> tuple[bool, list]:
+        """Claim a VM win for `req_id`. Returns (keep_vm, sibling_procs_to_terminate)."""
+        procs = []
+        now = time.time()
+        with self.lock:
+            grp = self.vm_req_groups.get(group_id) or {}
+            if not grp.get("auto_cancel_others"):
+                return True, []
+            if grp.get("winner_id") and grp["winner_id"] != req_id:
+                return False, []
+            grp["winner_id"] = req_id
+            grp["winner_acc"] = acc
+            for r in (self.state.get("vm_requests") or []):
+                if r.get("group_id") == group_id and r.get("id") != req_id and r.get("status") == "running":
+                    sib_id = r["id"]
+                    self.vm_req_cancels.add(sib_id)
+                    r["status"] = "cancelled"
+                    r["delay_s"] = None
+                    r["last_error"] = "Cancelled — %s assigned first (%s)" % (acc, ep)
+                    r["finished_at"] = now
+                    p = self.vm_req_procs.pop(sib_id, None)
+                    if p is not None:
+                        procs.append(p)
+            self._sync_vm_request_primary()
+        return True, procs
+
+    def _run_vm_request(self, req_id: str, group_id: str, mode: str, targets: list[dict]) -> None:
+        primary = targets[0]
         if self.fake:
-            time.sleep(0.4)
+            # Stagger slightly by accelerator order in rehearsal so race winners are deterministic
+            delay_s = 0.25 + 0.08 * (len(primary["accelerator"]) % 3)
+            time.sleep(delay_s)
             with self.lock:
-                if self.vm_req_cancel:
+                if req_id in self.vm_req_cancels:
                     return
-                ep = "rehearsal-%s-%s-0" % (spec["accelerator"].lower(), spec["shape"])
-                req = self.state.get("vm_request") or {}
-                req.update(status="succeeded", attempt=1, endpoint=ep,
-                           granted_shape="HIGH_RAM" if spec["shape"] == "hm" else "STANDARD",
-                           delay_s=None, finished_at=time.time())
+            ep = "rehearsal-%s-%s-%s" % (primary["accelerator"].lower(), primary["shape"], req_id[-4:])
+            keep, sib_procs = self._claim_group_win(req_id, group_id, primary["accelerator"], ep)
+            self._terminate_req_procs(sib_procs)
+            if not keep:
+                with self.lock:
+                    req = self._find_vm_req(req_id)
+                    if req:
+                        req.update(status="cancelled", delay_s=None,
+                                   last_error="Auto-released duplicate race win",
+                                   finished_at=time.time())
+                        self._sync_vm_request_primary()
+                return
+            with self.lock:
+                req = self._find_vm_req(req_id)
+                if req:
+                    req.update(status="succeeded", attempt=1, endpoint=ep,
+                               accelerator=primary["accelerator"], shape=primary["shape"],
+                               granted_shape="HIGH_RAM" if primary["shape"] == "hm" else "STANDARD",
+                               delay_s=None, last_error=None, finished_at=time.time())
                 sess = {
-                    "name": "?", "endpoint": ep, "hardware": spec["accelerator"],
-                    "shape": "High-RAM" if spec["shape"] == "hm" else "Standard",
-                    "variant": spec["variant"],
+                    "name": "?", "endpoint": ep, "hardware": primary["accelerator"],
+                    "shape": "High-RAM" if primary["shape"] == "hm" else "Standard",
+                    "variant": primary["variant"],
                 }
                 sess["vram_gb"] = _session_vram_gb(sess["hardware"], sess["shape"], ep)
                 sess["fitting_recipes"] = _fitting_recipes(sess)
@@ -2220,20 +2410,31 @@ class Control:
                 cur_s.append(sess)
                 self.state["billing"].update(count=len(cur_s), sessions=cur_s,
                                              checked_at=time.time(), ok=True)
-            self.emit("colab", "info", "rehearsal custom VM assigned: %s" % ep)
+                self._sync_vm_request_primary()
+            self.emit("colab", "info", "rehearsal custom VM assigned [%s]: %s" % (req_id, ep))
             return
 
-        argv = self.colab.script_argv("colab_vm.py", [
+        cli_args = [
             "request",
-            "--accelerator", spec["accelerator"],
-            "--variant", spec["variant"],
-            "--shape", spec["shape"],
-            "--retries", str(spec["retries"]),
-            "--backoff", str(spec["backoff_s"]),
-            "--max-backoff", str(spec["max_backoff_s"]),
-            "--backoff-mode", spec["backoff_mode"],
-            "--read-timeout", str(spec["read_timeout_s"]),
-        ])
+            "--retries", str(primary["retries"]),
+            "--backoff", str(primary["backoff_s"]),
+            "--max-backoff", str(primary["max_backoff_s"]),
+            "--backoff-mode", primary["backoff_mode"],
+            "--read-timeout", str(primary["read_timeout_s"]),
+        ]
+        if len(targets) > 1 or mode == "waterfall":
+            cli_args += ["--targets-json", json.dumps([
+                {"accelerator": t["accelerator"], "variant": t["variant"],
+                 "shape": t["shape"], "read_timeout_s": t["read_timeout_s"]}
+                for t in targets
+            ])]
+        else:
+            cli_args += [
+                "--accelerator", primary["accelerator"],
+                "--variant", primary["variant"],
+                "--shape", primary["shape"],
+            ]
+        argv = self.colab.script_argv("colab_vm.py", cli_args)
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
         kwargs = {"creationflags": 0x08000000} if os.name == "nt" else {}
         try:
@@ -2242,13 +2443,17 @@ class Control:
                                     errors="replace", bufsize=1, env=env, **kwargs)
         except Exception as exc:
             with self.lock:
-                req = self.state.get("vm_request")
+                req = self._find_vm_req(req_id)
                 if req:
                     req.update(status="failed", last_error=repr(exc), finished_at=time.time())
-            self.emit("colab", "error", "custom VM request spawn failed: %r" % exc)
+                self._sync_vm_request_primary()
+            self.emit("colab", "error", "custom VM request spawn failed [%s]: %r" % (req_id, exc))
             return
         with self.lock:
-            self.vm_req_proc = proc
+            if req_id in self.vm_req_cancels:
+                self._terminate_req_procs([proc])
+                return
+            self.vm_req_procs[req_id] = proc
         got_ok = False
         try:
             for raw in proc.stdout:
@@ -2259,65 +2464,95 @@ class Control:
                     try:
                         d = json.loads(line[len("REQ_ATTEMPT "):])
                         with self.lock:
-                            req = self.state.get("vm_request")
+                            req = self._find_vm_req(req_id)
                             if req and req.get("status") == "running":
-                                req.update(attempt=d.get("attempt", 1), delay_s=None)
-                        self.emit("colab", "info", "custom VM attempt %s/%s (%s %s, timeout=%ss)"
-                                  % (d.get("attempt"), d.get("max_attempts"), d.get("accelerator"),
-                                     d.get("shape"), d.get("read_timeout")))
+                                req.update(
+                                    attempt=d.get("attempt", 1),
+                                    active_target_idx=d.get("target_idx", 0),
+                                    accelerator=d.get("accelerator", req["accelerator"]),
+                                    shape=d.get("shape", req["shape"]),
+                                    delay_s=None,
+                                )
+                        self.emit("colab", "info", "custom VM [%s] attempt %s/%s (%s %s, timeout=%ss)"
+                                  % (req_id, d.get("attempt"), d.get("max_attempts"),
+                                     d.get("accelerator"), d.get("shape"), d.get("read_timeout")))
                     except Exception:
                         pass
                 elif line.startswith("REQ_WAIT "):
                     try:
                         d = json.loads(line[len("REQ_WAIT "):])
                         with self.lock:
-                            req = self.state.get("vm_request")
+                            req = self._find_vm_req(req_id)
                             if req and req.get("status") == "running":
                                 req.update(delay_s=d.get("delay_s"), last_error=d.get("error"))
-                        self.emit("colab", "warn", "custom VM attempt %s/%s failed, retrying in %ss: %s"
-                                  % (d.get("attempt"), d.get("max_attempts"), d.get("delay_s"), d.get("error")))
+                        self.emit("colab", "warn", "custom VM [%s] %s attempt %s/%s failed, retrying in %ss: %s"
+                                  % (req_id, d.get("accelerator") or primary["accelerator"],
+                                     d.get("attempt"), d.get("max_attempts"), d.get("delay_s"), d.get("error")))
                     except Exception:
                         pass
                 elif line.startswith("REQ_OK "):
-                    got_ok = True
                     try:
                         d = json.loads(line[len("REQ_OK "):])
+                        ep = d.get("endpoint") or ""
+                        won_acc = d.get("accelerator") or primary["accelerator"]
+                        keep, sib_procs = self._claim_group_win(req_id, group_id, won_acc, ep)
+                        self._terminate_req_procs(sib_procs)
+                        if not keep and ep:
+                            self.emit("colab", "warn",
+                                      "race duplicate VM %s (%s) auto-terminated to prevent double billing"
+                                      % (ep, won_acc))
+                            with self.lock:
+                                req = self._find_vm_req(req_id)
+                                if req:
+                                    req.update(status="cancelled", delay_s=None,
+                                               last_error="Auto-released duplicate race win (%s)" % ep,
+                                               finished_at=time.time())
+                                self._sync_vm_request_primary()
+                            threading.Thread(target=self.terminate_session, args=(ep,), daemon=True).start()
+                            continue
+                        got_ok = True
                         with self.lock:
-                            req = self.state.get("vm_request")
+                            req = self._find_vm_req(req_id)
                             if req:
-                                req.update(status="succeeded", endpoint=d.get("endpoint"),
+                                req.update(status="succeeded", endpoint=ep,
+                                           accelerator=won_acc,
+                                           shape=d.get("shape") or req["shape"],
                                            granted_shape=d.get("granted_shape"), delay_s=None,
                                            last_error=None, finished_at=time.time())
-                        self.emit("colab", "info", "custom VM assigned: %s (%s %s)"
-                                  % (d.get("endpoint"), d.get("accelerator"), d.get("granted_shape")))
+                            self._sync_vm_request_primary()
+                        self.emit("colab", "info", "custom VM assigned [%s]: %s (%s %s)"
+                                  % (req_id, ep, won_acc, d.get("granted_shape")))
                     except Exception:
                         pass
                 elif line.startswith("REQ_FAIL "):
                     err = line[len("REQ_FAIL "):].strip()
                     with self.lock:
-                        req = self.state.get("vm_request")
+                        req = self._find_vm_req(req_id)
                         if req and req.get("status") == "running":
                             req.update(status="failed", last_error=err, delay_s=None,
                                        finished_at=time.time())
-                    self.emit("colab", "error", "custom VM request failed: %s" % err)
+                        self._sync_vm_request_primary()
+                    self.emit("colab", "error", "custom VM request failed [%s]: %s" % (req_id, err))
                 elif line.startswith("REQ_CANCELLED"):
                     with self.lock:
-                        req = self.state.get("vm_request")
-                        if req:
+                        req = self._find_vm_req(req_id)
+                        if req and req.get("status") == "running":
                             req.update(status="cancelled", delay_s=None, finished_at=time.time())
+                        self._sync_vm_request_primary()
                 else:
-                    self.emit("colab", "debug", "[vm-req] " + line)
+                    self.emit("colab", "debug", "[vm-req %s] %s" % (req_id, line))
             proc.wait()
         finally:
             with self.lock:
-                if self.vm_req_proc is proc:
-                    self.vm_req_proc = None
-                req = self.state.get("vm_request")
+                if self.vm_req_procs.get(req_id) is proc:
+                    self.vm_req_procs.pop(req_id, None)
+                req = self._find_vm_req(req_id)
                 if req and req.get("status") == "running":
                     req.update(
-                        status="cancelled" if self.vm_req_cancel else ("succeeded" if got_ok else "failed"),
+                        status="cancelled" if req_id in self.vm_req_cancels else ("succeeded" if got_ok else "failed"),
                         delay_s=None, finished_at=time.time(),
                     )
+                self._sync_vm_request_primary()
         if got_ok:
             self._probe_sessions()
             self._probe_balance()
