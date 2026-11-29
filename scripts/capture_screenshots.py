@@ -91,8 +91,8 @@ ws.onopen = async () => {
     await wait(2400);
     await evalJS("document.fonts ? document.fonts.ready : Promise.resolve()");
 
-    // 1. Hero Workbench UI (unified Obsidian Dark + main-stage Pareto launcher)
-    await evalJS("setTheme('dark'); stageParetoOpen = true; render();");
+    // 1. Hero Workbench UI (unified Obsidian Dark + collapsed main-stage Pareto bar above chat)
+    await evalJS("setTheme('dark'); stageParetoOpen = false; render();");
     await wait(500);
     await snap('workbench-ui.png');
 
