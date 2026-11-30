@@ -1,14 +1,29 @@
 """Runs ON the Colab VM: one-glance stage + service health report."""
 import os
+import re
 import subprocess
 import urllib.request
 
 PORT = os.environ.get("PORT", "8090")
 KEY_FILE = "/content/api-key.txt"
+_SECRET_RE = re.compile(r"sk-colabllm-[A-Za-z0-9_-]+")
 
 
 def sh(c):
     return subprocess.run(["bash", "-lc", c], capture_output=True, text=True).stdout
+
+
+def tail_lines(path, n=2):
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            fh.seek(max(0, size - 8192))
+            chunk = fh.read().decode("utf-8", errors="replace")
+        lines = [_SECRET_RE.sub("[REDACTED]", ln.strip()) for ln in chunk.splitlines() if ln.strip()]
+        return lines[-n:]
+    except OSError:
+        return []
 
 
 def models():
@@ -47,3 +62,7 @@ print("gpu_MiB:        " + gpu)
 print("tunnel:         " + (tunnel or "(none)"))
 if listing:
     print("models:         " + listing[:400])
+if not status.startswith("stage=ready"):
+    log_path = "/content/serve.log" if "loading" in status else "/content/bootstrap.log"
+    for ln in tail_lines(log_path, 2):
+        print("log_tail:       " + ln[:240])

@@ -1740,12 +1740,79 @@ class Control:
 
     # ---- structured verbose logging & log lines -> stages ---------------- #
 
+    _VM_LOG_FILES = {
+        "bootstrap": "/content/bootstrap.log",
+        "serve": "/content/serve.log",
+        "tunnel": "/content/tunnel.log",
+    }
+    _SECRET_KEY_RE = re.compile(r"sk-colabllm-[A-Za-z0-9_-]+")
+
     def _scrub(self, text: str) -> str:
         """Never leak the live VM API key into logs or terminal output."""
         key = self.state.get("endpoint", {}).get("key")
         if key and isinstance(key, str) and len(key) >= 8 and key in text:
             text = text.replace(key, "[REDACTED]")
-        return text
+        return self._SECRET_KEY_RE.sub("[REDACTED]", text)
+
+    def fetch_vm_log(self, file_key: str = "bootstrap", tail: int = 1000) -> dict:
+        """Fetch /content/bootstrap.log, /content/serve.log, or /content/tunnel.log
+        from the active Colab VM via `provision.py fetch` (Contents API, never blocks kernel)."""
+        key = str(file_key or "bootstrap").strip().lower()
+        rpath = self._VM_LOG_FILES.get(key)
+        if not rpath:
+            return {"ok": False, "code": "bad_file", "err": "unknown log file"}
+        stage = self.state.get("stage")
+        if self.fake:
+            sample = {
+                "bootstrap": [
+                    "[boot 09:05:10] image probe (variant=GPU)",
+                    "  NVIDIA A100-SXM4-40GB, 570.124.06, 8.0",
+                    "[boot 09:05:14] downloading weights -> /content/models/rehearsal",
+                    "Fetching 12 files: 100%|██████████| 12/12 [00:42<00:00]",
+                    "[boot 09:05:56] wrote /content/colabllm.env (rehearsal)",
+                    "BOOTSTRAP_OK",
+                ],
+                "serve": [
+                    "[serve 09:06:01] starting model server on loopback :8090",
+                    "Loading safetensors checkpoint shards: 100% Completed",
+                    "[serve 09:06:28] ready: https://rehearsal.trycloudflare.com",
+                ],
+                "tunnel": [
+                    "INF Registered tunnel connection connIndex=0",
+                    "INF +----------------------------------------------------+",
+                    "INF |  https://rehearsal.trycloudflare.com               |",
+                    "INF +----------------------------------------------------+",
+                ],
+            }[key]
+            return {
+                "ok": True, "file": key, "path": rpath,
+                "lines": sample[-tail:], "total_lines": len(sample),
+                "truncated": len(sample) > tail, "fetched_at": time.time(),
+                "stage": stage,
+            }
+        if not self.colab.ready():
+            return {"ok": False, "code": "colab_setup", "file": key, "path": rpath,
+                    "err": "Colab CLI is not connected."}
+        out = self._wsl_run(self.colab.script_argv("provision.py", ["fetch", self.session, rpath, "35"]), timeout=50)
+        if "__BEGIN__" not in out:
+            err = (out.strip().splitlines() or ["log file not available yet"])[-1][:200]
+            return {
+                "ok": False, "code": "not_found", "file": key, "path": rpath,
+                "lines": [], "total_lines": 0, "fetched_at": time.time(),
+                "stage": stage, "err": self._scrub(err),
+            }
+        body = out.split("__BEGIN__", 1)[1]
+        if "__END__" in body:
+            body = body.rsplit("__END__", 1)[0]
+        body = self._scrub(body.strip("\r\n"))
+        all_lines = body.splitlines()
+        shown = all_lines[-tail:] if len(all_lines) > tail else all_lines
+        return {
+            "ok": True, "file": key, "path": rpath,
+            "lines": shown, "total_lines": len(all_lines),
+            "truncated": len(all_lines) > tail,
+            "fetched_at": time.time(), "stage": stage,
+        }
 
     @staticmethod
     def _infer_cat_level(line: str) -> tuple[str, str]:

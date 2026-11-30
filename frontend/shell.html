@@ -353,22 +353,23 @@ try {
   .mono { font-size: 11.5px; }
 
   /* ---- chips: an icon and a value; the words are in the tooltip ------- */
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chips-row { display: flex; align-items: center; gap: 5px; width: 100%; min-inline-size: 0; }
   .chip {
-    display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 28px;
-    padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: transparent;
-    color: var(--fg); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default;
+    display: inline-flex; align-items: center; gap: 5px; min-inline-size: 0; max-width: 100%; height: 25px;
+    padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: transparent;
+    color: var(--fg); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default;
   }
-  .chip .ico { color: var(--muted); }
-  .chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-  .chip.only { width: 28px; padding: 0; justify-content: center; }
+  .chip .ico { color: var(--muted); flex: none; }
+  .chip b { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .chip.only { width: 25px; padding: 0; justify-content: center; flex: none; }
   .chip.off { border-style: dashed; color: var(--faint); }
   .chip.off .ico { color: var(--faint); }
   .chip.alert { border-color: var(--fg); }
   .chip.alert .ico { color: var(--fg); }
   button.chip { cursor: pointer; }
   button.chip:hover { border-color: var(--fg); }
-  .chip.wide { flex: 1 1 100%; }
+  .chip.wide { flex: 1 1 0; min-inline-size: 0; }
   #tip {
     position: fixed; inset: auto; margin: 0; z-index: 70; max-width: 288px; padding: 7px 11px;
     border: 1px solid var(--line-strong); border-radius: 9px;
@@ -472,12 +473,12 @@ try {
   }
 
   /* ---- status: session, note, machine, compute units ------------------ */
-  .state { display: flex; align-items: center; gap: 10px; }
-  .state b { font-size: 24px; font-weight: 650; letter-spacing: -.025em; line-height: 1.2; }
+  .state { display: flex; align-items: center; gap: 8px; }
+  .state b { font-size: 20px; font-weight: 650; letter-spacing: -.025em; line-height: 1.15; }
   .state .pct { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .who { margin-top: 2px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .who { margin-top: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   .steps {
-    list-style: none; margin: 16px 0 14px; padding: 0; position: relative;
+    list-style: none; margin: 12px 0 10px; padding: 0; position: relative;
     display: grid; grid-template-columns: repeat(5, 1fr);
   }
   .steps::before, .steps::after { content: ""; position: absolute; top: 5px; left: 10%; height: 1px; }
@@ -485,19 +486,19 @@ try {
   .steps::after { width: calc(80% * var(--fill, 0)); background: var(--fg); transition: width .5s ease; }
   .steps li {
     position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center;
-    gap: 7px; font-size: 11px; color: var(--faint); text-align: center;
+    gap: 6px; font-size: 10.5px; color: var(--faint); text-align: center;
   }
-  .steps li i { width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--line-strong); }
+  .steps li i { width: 10px; height: 10px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--line-strong); }
   .steps li.done { color: var(--muted); }
   .steps li.done i { background: var(--fg); border-color: var(--fg); }
   .steps li.now { color: var(--fg); font-weight: 650; }
   .steps li.now i { border-color: var(--fg); animation: breathe 1.4s ease-in-out infinite; }
   .bar { height: 4px; border-radius: 999px; background: var(--soft); overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--fg); transition: width .6s ease; }
-  .note { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
+  .note { margin: 8px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
   .note:empty { display: none; }
-  .fine { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-  .blk { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .fine { margin: 8px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+  .blk { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
   .sub {
     display: flex; align-items: center; gap: 7px; margin: 0 0 12px; color: var(--muted);
     font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase;
@@ -1410,13 +1411,20 @@ try {
     height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px;
     background: var(--bg); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer;
   }
-  .dlg-cats { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 18px; border-bottom: 1px solid var(--line); }
+  .dlg-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 18px; border-bottom: 1px solid var(--line); }
   .dlg-cats button {
     height: 24px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px;
     background: transparent; color: var(--muted); font-size: 11px; font-family: var(--mono); cursor: pointer;
   }
   .dlg-cats button:hover { color: var(--fg); border-color: var(--fg); }
   .dlg-cats button[aria-pressed="true"] { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+  .dlg-cats .cat-sep { width: 1px; height: 16px; background: var(--line-strong); margin: 0 4px; }
+  .dlg-cats button.vm-tab { color: var(--fg); }
+  .dlg-cats button.vm-tab[aria-pressed="true"] { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+  .install-logs-bar {
+    display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+  }
+  .install-logs-bar .btn { width: auto; height: 28px; margin: 0; padding: 0 10px; font-size: 11.5px; }
   .dlg-tools .btn { width: auto; height: 30px; margin: 0; padding: 0 10px; font-size: 12px; gap: 5px; }
   .dlg-tools .btn.on { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
   .dlg-body {
@@ -1706,6 +1714,7 @@ try {
       <option value="error">Errors</option>
     </select>
     <button type="button" class="btn" id="log-verbose-btn" data-act="log-verbose"></button>
+    <button type="button" class="btn" id="log-refresh-btn" data-act="log-refresh" hidden></button>
     <button type="button" class="btn" id="log-follow-btn" data-act="log-follow"></button>
     <button type="button" class="btn" data-act="log-copy"></button>
     <button type="button" class="btn" data-act="log-download"></button>
@@ -2243,6 +2252,7 @@ const I18N = {
     'logs.btn.label': 'Server logs (Ctrl/⌘ J)',
     'logs.title': 'Server logs',
     'logs.console': 'Console', 'logs.verbose': 'Verbose', 'logs.follow': 'Follow',
+    'logs.install_btn': 'Install logs',
     'logs.copy': 'Copy', 'logs.download': 'Download', 'logs.clear': 'Clear',
     'logs.copied': 'Copied {n} log lines.',
     'logs.search': 'Filter logs…',
@@ -2701,6 +2711,7 @@ const I18N = {
     'logs.btn.label': '服务端日志 (Ctrl/⌘ J)',
     'logs.title': '服务端日志',
     'logs.console': '控制台', 'logs.verbose': '详细', 'logs.follow': '跟随',
+    'logs.install_btn': '安装日志',
     'logs.copy': '复制', 'logs.download': '下载', 'logs.clear': '清空',
     'logs.copied': '已复制 {n} 行日志。',
     'logs.search': '筛选日志…',
@@ -3159,6 +3170,7 @@ const I18N = {
     'logs.btn.label': 'サーバーログ (Ctrl/⌘ J)',
     'logs.title': 'サーバーログ',
     'logs.console': 'コンソール', 'logs.verbose': '詳細', 'logs.follow': '追従',
+    'logs.install_btn': 'インストールログ',
     'logs.copy': 'コピー', 'logs.download': '保存', 'logs.clear': '消去',
     'logs.copied': '{n} 行のログをコピーしました。',
     'logs.search': 'ログを絞り込み…',
@@ -3618,6 +3630,7 @@ const I18N = {
     'logs.btn.label': 'Logi serwera (Ctrl/⌘ J)',
     'logs.title': 'Logi serwera',
     'logs.console': 'Konsola', 'logs.verbose': 'Szczegółowe', 'logs.follow': 'Śledź',
+    'logs.install_btn': 'Logi instalacji',
     'logs.copy': 'Kopiuj', 'logs.download': 'Pobierz', 'logs.clear': 'Wyczyść',
     'logs.copied': 'Skopiowano {n} linii logów.',
     'logs.search': 'Filtruj logi…',
@@ -4077,6 +4090,7 @@ const I18N = {
     'logs.btn.label': 'Journaux serveur (Ctrl/⌘ J)',
     'logs.title': 'Journaux serveur',
     'logs.console': 'Console', 'logs.verbose': 'Détaillé', 'logs.follow': 'Suivre',
+    'logs.install_btn': 'Journaux d’installation',
     'logs.copy': 'Copier', 'logs.download': 'Télécharger', 'logs.clear': 'Effacer',
     'logs.copied': '{n} lignes de journaux copiées.',
     'logs.search': 'Filtrer les journaux…',
@@ -4536,6 +4550,7 @@ const I18N = {
     'logs.btn.label': 'Serverlogger (Ctrl/⌘ J)',
     'logs.title': 'Serverlogger',
     'logs.console': 'Konsoll', 'logs.verbose': 'Detaljert', 'logs.follow': 'Følg',
+    'logs.install_btn': 'Installasjonslogg',
     'logs.copy': 'Kopier', 'logs.download': 'Last ned', 'logs.clear': 'Tøm',
     'logs.copied': 'Kopierte {n} logglinjer.',
     'logs.search': 'Filtrer logger…',
@@ -4995,6 +5010,7 @@ const I18N = {
     'logs.btn.label': 'Registros del servidor (Ctrl/⌘ J)',
     'logs.title': 'Registros del servidor',
     'logs.console': 'Consola', 'logs.verbose': 'Detallado', 'logs.follow': 'Seguir',
+    'logs.install_btn': 'Registros de instalación',
     'logs.copy': 'Copiar', 'logs.download': 'Descargar', 'logs.clear': 'Limpiar',
     'logs.copied': 'Copiadas {n} líneas de registro.',
     'logs.search': 'Filtrar registros…',
@@ -5454,6 +5470,7 @@ const I18N = {
     'logs.btn.label': 'Serverlogs (Ctrl/⌘ J)',
     'logs.title': 'Serverlogs',
     'logs.console': 'Konsole', 'logs.verbose': 'Ausführlich', 'logs.follow': 'Folgen',
+    'logs.install_btn': 'Installations-Logs',
     'logs.copy': 'Kopieren', 'logs.download': 'Herunterladen', 'logs.clear': 'Leeren',
     'logs.copied': '{n} Logzeilen kopiert.',
     'logs.search': 'Logs filtern…',
@@ -5649,6 +5666,12 @@ let toastTimer = null;
 let clientsState = null;
 let lastClientsModel = undefined;
 const LOG_CATS = ['all', 'proxy', 'ctrl', 'vm', 'colab', 'link', 'money', 'cfg', 'http'];
+const VM_LOG_TABS = [
+  ['vm:bootstrap', 'VM bootstrap.log'],
+  ['vm:serve', 'VM serve.log'],
+  ['vm:tunnel', 'VM tunnel.log'],
+];
+let vmLogState = { file: 'bootstrap', lines: [], total: 0, fetchedAt: 0, busy: false, err: null, unsupported: false, timer: null };
 const LOG_RANK = { debug: 0, info: 1, warn: 2, error: 3 };
 let logBuf = [];
 let logES = null;
@@ -6141,16 +6164,21 @@ function confirmHTML(w) {
 
 function sessionChips() {
   const ep = st.endpoint || {}, L = st.link || {}, K = st.keepalive || {};
+  const keyBtn = st.stage === 'ready'
+    ? '<button type="button" class="chip only' + (ep.key ? '' : ' alert') + '" data-act="copylocalkey" data-t="key">'
+      + ico('key') + '</button>'
+    : '';
   let h = '<div class="chips">'
+    + '<div class="chips-row">'
     + '<button type="button" class="chip wide" data-act="copylocal" data-t="host">' + ico('link')
     + '<b class="mono" data-v="host"></b></button>'
+    + keyBtn
+    + '</div>'
     + chip('pulse', 'link', L.ok === false ? 'alert' : '');
   if (st.stage === 'ready') {
     h += chip('hourglass', 'idle', st.idle_policy === 'off' ? 'off' : '')
       + chip('clock', 'uptime')
-      + chip(K.holding ? 'shield' : 'shieldoff', 'hold', 'only' + (K.holding ? (K.ok === false ? ' alert' : '') : ' off'))
-      + '<button type="button" class="chip only' + (ep.key ? '' : ' alert') + '" data-act="copylocalkey" data-t="key">'
-      + ico('key') + '</button>';
+      + chip(K.holding ? 'shield' : 'shieldoff', 'hold', 'only' + (K.holding ? (K.ok === false ? ' alert' : '') : ' off'));
   }
   return h + '</div>';
 }
@@ -6462,6 +6490,14 @@ function statusHTML() {
   if (moving) h += stepsHTML(s) + '<div class="bar"><i data-w="bar"></i></div>';
   if (live) h += sessionChips();
   h += '<p class="note" data-v="note"></p>';
+  if (moving || s === 'failed') {
+    h += '<div class="install-logs-bar">'
+      + '<button type="button" class="btn primary" data-act="open-install-logs">'
+      + ico('expand') + esc(t('logs.install_btn')) + '</button>'
+      + '<button type="button" class="btn" data-act="open-prov-logs">'
+      + esc(t('logs.console')) + '</button>'
+      + '</div>';
+  }
   if (s === 'attached') h += '<p class="fine">' + esc(t('attached.body')) + '</p>';
   if (st.confirm) h += confirmHTML(st.confirm);
   h += liveComputeHTML();
@@ -7724,30 +7760,139 @@ function filteredLogs() {
   });
 }
 
+function isVmLogTab(cat) {
+  return typeof cat === 'string' && cat.startsWith('vm:');
+}
+
+function vmLogFileFromCat(cat) {
+  return isVmLogTab(cat) ? cat.slice(3) : 'bootstrap';
+}
+
+function vmLogFilteredLines() {
+  const q = logQuery.trim().toLowerCase();
+  const src = Array.isArray(vmLogState.lines) ? vmLogState.lines : [];
+  if (!q) return src;
+  return src.filter((ln) => String(ln).toLowerCase().includes(q));
+}
+
+function vmLogLineHTML(ln, idx) {
+  const s = String(ln || '');
+  const low = s.toLowerCase();
+  const lvl = (low.includes('error') || low.includes('traceback') || low.includes('failed') || low.includes('exception') || s.startsWith('!!'))
+    ? 'error'
+    : (low.includes('warn') ? 'warn' : 'info');
+  return '<div class="ll ' + lvl + '">'
+    + '<span class="ll-ts">' + String(idx + 1).padStart(4, ' ') + '</span>'
+    + '<span class="ll-cat">' + esc(vmLogState.file || 'vm') + '</span>'
+    + '<span class="ll-msg">' + esc(s) + '</span></div>';
+}
+
+function stopVmLogPolling() {
+  if (vmLogState.timer) { clearInterval(vmLogState.timer); vmLogState.timer = null; }
+}
+
+async function fetchVmLog(fileKey, silent) {
+  const fk = fileKey || vmLogFileFromCat(logCat);
+  if (vmLogState.busy && vmLogState.file === fk) return;
+  vmLogState.file = fk;
+  vmLogState.busy = true;
+  if (!silent) {
+    vmLogState.err = null;
+    syncLogDialogChrome();
+    renderLogViews(true);
+  }
+  try {
+    const r = await fetch('/control/vm/logs?file=' + encodeURIComponent(fk) + '&tail=1500', { cache: 'no-store' });
+    if (r.status === 404) {
+      vmLogState.unsupported = true;
+      vmLogState.lines = [];
+      vmLogState.total = 0;
+      vmLogState.err = 'Direct VM log streaming requires restarting colabllm.py after this VM stops. Switch to the "vm" or "all" tab above to see live provisioning logs right now.';
+    } else {
+      const j = await r.json();
+      vmLogState.unsupported = false;
+      if (j && j.ok) {
+        vmLogState.lines = Array.isArray(j.lines) ? j.lines : [];
+        vmLogState.total = Number(j.total_lines || vmLogState.lines.length);
+        vmLogState.fetchedAt = Date.now();
+        vmLogState.err = null;
+      } else {
+        vmLogState.lines = [];
+        vmLogState.total = 0;
+        vmLogState.err = (j && j.err) || 'Log file not available yet on the VM.';
+      }
+    }
+  } catch (e) {
+    vmLogState.err = String(e);
+  } finally {
+    vmLogState.busy = false;
+    syncLogDialogChrome();
+    renderLogViews(true);
+  }
+}
+
+function startVmLogPolling() {
+  stopVmLogPolling();
+  const dlg = $('log-dialog');
+  if (!dlg || !dlg.open || !isVmLogTab(logCat)) return;
+  const fk = vmLogFileFromCat(logCat);
+  fetchVmLog(fk, false);
+  vmLogState.timer = setInterval(() => {
+    const d = $('log-dialog');
+    if (!d || !d.open || !isVmLogTab(logCat) || vmLogState.unsupported) {
+      stopVmLogPolling();
+      return;
+    }
+    fetchVmLog(vmLogFileFromCat(logCat), true);
+  }, 5000);
+}
+
 function syncLogDialogChrome() {
   const dlg = $('log-dialog');
   if (!dlg) return;
-  $('log-dialog-title').textContent = t('logs.title');
+  const vmMode = isVmLogTab(logCat);
+  $('log-dialog-title').textContent = vmMode ? ('VM /content/' + vmLogFileFromCat(logCat) + '.log') : t('logs.title');
   const tag = $('log-stream-tag');
-  tag.textContent = t(logStreamOk ? 'logs.stream.live' : 'logs.stream.reconnecting');
-  tag.className = 'tag' + (logStreamOk ? ' solid' : '');
+  if (vmMode) {
+    tag.textContent = vmLogState.busy ? 'fetching…' : 'auto 5s';
+    tag.className = 'tag' + (vmLogState.err ? '' : ' solid');
+  } else {
+    tag.textContent = t(logStreamOk ? 'logs.stream.live' : 'logs.stream.reconnecting');
+    tag.className = 'tag' + (logStreamOk ? ' solid' : '');
+  }
   $('log-search').placeholder = t('logs.search');
-  $('log-dialog-body').dataset.empty = t('logs.empty');
-  $('log-dialog-hint').textContent = t('logs.hint');
+  $('log-dialog-body').dataset.empty = vmMode
+    ? (vmLogState.busy ? 'Fetching /content/' + vmLogFileFromCat(logCat) + '.log from Colab VM…' : (vmLogState.err || t('logs.empty')))
+    : t('logs.empty');
+  $('log-dialog-hint').textContent = vmMode ? 'Auto-refreshes every 5s · Esc closes' : t('logs.hint');
+  $('log-level').hidden = vmMode;
   const vb = $('log-verbose-btn');
+  vb.hidden = vmMode;
   vb.textContent = t('logs.verbose');
   vb.classList.toggle('on', logVerbose);
   vb.setAttribute('aria-pressed', String(logVerbose));
+  const rb = $('log-refresh-btn');
+  if (rb) {
+    rb.hidden = !vmMode;
+    rb.disabled = vmLogState.busy;
+    rb.innerHTML = ico('refresh') + esc(vmLogState.busy ? 'Loading…' : 'Refresh');
+  }
+  const clr = dlg.querySelector('[data-act="log-clear"]');
+  if (clr) clr.hidden = vmMode;
   const fb = $('log-follow-btn');
   fb.textContent = t('logs.follow');
   fb.classList.toggle('on', logFollow);
   fb.setAttribute('aria-pressed', String(logFollow));
   dlg.querySelector('[data-act="log-copy"]').innerHTML = ico('copy') + esc(t('logs.copy'));
   dlg.querySelector('[data-act="log-download"]').innerHTML = ico('download') + esc(t('logs.download'));
-  dlg.querySelector('[data-act="log-clear"]').innerHTML = ico('trash') + esc(t('logs.clear'));
+  if (clr) clr.innerHTML = ico('trash') + esc(t('logs.clear'));
   $('log-cats').innerHTML = LOG_CATS.map((c) =>
     '<button type="button" data-act="log-cat" data-cat="' + c + '" aria-pressed="' + (logCat === c) + '">' + esc(c) + '</button>'
-  ).join('');
+  ).join('')
+    + '<span class="cat-sep" aria-hidden="true"></span>'
+    + VM_LOG_TABS.map(([id, lbl]) =>
+      '<button type="button" class="vm-tab" data-act="log-cat" data-cat="' + id + '" aria-pressed="' + (logCat === id) + '">' + esc(lbl) + '</button>'
+    ).join('');
 }
 
 function renderLogViews(force) {
@@ -7764,15 +7909,31 @@ function renderLogViews(force) {
   }
   const dlg = $('log-dialog');
   if (dlg && dlg.open) {
-    const items = filteredLogs();
-    const sig = lastSeq + ':' + items.length + ':' + logCat + ':' + logLevel + ':' + logQuery + ':' + lang;
-    if (force || sig !== lastDlgLogSig) {
-      lastDlgLogSig = sig;
-      const body = $('log-dialog-body');
-      body.innerHTML = items.map(logLineHTML).join('');
-      if (logFollow) body.scrollTop = body.scrollHeight;
+    if (isVmLogTab(logCat)) {
+      const lines = vmLogFilteredLines();
+      const sig = 'vm:' + vmLogState.file + ':' + vmLogState.fetchedAt + ':' + vmLogState.busy + ':' + (vmLogState.err || '') + ':' + lines.length + ':' + logQuery;
+      if (force || sig !== lastDlgLogSig) {
+        lastDlgLogSig = sig;
+        const body = $('log-dialog-body');
+        if (vmLogState.err && !lines.length) {
+          body.innerHTML = '<div class="ll warn"><span class="ll-cat">vm</span><span class="ll-msg">' + esc(vmLogState.err) + '</span></div>';
+        } else {
+          body.innerHTML = lines.map(vmLogLineHTML).join('');
+        }
+        if (logFollow) body.scrollTop = body.scrollHeight;
+      }
+      $('log-dialog-count').textContent = t('logs.count', { shown: lines.length, total: vmLogState.total || lines.length });
+    } else {
+      const items = filteredLogs();
+      const sig = lastSeq + ':' + items.length + ':' + logCat + ':' + logLevel + ':' + logQuery + ':' + lang;
+      if (force || sig !== lastDlgLogSig) {
+        lastDlgLogSig = sig;
+        const body = $('log-dialog-body');
+        body.innerHTML = items.map(logLineHTML).join('');
+        if (logFollow) body.scrollTop = body.scrollHeight;
+      }
+      $('log-dialog-count').textContent = t('logs.count', { shown: items.length, total: logBuf.length });
     }
-    $('log-dialog-count').textContent = t('logs.count', { shown: items.length, total: logBuf.length });
   }
   const sumEl = document.querySelector('[data-v="sum-log"]');
   if (sumEl && logBuf.length) {
@@ -7782,14 +7943,17 @@ function renderLogViews(force) {
   }
 }
 
-function openLogDialog() {
+function openLogDialog(initialCat) {
   const dlg = $('log-dialog');
   if (!dlg) return;
+  if (initialCat) logCat = initialCat;
   logHasErr = false;
   syncLogDialogChrome();
   if (!dlg.open) dlg.showModal();
   renderHeader();
   renderLogViews(true);
+  if (isVmLogTab(logCat)) startVmLogPolling();
+  else stopVmLogPolling();
 }
 
 function connectLogStream() {
@@ -7845,7 +8009,10 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
   }
 }
 
-$('log-dialog').addEventListener('close', () => { $('log-dialog').returnValue = ''; });
+$('log-dialog').addEventListener('close', () => {
+  $('log-dialog').returnValue = '';
+  stopVmLogPolling();
+});
 $('pareto-dialog').addEventListener('close', () => { $('pareto-dialog').returnValue = ''; hideParetoHover(); });
 $('recipe-dialog').addEventListener('close', () => { $('recipe-dialog').returnValue = ''; recipeDlgId = null; });
 $('vm-acq-dialog').addEventListener('close', () => {
@@ -7882,6 +8049,7 @@ $('log-dialog-body').addEventListener('scroll', (e) => {
 function closed() {
   gone = true;
   clearInterval(poller);
+  stopVmLogPolling();
   ackVmAcquiredAlert({ keepDialog: false });
   if (logES) { try { logES.close(); } catch (e) { /* ignore */ } logES = null; }
   hideTip();
@@ -8072,6 +8240,15 @@ document.addEventListener('click', async (e) => {
     hideTip();
     return openLogDialog();
   }
+  if (act === 'open-install-logs') {
+    hideTip();
+    const s = st && st.stage;
+    return openLogDialog((s === 'loading' || s === 'failed') ? 'vm:serve' : 'vm:bootstrap');
+  }
+  if (act === 'open-prov-logs') {
+    hideTip();
+    return openLogDialog('vm');
+  }
   if (act === 'pareto-mode') {
     paretoMode = b.dataset.mode || 'ic';
     hideTip();
@@ -8237,7 +8414,14 @@ document.addEventListener('click', async (e) => {
   if (act === 'log-cat') {
     logCat = b.dataset.cat || 'all';
     syncLogDialogChrome();
-    return renderLogViews(true);
+    renderLogViews(true);
+    if (isVmLogTab(logCat)) startVmLogPolling();
+    else stopVmLogPolling();
+    return;
+  }
+  if (act === 'log-refresh') {
+    if (isVmLogTab(logCat)) fetchVmLog(vmLogFileFromCat(logCat), false);
+    return;
   }
   if (act === 'log-follow') {
     logFollow = !logFollow;
@@ -8249,7 +8433,16 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (act === 'log-copy') {
-    const items = ($('log-dialog') && $('log-dialog').open) ? filteredLogs() : logBuf;
+    const dlgOpen = Boolean($('log-dialog') && $('log-dialog').open);
+    if (dlgOpen && isVmLogTab(logCat)) {
+      const lines = vmLogFilteredLines();
+      const text = lines.join('\n');
+      if (!text) return;
+      const ok = await copyText(text);
+      toast(ok ? t('logs.copied', { n: lines.length }) : text.slice(0, 120));
+      return;
+    }
+    const items = dlgOpen ? filteredLogs() : logBuf;
     const text = items.map(logLinePlain).join('\n');
     if (!text) return;
     const ok = await copyText(text);
@@ -8257,6 +8450,17 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (act === 'log-download') {
+    const dlgOpen = Boolean($('log-dialog') && $('log-dialog').open);
+    if (dlgOpen && isVmLogTab(logCat)) {
+      const lines = vmLogFilteredLines();
+      const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'colabllm-' + vmLogFileFromCat(logCat) + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '.log';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      return;
+    }
     const items = filteredLogs();
     const blob = new Blob([items.map(logLinePlain).join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
@@ -9665,7 +9869,12 @@ function bridgeIframeTheme(resolvedId) {
     const fontRule = resolvedId === 'dark-terminal'
       ? 'body, button, textarea, input, select, code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }'
       : 'body, button, textarea, input, select { font-family: ' + sansStack + ' !important; font-optical-sizing: auto; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; font-size-adjust: from-font; } code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }';
-    const mmdBtnRule = ' .colabllm-mmd-expand { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: currentColor; opacity: .72; cursor: pointer; transition: opacity .14s, background-color .14s; } .colabllm-mmd-expand:hover { opacity: 1; background: rgba(127,127,127,.18); }';
+    const mmdBtnRule = ' html, body { scrollbar-gutter: auto !important; --scrollbar-thumb: color-mix(in srgb, currentColor 38%, transparent); --scrollbar-track: transparent; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }'
+      + ' @supports not (scrollbar-color: auto) { html, body { scrollbar-width: auto; } html::-webkit-scrollbar, body::-webkit-scrollbar { width: 8px; height: 8px; } html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; } html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: var(--scrollbar-track); } }'
+      + ' .colabllm-mmd-expand { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: currentColor; opacity: .72; cursor: pointer; transition: opacity .14s, background-color .14s; } .colabllm-mmd-expand:hover { opacity: 1; background: rgba(127,127,127,.18); }'
+      + ' .colabllm-gh-link { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9999px; color: var(--foreground, currentColor); background: transparent; text-decoration: none; transition: background-color .14s, color .14s; outline: none; }'
+      + ' .colabllm-gh-link:hover { background: var(--accent, rgba(127,127,127,.16)); color: var(--accent-foreground, currentColor); }'
+      + ' .colabllm-gh-link:focus-visible { box-shadow: 0 0 0 3px var(--ring, rgba(127,127,127,.45)); }';
     stEl.textContent = (resolvedId === 'light' || resolvedId === 'dark'
       ? ''
       : ':root, .dark { --background: ' + meta.page + ' !important; --card: ' + meta.card
@@ -9843,8 +10052,30 @@ function findDiagramSvg(wrapper) {
   return null;
 }
 
+function decorateIframeLeftRail(doc) {
+  if (!doc) return;
+  const gear = doc.querySelector('button[aria-label="Settings"]');
+  const item = gear && gear.parentElement;
+  const rail = item && item.parentElement;
+  if (!rail || rail.querySelector('a.colabllm-gh-link')) return;
+  const wrap = doc.createElement('div');
+  const a = doc.createElement('a');
+  a.className = 'colabllm-gh-link';
+  a.href = 'https://github.com/PythonicNinja/ColabLLM';
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.title = 'ColabLLM on GitHub';
+  a.setAttribute('aria-label', 'ColabLLM on GitHub (opens in new tab)');
+  a.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+    + '<path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>'
+    + '</svg>';
+  wrap.appendChild(a);
+  item.insertAdjacentElement('afterend', wrap);
+}
+
 function decorateIframeMermaid(doc) {
   if (!doc) return;
+  decorateIframeLeftRail(doc);
   const wrappers = doc.querySelectorAll('.mermaid-block-wrapper, .svg-block-wrapper');
   for (const wrap of wrappers) {
     const acts = wrap.querySelector('.code-block-actions');

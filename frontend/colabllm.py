@@ -226,6 +226,7 @@ class Handler(BaseHTTPRequestHandler):
             status_num = 0
         is_poll = self.command == "GET" and path in (
             "/control/status", "/control/logs", "/control/logs/stream",
+            "/control/vm/logs",
             "/control/clients", "/slots", "/healthz", "/sw.js"
         )
         if is_poll and status_num < 400:
@@ -454,6 +455,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/control/logs/stream":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             return self._stream_logs(q)
+        if path == "/control/vm/logs":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            file_key = (q.get("file") or ["bootstrap"])[0]
+            try:
+                tail = max(20, min(4000, int((q.get("tail") or ["1000"])[0])))
+            except ValueError:
+                return self._json(400, {"error": {"message": "bad tail"}})
+            res = CONTROL.fetch_vm_log(file_key=file_key, tail=tail)
+            status = 400 if res.get("code") == "bad_file" else 200
+            return self._json(status, res)
         if path == "/control/clients":
             return self._json(200, self._clients_status())
         if path == "/props":
