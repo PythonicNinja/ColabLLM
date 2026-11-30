@@ -893,7 +893,109 @@ try {
     padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raise);
   }
   .va-foot .btn { width: auto; margin: 0; }
-  @media (max-width: 560px) { .vr-modes { grid-template-columns: 1fr; } }
+  dialog#api-dialog {
+    padding: 0; border: 1px solid var(--line-strong); border-radius: 16px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    width: min(740px, calc(100vw - 28px)); max-width: none; max-height: 90vh; overflow: hidden;
+  }
+  dialog#api-dialog[open] { display: flex; flex-direction: column; }
+  dialog#api-dialog:modal { overscroll-behavior: contain; }
+  dialog#api-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+  .api-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .api-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .api-ep-tabs, .api-lang-tabs {
+    display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .api-ep-tabs::-webkit-scrollbar, .api-lang-tabs::-webkit-scrollbar { display: none; }
+  .api-tab {
+    position: relative; flex: none; height: 32px; padding: 0 11px; border: 0; background: transparent;
+    color: var(--muted); font: 550 12px/1 var(--sans); cursor: pointer; white-space: nowrap;
+  }
+  .api-tab.mono-tab { font-family: var(--mono); font-size: 11.5px; }
+  .api-tab:hover { color: var(--fg); }
+  .api-tab[aria-selected="true"] { color: var(--fg); }
+  .api-tab[aria-selected="true"]::after {
+    content: ""; position: absolute; inset: auto 6px 0; border-block-end: 2px solid var(--fg);
+  }
+  .api-inputs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .api-inputs input[type="text"] {
+    flex: 1 1 260px; height: 32px; padding: 0 10px; border: 1px solid var(--line-strong);
+    border-radius: 8px; background: var(--raise); color: var(--fg); font: inherit; font-size: 12.5px; min-width: 0;
+  }
+  .api-inputs input[type="number"] {
+    width: 78px; height: 32px; padding: 0 8px; border: 1px solid var(--line-strong);
+    border-radius: 8px; background: var(--raise); color: var(--fg); font: 500 12px/1 var(--mono);
+  }
+  .api-chk {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted);
+    cursor: pointer; user-select: none; padding: 0 4px;
+  }
+  .api-chk input { accent-color: var(--fg); }
+  .api-code-box {
+    position: relative; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--raise); overflow: hidden;
+  }
+  .api-code-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 0 10px 0 4px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .api-code-hdr .api-lang-tabs { border-bottom: 0; }
+  .api-copy-wrap { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .api-copy-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-inline-size: 26px; min-block-size: 26px; padding: 0 8px; border: 1px solid var(--line-strong);
+    border-radius: 6px; background: var(--raise); color: var(--fg); font-size: 11.5px; cursor: pointer;
+  }
+  .api-copy-btn:hover { border-color: var(--fg); }
+  .api-copy-btn[data-copied] { border-color: #22c55e; color: #22c55e; }
+  .api-copy-btn[data-failed] { border-color: #ef4444; color: #ef4444; }
+  .api-copy-tip {
+    font-size: 11px; color: var(--muted); opacity: 0; pointer-events: none;
+    transition: opacity .15s; white-space: nowrap;
+  }
+  .api-copy-btn[data-copied] + .api-copy-tip,
+  .api-copy-btn[data-failed] + .api-copy-tip { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .api-copy-tip { transition: none; } }
+  .api-pre {
+    margin: 0; padding: 11px 13px; overflow: auto; max-height: 210px;
+    font: 11.5px/1.55 var(--mono); color: var(--fg); white-space: pre; tab-size: 2;
+    scrollbar-width: thin;
+  }
+  .api-out-box {
+    border: 1px solid var(--line-strong); border-radius: 10px; background: var(--raise); overflow: hidden;
+  }
+  .api-out-hdr {
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+    border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--muted); background: var(--bg);
+  }
+  .api-badge {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px;
+    font: 600 11px/1 var(--mono); border: 1px solid var(--line-strong); color: var(--muted);
+    white-space: nowrap; flex: none;
+  }
+  .api-badge.ok { border-color: rgba(34, 197, 94, .45); background: rgba(34, 197, 94, .12); color: #22c55e; }
+  .api-badge.err { border-color: rgba(239, 68, 68, .45); background: rgba(239, 68, 68, .12); color: #ef4444; }
+  :root[data-scheme="light"] .api-badge.ok { color: #16a34a; }
+  :root[data-scheme="light"] .api-badge.err { color: #dc2626; }
+  .api-out-pre {
+    margin: 0; padding: 10px 13px; overflow: auto; max-height: 210px; min-height: 54px;
+    font: 11.5px/1.5 var(--mono); color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere;
+    scrollbar-width: thin;
+  }
+  .api-suite { display: flex; flex-wrap: wrap; gap: 6px; }
+  .api-suite-row {
+    flex: 1 1 180px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+    font: 11.5px/1.2 var(--mono);
+  }
+  .api-suite-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .api-foot {
+    flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 11px 18px; border-top: 1px solid var(--line); background: var(--raise);
+  }
+  .api-foot .btn { width: auto; margin: 0; }
+  @media (max-width: 560px) { .vr-modes { grid-template-columns: 1fr; } .api-suite { grid-template-columns: 1fr; } }
   .vr-foot {
     flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
     padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raise);
@@ -1837,6 +1939,20 @@ try {
   <div class="va-body" id="vm-acq-body"></div>
   <div class="va-foot" id="vm-acq-foot"></div>
 </dialog>
+<dialog id="api-dialog" closedby="any" aria-labelledby="api-dialog-title">
+  <div class="dlg-head">
+    <h1 id="api-dialog-title">API tester &amp; code snippets</h1>
+    <span class="tag mono" id="api-model-tag"></span>
+    <span class="spacer"></span>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="api-body" id="api-dialog-body"></div>
+  <div class="api-foot" id="api-dialog-foot"></div>
+</dialog>
 <div id="vm-acq-live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 <div id="pareto-hover" popover="manual" role="tooltip"></div>
 <div id="tip" popover="manual" role="tooltip"></div>
@@ -2314,6 +2430,18 @@ const I18N = {
     'tip.btn.rdlg_select': 'Select this recipe on its GPU/TPU card in the right control rail',
     'tip.btn.rdlg_start': 'Review cost & confirm to launch this recipe on Colab',
     'tip.btn.close': 'Close this dialog (Esc)',
+    'tip.btn.api_test': 'Test API endpoints & copy curl / Python / JS / TS snippets',
+    'api.title': 'API tester & code snippets',
+    'api.prompt': 'Prompt…',
+    'api.max_tokens': 'Max tokens',
+    'api.stream': 'Stream',
+    'api.run': 'Run test',
+    'api.run_all': 'Test all',
+    'api.abort': 'Abort',
+    'api.copied': 'Copied',
+    'api.copy_fail': 'Copy failed',
+    'api.empty': 'Click Run test to send a live request to your local proxy.',
+    'api.running': 'Sending request…',
   },
   zh: {
     'hdr.loading': '正在读取控制面…',
@@ -2773,6 +2901,18 @@ const I18N = {
     'tip.btn.rdlg_select': '在右侧控制栏对应的 GPU/TPU 卡片上选中此配方',
     'tip.btn.rdlg_start': '核对费用并确认在 Colab 上启动此配方',
     'tip.btn.close': '关闭此窗口（Esc）',
+    'tip.btn.api_test': '测试 API 端点并复制 curl / Python / JS / TS 代码片段',
+    'api.title': 'API 测试与代码片段',
+    'api.prompt': '提示词…',
+    'api.max_tokens': '最大 tokens',
+    'api.stream': '流式输出',
+    'api.run': '运行测试',
+    'api.run_all': '测试全部',
+    'api.abort': '中止',
+    'api.copied': '已复制',
+    'api.copy_fail': '复制失败',
+    'api.empty': '点击“运行测试”向本地代理发送实时请求。',
+    'api.running': '正在发送请求…',
   },
   ja: {
     'hdr.loading': 'コントロールプレーンを読み込み中…',
@@ -3232,6 +3372,18 @@ const I18N = {
     'tip.btn.rdlg_select': '右側パネルの対応カードでこのレシピを選択',
     'tip.btn.rdlg_start': 'コストを確認して Colab で起動',
     'tip.btn.close': 'このダイアログを閉じる（Esc）',
+    'tip.btn.api_test': 'API エンドポイントをテストして curl / Python / JS / TS コードをコピー',
+    'api.title': 'API テスター＆コードスニペット',
+    'api.prompt': 'プロンプト…',
+    'api.max_tokens': '最大トークン',
+    'api.stream': 'ストリーム',
+    'api.run': 'テスト実行',
+    'api.run_all': 'すべてテスト',
+    'api.abort': '中止',
+    'api.copied': 'コピーしました',
+    'api.copy_fail': 'コピー失敗',
+    'api.empty': '「テスト実行」をクリックしてローカルプロキシにリクエストを送信します。',
+    'api.running': 'リクエスト送信中…',
   },
   pl: {
     'hdr.loading': 'Odczyt płaszczyzny sterowania…',
@@ -3692,6 +3844,18 @@ const I18N = {
     'tip.btn.rdlg_select': 'Wybierz ten przepis na karcie GPU/TPU w prawym panelu',
     'tip.btn.rdlg_start': 'Sprawdź koszt i potwierdź uruchomienie tego przepisu na Colab',
     'tip.btn.close': 'Zamknij to okno (Esc)',
+    'tip.btn.api_test': 'Testuj endpointy API i kopiuj kod curl / Python / JS / TS',
+    'api.title': 'Tester API i fragmenty kodu',
+    'api.prompt': 'Prompt…',
+    'api.max_tokens': 'Maks. tokenów',
+    'api.stream': 'Strumieniuj',
+    'api.run': 'Uruchom test',
+    'api.run_all': 'Testuj wszystkie',
+    'api.abort': 'Przerwij',
+    'api.copied': 'Skopiowano',
+    'api.copy_fail': 'Błąd kopiowania',
+    'api.empty': 'Kliknij „Uruchom test”, aby wysłać zapytanie do lokalnego proxy.',
+    'api.running': 'Wysyłanie zapytania…',
   },
   fr: {
     'hdr.loading': 'Lecture du plan de contrôle…',
@@ -4152,6 +4316,18 @@ const I18N = {
     'tip.btn.rdlg_select': 'Sélectionner cette recette sur sa carte dans le panneau droit',
     'tip.btn.rdlg_start': 'Vérifier le coût et confirmer le lancement sur Colab',
     'tip.btn.close': 'Fermer cette fenêtre (Échap)',
+    'tip.btn.api_test': 'Tester les endpoints API et copier des extraits curl / Python / JS / TS',
+    'api.title': 'Testeur API et extraits de code',
+    'api.prompt': 'Invite…',
+    'api.max_tokens': 'Jetons max',
+    'api.stream': 'Flux',
+    'api.run': 'Lancer le test',
+    'api.run_all': 'Tout tester',
+    'api.abort': 'Annuler',
+    'api.copied': 'Copié',
+    'api.copy_fail': 'Échec de copie',
+    'api.empty': 'Cliquez sur « Lancer le test » pour envoyer une requête au proxy local.',
+    'api.running': 'Envoi de la requête…',
   },
   no: {
     'hdr.loading': 'Leser kontrollplanet…',
@@ -4612,6 +4788,18 @@ const I18N = {
     'tip.btn.rdlg_select': 'Velg denne oppskriften på kortet i høyre kontrollpanel',
     'tip.btn.rdlg_start': 'Se kostnad og bekreft oppstart på Colab',
     'tip.btn.close': 'Lukk denne dialogen (Esc)',
+    'tip.btn.api_test': 'Test API-endepunkter og kopier curl / Python / JS / TS-kode',
+    'api.title': 'API-tester og kodeeksempler',
+    'api.prompt': 'Prompt…',
+    'api.max_tokens': 'Maks tokens',
+    'api.stream': 'Strøm',
+    'api.run': 'Kjør test',
+    'api.run_all': 'Test alle',
+    'api.abort': 'Avbryt',
+    'api.copied': 'Kopiert',
+    'api.copy_fail': 'Kopiering feilet',
+    'api.empty': 'Klikk «Kjør test» for å sende en forespørsel til den lokale proxyen.',
+    'api.running': 'Sender forespørsel…',
   },
   es: {
     'hdr.loading': 'Leyendo el plano de control…',
@@ -5072,6 +5260,18 @@ const I18N = {
     'tip.btn.rdlg_select': 'Seleccionar esta receta en su tarjeta del panel derecho',
     'tip.btn.rdlg_start': 'Revisar coste y confirmar el lanzamiento en Colab',
     'tip.btn.close': 'Cerrar este diálogo (Esc)',
+    'tip.btn.api_test': 'Probar endpoints de API y copiar código curl / Python / JS / TS',
+    'api.title': 'Probador de API y fragmentos de código',
+    'api.prompt': 'Prompt…',
+    'api.max_tokens': 'Tokens máx.',
+    'api.stream': 'Streaming',
+    'api.run': 'Ejecutar prueba',
+    'api.run_all': 'Probar todo',
+    'api.abort': 'Cancelar',
+    'api.copied': 'Copiado',
+    'api.copy_fail': 'Error al copiar',
+    'api.empty': 'Haz clic en «Ejecutar prueba» para enviar una solicitud al proxy local.',
+    'api.running': 'Enviando solicitud…',
   },
   de: {
     'hdr.loading': 'Steuerungsebene wird gelesen…',
@@ -5532,6 +5732,18 @@ const I18N = {
     'tip.btn.rdlg_select': 'Dieses Rezept auf der Karte im rechten Panel auswählen',
     'tip.btn.rdlg_start': 'Kosten prüfen und Start auf Colab bestätigen',
     'tip.btn.close': 'Diesen Dialog schließen (Esc)',
+    'tip.btn.api_test': 'API-Endpunkte testen und curl / Python / JS / TS-Snippets kopieren',
+    'api.title': 'API-Tester & Code-Snippets',
+    'api.prompt': 'Prompt…',
+    'api.max_tokens': 'Max. Tokens',
+    'api.stream': 'Stream',
+    'api.run': 'Test ausführen',
+    'api.run_all': 'Alle testen',
+    'api.abort': 'Abbrechen',
+    'api.copied': 'Kopiert',
+    'api.copy_fail': 'Kopieren fehlgeschlagen',
+    'api.empty': 'Klicke auf „Test ausführen“, um eine Anfrage an den lokalen Proxy zu senden.',
+    'api.running': 'Anfrage wird gesendet…',
   },
 };
 const HTML_LANG = { en: 'en', pl: 'pl', fr: 'fr', no: 'nb', es: 'es', de: 'de', zh: 'zh-CN', ja: 'ja' };
@@ -5550,6 +5762,7 @@ const ICONS = {
   memory: '<path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M8 11V9M16 11V9M12 11V9M2 15h20"/><path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"/>',
   disk: '<path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  code: '<path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/>',
   key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
   pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   hourglass: '<path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
@@ -6168,11 +6381,14 @@ function sessionChips() {
     ? '<button type="button" class="chip only' + (ep.key ? '' : ' alert') + '" data-act="copylocalkey" data-t="key">'
       + ico('key') + '</button>'
     : '';
+  const apiBtn = '<button type="button" class="chip only" data-act="open-api-test" data-t="apitest" aria-label="'
+    + esc(t('api.title')) + '">' + ico('code') + '</button>';
   let h = '<div class="chips">'
     + '<div class="chips-row">'
     + '<button type="button" class="chip wide" data-act="copylocal" data-t="host">' + ico('link')
     + '<b class="mono" data-v="host"></b></button>'
     + keyBtn
+    + apiBtn
     + '</div>'
     + chip('pulse', 'link', L.ok === false ? 'alert' : '');
   if (st.stage === 'ready') {
@@ -7242,6 +7458,7 @@ function bindValues() {
     : K.at ? t('tip.hold.on', { ago: ago(K.at) }) : t('tip.hold.pending');
   // the chat needs the VM key this app holds; a missing one is said on the local key's chip
   tips.key = t('tip.local.key') + (ep.key ? '' : ' · ' + t(ep.key_pending ? 'tip.key.pending' : 'tip.key.none'));
+  tips.apitest = t('tip.btn.api_test');
   tips.adopted = t('tip.adopted');
 
   tips.msrc = t(mc.local ? 'tip.msrc.local' : 'tip.msrc.server', { ago: probed });
@@ -8019,6 +8236,629 @@ $('vm-acq-dialog').addEventListener('close', () => {
   $('vm-acq-dialog').returnValue = '';
   ackVmAcquiredAlert({ keepDialog: false });
 });
+
+// ---- API tester & code snippets modal ------------------------------------------- //
+const API_ENDPOINTS = [
+  { id: 'models', label: 'GET /v1/models', method: 'GET', path: '/models' },
+  { id: 'chat', label: 'POST /v1/chat/completions', method: 'POST', path: '/chat/completions' },
+  { id: 'responses', label: 'POST /v1/responses', method: 'POST', path: '/responses' },
+];
+const API_LANGS = [
+  { id: 'curl', label: 'curl' },
+  { id: 'python', label: 'Python' },
+  { id: 'js', label: 'JavaScript' },
+  { id: 'ts', label: 'TypeScript' },
+];
+const apiDlg = {
+  ep: 'chat',
+  lang: 'curl',
+  prompt: 'Say hello in one sentence.',
+  maxTokens: 64,
+  stream: false,
+  busy: false,
+  abort: null,
+  status: null,
+  ok: null,
+  ms: null,
+  meta: '',
+  output: '',
+  suite: null,
+};
+
+function apiContext() {
+  return {
+    base: localApi(),
+    key: (st && st.local_key) || 'sk-local',
+    model: (st && st.live_model) || 'model',
+  };
+}
+
+function apiPayload(ep, opts) {
+  const ctx = apiContext();
+  const prompt = (opts && opts.prompt != null ? opts.prompt : apiDlg.prompt) || 'Say hello in one sentence.';
+  const maxT = Math.max(1, Math.min(4096, Number(opts && opts.maxTokens != null ? opts.maxTokens : apiDlg.maxTokens) || 64));
+  const stream = Boolean(opts && opts.stream != null ? opts.stream : apiDlg.stream);
+  if (ep === 'chat') {
+    const body = { model: ctx.model, messages: [{ role: 'user', content: prompt }], max_tokens: maxT };
+    if (stream) body.stream = true;
+    return body;
+  }
+  if (ep === 'responses') {
+    const body = { model: ctx.model, input: prompt, max_output_tokens: maxT };
+    if (stream) body.stream = true;
+    return body;
+  }
+  return null;
+}
+
+function shSingleQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+function pyStr(s) { return JSON.stringify(String(s)); }
+
+function buildApiSnippet(ep, lang) {
+  const ctx = apiContext();
+  const epDef = API_ENDPOINTS.find((x) => x.id === ep) || API_ENDPOINTS[1];
+  const url = ctx.base + epDef.path;
+  const payload = apiPayload(ep);
+  const stream = ep !== 'models' && apiDlg.stream;
+
+  if (lang === 'curl') {
+    if (ep === 'models') {
+      return 'curl -s ' + url + ' \\\n  -H "Authorization: Bearer ' + ctx.key + '"';
+    }
+    return 'curl ' + (stream ? '-N -s ' : '-s ') + url + ' \\\n'
+      + '  -H "Content-Type: application/json" \\\n'
+      + '  -H "Authorization: Bearer ' + ctx.key + '" \\\n'
+      + '  -d ' + shSingleQuote(JSON.stringify(payload, null, 2));
+  }
+
+  if (lang === 'python') {
+    const head = 'from openai import OpenAI\n\n'
+      + 'client = OpenAI(\n'
+      + '    base_url=' + pyStr(ctx.base) + ',\n'
+      + '    api_key=' + pyStr(ctx.key) + ',\n'
+      + ')\n\n';
+    if (ep === 'models') {
+      return head + 'models = client.models.list()\nprint([m.id for m in models.data])';
+    }
+    if (ep === 'chat') {
+      if (stream) {
+        return head
+          + 'stream = client.chat.completions.create(\n'
+          + '    model=' + pyStr(ctx.model) + ',\n'
+          + '    messages=[{"role": "user", "content": ' + pyStr(apiDlg.prompt) + '}],\n'
+          + '    max_tokens=' + payload.max_tokens + ',\n'
+          + '    stream=True,\n'
+          + ')\n'
+          + 'for chunk in stream:\n'
+          + '    delta = chunk.choices[0].delta.content\n'
+          + '    if delta:\n'
+          + '        print(delta, end="", flush=True)\n'
+          + 'print()';
+      }
+      return head
+        + 'resp = client.chat.completions.create(\n'
+        + '    model=' + pyStr(ctx.model) + ',\n'
+        + '    messages=[{"role": "user", "content": ' + pyStr(apiDlg.prompt) + '}],\n'
+        + '    max_tokens=' + payload.max_tokens + ',\n'
+        + ')\n'
+        + 'print(resp.choices[0].message.content)';
+    }
+    if (stream) {
+      return head
+        + 'stream = client.responses.create(\n'
+        + '    model=' + pyStr(ctx.model) + ',\n'
+        + '    input=' + pyStr(apiDlg.prompt) + ',\n'
+        + '    max_output_tokens=' + payload.max_output_tokens + ',\n'
+        + '    stream=True,\n'
+        + ')\n'
+        + 'for event in stream:\n'
+        + '    if getattr(event, "type", "") == "response.output_text.delta":\n'
+        + '        print(event.delta, end="", flush=True)\n'
+        + 'print()';
+    }
+    return head
+      + 'resp = client.responses.create(\n'
+      + '    model=' + pyStr(ctx.model) + ',\n'
+      + '    input=' + pyStr(apiDlg.prompt) + ',\n'
+      + '    max_output_tokens=' + payload.max_output_tokens + ',\n'
+      + ')\n'
+      + 'print(resp.output_text)';
+  }
+
+  if (lang === 'js') {
+    if (ep === 'models') {
+      return 'const res = await fetch(' + JSON.stringify(url) + ', {\n'
+        + '  headers: { Authorization: ' + JSON.stringify('Bearer ' + ctx.key) + ' },\n'
+        + '});\n'
+        + 'console.log(await res.json());';
+    }
+    const req = 'const res = await fetch(' + JSON.stringify(url) + ', {\n'
+      + '  method: "POST",\n'
+      + '  headers: {\n'
+      + '    "Content-Type": "application/json",\n'
+      + '    Authorization: ' + JSON.stringify('Bearer ' + ctx.key) + ',\n'
+      + '  },\n'
+      + '  body: JSON.stringify(' + JSON.stringify(payload, null, 2).replace(/\n/g, '\n  ') + '),\n'
+      + '});\n';
+    if (stream) {
+      return req
+        + 'const reader = res.body.getReader();\n'
+        + 'const decoder = new TextDecoder();\n'
+        + 'while (true) {\n'
+        + '  const { value, done } = await reader.read();\n'
+        + '  if (done) break;\n'
+        + '  process.stdout.write(decoder.decode(value, { stream: true }));\n'
+        + '}';
+    }
+    return req + 'console.log(await res.json());';
+  }
+
+  // TypeScript (openai SDK)
+  const tsHead = 'import OpenAI from "openai";\n\n'
+    + 'const client = new OpenAI({\n'
+    + '  baseURL: ' + JSON.stringify(ctx.base) + ',\n'
+    + '  apiKey: ' + JSON.stringify(ctx.key) + ',\n'
+    + '});\n\n';
+  if (ep === 'models') {
+    return tsHead + 'const models = await client.models.list();\nconsole.log(models.data.map((m) => m.id));';
+  }
+  if (ep === 'chat') {
+    if (stream) {
+      return tsHead
+        + 'const stream = await client.chat.completions.create({\n'
+        + '  model: ' + JSON.stringify(ctx.model) + ',\n'
+        + '  messages: [{ role: "user", content: ' + JSON.stringify(apiDlg.prompt) + ' }],\n'
+        + '  max_tokens: ' + payload.max_tokens + ',\n'
+        + '  stream: true,\n'
+        + '});\n'
+        + 'for await (const chunk of stream) {\n'
+        + '  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");\n'
+        + '}';
+    }
+    return tsHead
+      + 'const resp = await client.chat.completions.create({\n'
+      + '  model: ' + JSON.stringify(ctx.model) + ',\n'
+      + '  messages: [{ role: "user", content: ' + JSON.stringify(apiDlg.prompt) + ' }],\n'
+      + '  max_tokens: ' + payload.max_tokens + ',\n'
+      + '});\n'
+      + 'console.log(resp.choices[0]?.message?.content);';
+  }
+  if (stream) {
+    return tsHead
+      + 'const stream = await client.responses.create({\n'
+      + '  model: ' + JSON.stringify(ctx.model) + ',\n'
+      + '  input: ' + JSON.stringify(apiDlg.prompt) + ',\n'
+      + '  max_output_tokens: ' + payload.max_output_tokens + ',\n'
+      + '  stream: true,\n'
+      + '});\n'
+      + 'for await (const event of stream) {\n'
+      + '  if (event.type === "response.output_text.delta") process.stdout.write(event.delta);\n'
+      + '}';
+  }
+  return tsHead
+    + 'const resp = await client.responses.create({\n'
+    + '  model: ' + JSON.stringify(ctx.model) + ',\n'
+    + '  input: ' + JSON.stringify(apiDlg.prompt) + ',\n'
+    + '  max_output_tokens: ' + payload.max_output_tokens + ',\n'
+    + '});\n'
+    + 'console.log(resp.output_text);';
+}
+
+const apiCopyTimers = new WeakMap();
+let apiCopyLastMsg = '';
+
+function reportApiCopy(button, ok) {
+  const tip = button.nextElementSibling;
+  clearTimeout(apiCopyTimers.get(button));
+  button.removeAttribute('data-copied');
+  button.removeAttribute('data-failed');
+  let msg = t(ok ? 'api.copied' : 'api.copy_fail');
+  if (msg === apiCopyLastMsg) msg += '\u00A0'; // VoiceOver repeats need a distinct string
+  apiCopyLastMsg = msg;
+  const icoSlot = button.querySelector('.api-copy-ico');
+  if (icoSlot) icoSlot.innerHTML = ico(ok ? 'check' : 'x');
+  if (tip) tip.textContent = '';
+  void button.offsetWidth;
+  button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+  requestAnimationFrame(() => { if (tip) tip.textContent = msg; });
+  apiCopyTimers.set(button, setTimeout(() => {
+    button.removeAttribute('data-copied');
+    button.removeAttribute('data-failed');
+    if (icoSlot) icoSlot.innerHTML = ico('copy');
+    if (tip) tip.textContent = '';
+  }, 2000));
+}
+
+async function apiCopyFromCommand(button, target) {
+  const text = target.matches('input, textarea') ? target.value : (target.textContent || '').trim();
+  if (!text) return;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (err) {
+    ok = await copyText(text);
+  }
+  reportApiCopy(button, ok);
+}
+
+// Invoker Commands (--copy) with non-overlapping click fallback so a click never copies twice
+if ('CommandEvent' in window) {
+  document.addEventListener('command', (event) => {
+    if (event.command === '--copy' && event.source && event.target) {
+      apiCopyFromCommand(event.source, event.target);
+    }
+  }, true);
+} else {
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented) return;
+    const button = event.target.closest && event.target.closest('button[command="--copy"]');
+    if (!button) return;
+    const target = document.getElementById(button.getAttribute('commandfor') || '');
+    if (target) apiCopyFromCommand(button, target);
+  });
+}
+
+function updateApiSnippetOnly() {
+  const pre = $('api-code-pre');
+  if (pre) pre.textContent = buildApiSnippet(apiDlg.ep, apiDlg.lang);
+  const copyBtn = $('api-copy-btn');
+  const langObj = API_LANGS.find((x) => x.id === apiDlg.lang) || API_LANGS[0];
+  if (copyBtn) copyBtn.setAttribute('aria-label', 'Copy ' + langObj.label + ' snippet');
+}
+
+function updateApiOutputOnly() {
+  const hdr = $('api-out-hdr');
+  const pre = $('api-out-pre');
+  if (hdr) {
+    let badge = '';
+    if (apiDlg.busy) {
+      badge = '<span class="api-badge">' + esc(t('api.running')) + '</span>';
+    } else if (apiDlg.status != null) {
+      const cls = apiDlg.ok ? 'ok' : 'err';
+      badge = '<span class="api-badge ' + cls + '">' + esc(String(apiDlg.status)) + '</span>';
+    }
+    const msPart = apiDlg.ms != null ? '<span class="mono">' + num(apiDlg.ms, 0) + ' ms</span>' : '';
+    const metaPart = apiDlg.meta ? '<span class="mono">' + esc(apiDlg.meta) + '</span>' : '';
+    hdr.innerHTML = badge + msPart + metaPart;
+  }
+  if (pre) {
+    pre.textContent = apiDlg.output || (apiDlg.busy ? t('api.running') : t('api.empty'));
+  }
+  const suiteEl = $('api-suite');
+  if (suiteEl) {
+    if (!apiDlg.suite || !apiDlg.suite.length) {
+      suiteEl.hidden = true;
+      suiteEl.innerHTML = '';
+    } else {
+      suiteEl.hidden = false;
+      suiteEl.innerHTML = apiDlg.suite.map((row) => {
+        const cls = row.ok === true ? 'ok' : row.ok === false ? 'err' : '';
+        const stTxt = row.status != null ? String(row.status) : '…';
+        const msTxt = row.ms != null ? ' · ' + num(row.ms, 0) + ' ms' : '';
+        return '<div class="api-suite-row"><span>' + esc(row.label) + '</span>'
+          + '<span class="api-badge ' + cls + '">' + esc(stTxt + msTxt) + '</span></div>';
+      }).join('');
+    }
+  }
+}
+
+function renderApiDialog() {
+  const ctx = apiContext();
+  const titleEl = $('api-dialog-title');
+  if (titleEl) titleEl.textContent = t('api.title');
+  const tagEl = $('api-model-tag');
+  if (tagEl) tagEl.textContent = ctx.model;
+
+  const epTabs = API_ENDPOINTS.map((ep) => {
+    const sel = ep.id === apiDlg.ep;
+    return '<button type="button" role="tab" class="api-tab mono-tab" data-act="api-ep" data-ep="' + ep.id + '"'
+      + ' aria-selected="' + sel + '" tabindex="' + (sel ? '0' : '-1') + '">' + esc(ep.label) + '</button>';
+  }).join('');
+
+  const langTabs = API_LANGS.map((lg) => {
+    const sel = lg.id === apiDlg.lang;
+    return '<button type="button" role="tab" class="api-tab" data-act="api-lang" data-code-lang="' + lg.id + '"'
+      + ' aria-selected="' + sel + '" tabindex="' + (sel ? '0' : '-1') + '">' + esc(lg.label) + '</button>';
+  }).join('');
+
+  const inputsRow = apiDlg.ep === 'models' ? '' : (
+    '<div class="api-inputs">'
+    + '<input type="text" id="api-prompt-in" value="' + esc(apiDlg.prompt) + '" placeholder="' + esc(t('api.prompt')) + '" aria-label="' + esc(t('api.prompt')) + '">'
+    + '<label class="api-chk" title="' + esc(t('api.max_tokens')) + '">'
+    + '<span>' + esc(t('api.max_tokens')) + '</span>'
+    + '<input type="number" id="api-maxtok-in" min="1" max="4096" step="1" value="' + esc(String(apiDlg.maxTokens)) + '">'
+    + '</label>'
+    + '<label class="api-chk">'
+    + '<input type="checkbox" id="api-stream-in"' + (apiDlg.stream ? ' checked' : '') + '>'
+    + '<span>' + esc(t('api.stream')) + '</span>'
+    + '</label>'
+    + '</div>'
+  );
+
+  const curLang = API_LANGS.find((x) => x.id === apiDlg.lang) || API_LANGS[0];
+  $('api-dialog-body').innerHTML = ''
+    + '<div class="api-ep-tabs" role="tablist" aria-label="Endpoint">' + epTabs + '</div>'
+    + inputsRow
+    + '<div class="api-code-box">'
+    +   '<div class="api-code-hdr">'
+    +     '<div class="api-lang-tabs" role="tablist" aria-label="Code language">' + langTabs + '</div>'
+    +     '<span class="api-copy-wrap">'
+    +       '<button type="button" class="api-copy-btn" id="api-copy-btn" command="--copy" commandfor="api-code-pre" aria-label="' + esc('Copy ' + curLang.label + ' snippet') + '">'
+    +         '<span class="api-copy-ico" aria-hidden="true">' + ico('copy') + '</span>'
+    +       '</button>'
+    +       '<span class="api-copy-tip" role="status"></span>'
+    +     '</span>'
+    +   '</div>'
+    +   '<pre class="api-pre" id="api-code-pre" tabindex="0"></pre>'
+    + '</div>'
+    + '<div class="api-suite" id="api-suite" hidden></div>'
+    + '<div class="api-out-box">'
+    +   '<div class="api-out-hdr" id="api-out-hdr"></div>'
+    +   '<pre class="api-out-pre" id="api-out-pre" tabindex="0"></pre>'
+    + '</div>';
+
+  $('api-dialog-foot').innerHTML = ''
+    + (apiDlg.busy
+      ? '<button type="button" class="btn" data-act="api-abort">' + ico('x') + esc(t('api.abort')) + '</button>'
+      : '<button type="button" class="btn primary" data-act="api-run">' + ico('play') + esc(t('api.run')) + '</button>')
+    + '<button type="button" class="btn" data-act="api-run-all"' + (apiDlg.busy ? ' disabled' : '') + '>'
+    +   ico('check') + esc(t('api.run_all')) + '</button>';
+
+  updateApiSnippetOnly();
+  updateApiOutputOnly();
+}
+
+function openApiDialog() {
+  const dlg = $('api-dialog');
+  if (!dlg) return;
+  renderApiDialog();
+  if (!dlg.open) dlg.showModal();
+}
+
+function abortApiTest() {
+  if (apiDlg.abort) {
+    try { apiDlg.abort.abort(); } catch (e) { /* ignore */ }
+    apiDlg.abort = null;
+  }
+  apiDlg.busy = false;
+}
+
+function extractApiUsage(data) {
+  const u = data && data.usage;
+  if (!u) return '';
+  const inp = u.prompt_tokens != null ? u.prompt_tokens : u.input_tokens;
+  const out = u.completion_tokens != null ? u.completion_tokens : u.output_tokens;
+  if (inp != null && out != null) return inp + ' → ' + out + ' tok';
+  if (u.total_tokens != null) return u.total_tokens + ' tok';
+  return '';
+}
+
+async function runApiTest() {
+  if (apiDlg.busy) return;
+  const ctx = apiContext();
+  const epDef = API_ENDPOINTS.find((x) => x.id === apiDlg.ep) || API_ENDPOINTS[1];
+  const url = ctx.base + epDef.path;
+  const payload = apiPayload(apiDlg.ep);
+  const stream = apiDlg.ep !== 'models' && apiDlg.stream;
+  const ac = new AbortController();
+  apiDlg.abort = ac;
+  apiDlg.busy = true;
+  apiDlg.status = null;
+  apiDlg.ok = null;
+  apiDlg.ms = null;
+  apiDlg.meta = '';
+  apiDlg.output = '';
+  renderApiDialog();
+
+  const t0 = performance.now();
+  try {
+    const init = {
+      method: epDef.method,
+      headers: { Authorization: 'Bearer ' + ctx.key },
+      signal: ac.signal,
+    };
+    if (payload) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(payload);
+    }
+    const res = await fetch(url, init);
+    apiDlg.status = res.status + (res.statusText ? ' ' + res.statusText : '');
+    apiDlg.ok = res.ok;
+
+    if (stream && res.ok && res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      let assembled = '';
+      let rawChunks = '';
+      let chunks = 0;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const txt = decoder.decode(value, { stream: true });
+        rawChunks += txt;
+        buf += txt;
+        const lines = buf.split('\n');
+        buf = lines.pop() || '';
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) continue;
+          const dataStr = line.slice(5).trim();
+          if (!dataStr || dataStr === '[DONE]') continue;
+          chunks += 1;
+          try {
+            const obj = JSON.parse(dataStr);
+            const delta = (obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content)
+              || (obj.type === 'response.output_text.delta' ? obj.delta : '');
+            if (delta) assembled += delta;
+            const u = extractApiUsage(obj);
+            if (u) apiDlg.meta = u;
+          } catch (e) { /* keep streaming */ }
+        }
+        apiDlg.ms = performance.now() - t0;
+        apiDlg.output = assembled || rawChunks;
+        updateApiOutputOnly();
+      }
+      apiDlg.ms = performance.now() - t0;
+      if (!apiDlg.meta && chunks) apiDlg.meta = chunks + ' chunks';
+      apiDlg.output = assembled || rawChunks || '(empty stream)';
+    } else {
+      const txt = await res.text();
+      apiDlg.ms = performance.now() - t0;
+      try {
+        const parsed = JSON.parse(txt);
+        apiDlg.meta = extractApiUsage(parsed);
+        apiDlg.output = JSON.stringify(parsed, null, 2);
+      } catch (e) {
+        apiDlg.output = txt;
+      }
+    }
+  } catch (err) {
+    apiDlg.ms = performance.now() - t0;
+    apiDlg.ok = false;
+    apiDlg.status = err && err.name === 'AbortError' ? 'Aborted' : 'Error';
+    apiDlg.output = String((err && err.message) || err);
+  } finally {
+    apiDlg.busy = false;
+    apiDlg.abort = null;
+    renderApiDialog();
+  }
+}
+
+async function runApiTestAll() {
+  if (apiDlg.busy) return;
+  const ctx = apiContext();
+  const ac = new AbortController();
+  apiDlg.abort = ac;
+  apiDlg.busy = true;
+  apiDlg.suite = [
+    { id: 'models', label: '/v1/models', status: null, ok: null, ms: null },
+    { id: 'chat', label: '/v1/chat/completions', status: null, ok: null, ms: null },
+    { id: 'responses', label: '/v1/responses', status: null, ok: null, ms: null },
+  ];
+  apiDlg.status = null;
+  apiDlg.ok = null;
+  apiDlg.ms = null;
+  apiDlg.meta = '';
+  apiDlg.output = '';
+  renderApiDialog();
+
+  const summaryLines = [];
+  let allOk = true;
+  const tAll = performance.now();
+  try {
+    for (const row of apiDlg.suite) {
+      const epDef = API_ENDPOINTS.find((x) => x.id === row.id);
+      const t0 = performance.now();
+      try {
+        const payload = apiPayload(row.id, { prompt: 'Reply with OK.', maxTokens: 16, stream: false });
+        const init = {
+          method: epDef.method,
+          headers: { Authorization: 'Bearer ' + ctx.key },
+          signal: ac.signal,
+        };
+        if (payload) {
+          init.headers['Content-Type'] = 'application/json';
+          init.body = JSON.stringify(payload);
+        }
+        const res = await fetch(ctx.base + epDef.path, init);
+        const body = await res.text();
+        row.ms = performance.now() - t0;
+        row.status = res.status;
+        row.ok = res.ok;
+        if (!res.ok) allOk = false;
+        let preview = body.slice(0, 140).replace(/\s+/g, ' ');
+        try {
+          const j = JSON.parse(body);
+          if (row.id === 'models' && Array.isArray(j.data)) {
+            preview = j.data.map((m) => m.id).join(', ');
+          } else if (row.id === 'chat' && j.choices && j.choices[0] && j.choices[0].message) {
+            preview = String(j.choices[0].message.content || '').trim();
+          } else if (row.id === 'responses') {
+            const outTxt = j.output_text
+              || (Array.isArray(j.output) && j.output.map((o) => (o.content || []).map((c) => c.text || '').join('')).join(''))
+              || '';
+            if (outTxt) preview = outTxt.trim();
+          }
+        } catch (e) { /* keep preview */ }
+        summaryLines.push((res.ok ? 'PASS' : 'FAIL') + ' ' + epDef.method + ' ' + epDef.path
+          + ' (' + res.status + ', ' + Math.round(row.ms) + ' ms): ' + preview);
+      } catch (err) {
+        row.ms = performance.now() - t0;
+        row.status = err && err.name === 'AbortError' ? 'ABORT' : 'ERR';
+        row.ok = false;
+        allOk = false;
+        summaryLines.push('FAIL ' + epDef.method + ' ' + epDef.path + ': ' + String((err && err.message) || err));
+        if (err && err.name === 'AbortError') break;
+      }
+      apiDlg.output = summaryLines.join('\n');
+      updateApiOutputOnly();
+    }
+    apiDlg.ms = performance.now() - tAll;
+    apiDlg.ok = allOk;
+    apiDlg.status = allOk ? '3/3 PASS' : apiDlg.suite.filter((r) => r.ok).length + '/3 PASS';
+  } finally {
+    apiDlg.busy = false;
+    apiDlg.abort = null;
+    renderApiDialog();
+  }
+}
+
+$('api-dialog').addEventListener('close', () => {
+  $('api-dialog').returnValue = '';
+  abortApiTest();
+});
+
+$('api-dialog-body').addEventListener('input', (e) => {
+  const id = e.target && e.target.id;
+  if (id === 'api-prompt-in') {
+    apiDlg.prompt = e.target.value;
+    updateApiSnippetOnly();
+  } else if (id === 'api-maxtok-in') {
+    const n = parseInt(e.target.value, 10);
+    if (Number.isFinite(n) && n > 0) {
+      apiDlg.maxTokens = Math.min(4096, n);
+      updateApiSnippetOnly();
+    }
+  }
+});
+
+$('api-dialog-body').addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'api-stream-in') {
+    apiDlg.stream = Boolean(e.target.checked);
+    updateApiSnippetOnly();
+  }
+});
+
+$('api-dialog-body').addEventListener('keydown', (e) => {
+  const tab = e.target.closest && e.target.closest('[role="tab"]');
+  if (!tab) return;
+  const list = tab.closest('[role="tablist"]');
+  if (!list) return;
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const idx = tabs.indexOf(tab);
+  if (idx < 0) return;
+  let next = -1;
+  if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+  else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = tabs.length - 1;
+  if (next < 0) return;
+  e.preventDefault();
+  const target = tabs[next];
+  if (target.dataset.ep) {
+    apiDlg.ep = target.dataset.ep;
+    renderApiDialog();
+    const sel = document.querySelector('#api-dialog [data-ep="' + apiDlg.ep + '"]');
+    if (sel) { sel.focus(); sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  } else if (target.dataset.codeLang) {
+    apiDlg.lang = target.dataset.codeLang;
+    renderApiDialog();
+    const sel = document.querySelector('#api-dialog [data-code-lang="' + apiDlg.lang + '"]');
+    if (sel) { sel.focus(); sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
+});
 $('recipe-dialog-body').addEventListener('input', (e) => {
   const inp = e.target.closest && e.target.closest('input[data-env-key]');
   if (!inp || !recipeDlgId) return;
@@ -8541,6 +9381,44 @@ document.addEventListener('click', async (e) => {
     if (!text) return;
     const ok = await copyText(text);
     toast(ok ? t(act === 'copylocal' ? 'copied.local.url' : 'copied.local.key', { url: text }) : text);
+    return;
+  }
+  if (act === 'open-api-test') {
+    hideTip();
+    openApiDialog();
+    return;
+  }
+  if (act === 'api-ep') {
+    const ep = b.dataset.ep;
+    if (ep && API_ENDPOINTS.some((x) => x.id === ep)) {
+      apiDlg.ep = ep;
+      renderApiDialog();
+      const sel = document.querySelector('#api-dialog [data-ep="' + ep + '"]');
+      if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    return;
+  }
+  if (act === 'api-lang') {
+    const lg = b.dataset.codeLang;
+    if (lg && API_LANGS.some((x) => x.id === lg)) {
+      apiDlg.lang = lg;
+      renderApiDialog();
+      const sel = document.querySelector('#api-dialog [data-code-lang="' + lg + '"]');
+      if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    return;
+  }
+  if (act === 'api-run') {
+    runApiTest();
+    return;
+  }
+  if (act === 'api-run-all') {
+    runApiTestAll();
+    return;
+  }
+  if (act === 'api-abort') {
+    abortApiTest();
+    renderApiDialog();
     return;
   }
   if (act === 'copy') {
