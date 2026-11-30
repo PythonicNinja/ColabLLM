@@ -57,9 +57,9 @@
       "vram_gb": 80,
       "ram_gb": 167,
       "min_vram_gib": 70,
-      "cu_per_hour": 6.77,
+      "cu_per_hour": 10.99,
       "facts": {
-        "cu_per_hour": {"v": 6.77, "measured": true, "src": "Colab /tun/m/ccu-info consumptionRateHourly with this box as the account's only assignment, 2026-10-10"},
+        "cu_per_hour": {"v": 10.99, "measured": true, "src": "Colab /tun/m/ccu-info consumptionRateHourly = 10.99 (assignments: 1) during live A100 High-RAM session 2026-11-30 (previously 6.77 on 2026-10-10)"},
         "vram": {"v": 79.3, "unit": "GiB", "measured": true, "src": "restore.py probe, docs/MEASURED.md"},
         "ram": {"v": 167.1, "unit": "GiB", "measured": true, "src": "A100-SXM4-80GB High-RAM assignment probe, 2026-10-10"}
       }

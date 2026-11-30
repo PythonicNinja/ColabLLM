@@ -484,7 +484,9 @@ class Control:
         else:
             self.state_dir = os.path.join(os.path.expanduser("~"), ".colabllm")
         self.ledger_path = os.path.join(self.state_dir, "ledger.json")
+        self.observed_rates_path = os.path.join(self.state_dir, "observed_rates.json")
         self.persist_ledger = persist_ledger
+        self.observed_rates = self._load_observed_rates()
         self.local_key = self._local_key()
 
         self.lock = threading.RLock()
@@ -550,6 +552,7 @@ class Control:
             "recipes": RECIPES,
             "gpus": GPUS,
             "models": MODELS,
+            "vm_cu_rates": self._build_vm_cu_rates(),
             "budget_cu": self.budget_cu,
             "cu_used": 0.0,
             "cu_left": self.budget_cu,
@@ -2147,6 +2150,7 @@ class Control:
             sig = (round(cu, 2) if isinstance(cu, (int, float)) else cu, rate, assigns)
             changed = sig != self._last_balance_log
             self._last_balance_log = sig
+            self._record_observed_rate_locked()
         self.emit("money", "info" if changed else "debug",
                   "balance: %s CU (rate=%s/h, assignments=%s)"
                   % (("%.2f" % cu) if isinstance(cu, (int, float)) else cu, rate, assigns))
@@ -2191,23 +2195,123 @@ class Control:
         self.emit("colab", "info", "terminated Colab VM %s (remaining=%d)" % (ep, len(sessions)))
         return {"ok": True, "code": "vm_terminated", "endpoint": ep, "remaining": len(sessions)}
 
+    _VM_SINGLE_SHAPE = frozenset({"L4", "G4", "H100", "V5E1", "V6E1"})
+    _VM_FALLBACK_CU = {
+        ("T4", "st"): 1.17,
+        ("T4", "hm"): 1.87,
+        ("L4", "st"): 1.80,
+        ("A100", "st"): 5.37,
+        ("A100", "hm"): 10.99,
+        ("G4", "st"): 11.20,
+        ("H100", "st"): 18.00,
+        ("V5E1", "st"): 2.95,
+        ("V6E1", "st"): 4.05,
+        ("NONE", "st"): 0.08,
+        ("NONE", "hm"): 0.14,
+    }
+
+    def _load_observed_rates(self) -> dict:
+        if not self.persist_ledger or self.fake:
+            return {}
+        try:
+            with open(self.observed_rates_path, encoding="utf-8") as fh:
+                raw = json.load(fh)
+            if isinstance(raw, dict):
+                out = {}
+                for k, v in raw.items():
+                    if isinstance(v, dict) and isinstance(v.get("cu_per_hour"), (int, float)) and v["cu_per_hour"] > 0:
+                        out[str(k)] = dict(v)
+                return out
+        except Exception:
+            pass
+        return {}
+
+    def _save_observed_rates(self) -> None:
+        if not self.persist_ledger or self.fake:
+            return
+        try:
+            os.makedirs(self.state_dir, exist_ok=True)
+            tmp = self.observed_rates_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self.observed_rates, fh, indent=2, sort_keys=True)
+            os.replace(tmp, self.observed_rates_path)
+        except Exception:
+            pass
+
+    def _norm_vm_key(self, acc: str, shape: str) -> tuple[str, str]:
+        a = str(acc or "NONE").strip().upper()
+        if a == "CPU":
+            a = "NONE"
+        s = "hm" if str(shape or "st").strip().lower() in ("hm", "high", "high_ram", "high-ram") else "st"
+        if a in self._VM_SINGLE_SHAPE:
+            s = "st"
+        return a, s
+
+    def _vm_cu_rate_info(self, acc: str, shape: str) -> dict:
+        a, s = self._norm_vm_key(acc, shape)
+        key = "%s:%s" % (a, s)
+        obs = self.observed_rates.get(key)
+        if obs and isinstance(obs.get("cu_per_hour"), (int, float)) and obs["cu_per_hour"] > 0:
+            return {
+                "cu_per_hour": round(float(obs["cu_per_hour"]), 2),
+                "measured": True,
+                "source": "live",
+                "at": obs.get("at"),
+            }
+        for g in REGISTRY["gpus"]:
+            ga, gs = self._norm_vm_key(g.get("accelerator", ""), g.get("shape", "st"))
+            if ga == a and gs == s:
+                f = (g.get("facts") or {}).get("cu_per_hour") or {}
+                measured = bool(f.get("measured"))
+                return {
+                    "cu_per_hour": round(float(g["cu_per_hour"]), 2),
+                    "measured": measured,
+                    "source": "measured" if measured else "estimated",
+                }
+        cu = self._VM_FALLBACK_CU.get((a, s), 0.14 if s == "hm" else 0.08)
+        return {"cu_per_hour": round(float(cu), 2), "measured": False, "source": "estimated"}
+
+    def _build_vm_cu_rates(self) -> dict:
+        keys = (
+            ("T4", "st"), ("T4", "hm"), ("L4", "st"),
+            ("A100", "st"), ("A100", "hm"), ("G4", "st"), ("H100", "st"),
+            ("V5E1", "st"), ("V6E1", "st"), ("NONE", "st"), ("NONE", "hm"),
+        )
+        return {"%s:%s" % (a, s): self._vm_cu_rate_info(a, s) for a, s in keys}
+
+    def _record_observed_rate_locked(self) -> None:
+        """Learn the exact live CU/h for a (hardware, shape) pair whenever Colab reports
+        a single active assignment via /tun/m/ccu-info. Caller holds self.lock."""
+        if self.fake:
+            return
+        bal = self.state.get("balance") or {}
+        bill = self.state.get("billing") or {}
+        sessions = bill.get("sessions") or []
+        rate = bal.get("rate")
+        if bal.get("assignments") != 1 or len(sessions) != 1 or not isinstance(rate, (int, float)) or rate <= 0:
+            return
+        sess = sessions[0]
+        hw = str(sess.get("hardware") or "").strip().upper()
+        if not hw or hw == "?":
+            return
+        sh_raw = str(sess.get("shape") or "st")
+        a, s = self._norm_vm_key(hw, "hm" if sh_raw.lower().startswith("high") else "st")
+        key = "%s:%s" % (a, s)
+        r_val = round(float(rate), 2)
+        prev = self.observed_rates.get(key)
+        self.observed_rates[key] = {
+            "cu_per_hour": r_val,
+            "at": int(time.time()),
+            "endpoint": sess.get("endpoint"),
+        }
+        self.state["vm_cu_rates"] = self._build_vm_cu_rates()
+        sess["cu_per_hour"] = r_val
+        sess["cu_measured"] = True
+        if not prev or prev.get("cu_per_hour") != r_val:
+            self._save_observed_rates()
+
     def _estimate_vm_cu(self, acc: str, shape: str) -> float:
-        a = acc.upper()
-        if a == "T4":
-            return 1.87 if shape == "hm" else 1.17
-        if a == "L4":
-            return 1.80
-        if a == "A100":
-            return 6.77 if shape == "hm" else 5.37
-        if a == "G4":
-            return 11.20
-        if a == "H100":
-            return 18.00
-        if a == "V5E1":
-            return 2.95
-        if a == "V6E1":
-            return 4.05
-        return 0.15
+        return self._vm_cu_rate_info(acc, shape)["cu_per_hour"]
 
     def _parse_vm_target(self, raw: dict, defaults: dict) -> tuple[dict | None, str | None]:
         acc = str(raw.get("accelerator") or defaults.get("accelerator") or "T4").strip().upper()
@@ -2240,10 +2344,13 @@ class Control:
             return None, "bad_retry_policy"
         raw_bm = str(raw.get("backoff_mode") or defaults.get("backoff_mode") or "exponential").lower()
         backoff_mode = "fixed" if raw_bm == "fixed" else "exponential"
-        cu_h = self._estimate_vm_cu(acc, shape)
+        cu_info = self._vm_cu_rate_info(acc, shape)
+        cu_h = cu_info["cu_per_hour"]
         return {
             "accelerator": acc, "variant": variant, "shape": shape,
-            "cu_per_hour": cu_h, "usd_per_hour": round(cu_h * 0.0999, 2),
+            "cu_per_hour": cu_h, "cu_measured": cu_info["measured"],
+            "cu_source": cu_info["source"],
+            "usd_per_hour": round(cu_h * 0.0999, 2),
             "retries": retries, "backoff_s": backoff_s, "max_backoff_s": max_backoff_s,
             "backoff_mode": backoff_mode, "read_timeout_s": int(read_timeout_s),
         }, None
@@ -2702,6 +2809,10 @@ class Control:
                                       and s.get("endpoint") == self.known_endpoint)
                 if named and s.get("endpoint"):
                     named_ep = s["endpoint"]
+                sh_k = "hm" if str(s.get("shape") or "").lower().startswith("high") else "st"
+                ri = self._vm_cu_rate_info(s.get("hardware") or "NONE", sh_k)
+                s["cu_per_hour"] = ri["cu_per_hour"]
+                s["cu_measured"] = ri["measured"]
             if any(s["ours"] for s in sessions):
                 self.absent_since = None
             elif self.absent_since is None:
@@ -2713,6 +2824,7 @@ class Control:
                 self.known_endpoint = None
             self.state["billing"] = {"count": len(sessions), "sessions": sessions, "raw": raw,
                                      "checked_at": now, "ok": True}
+            self._record_observed_rate_locked()
             changed = self.last_session_count != len(sessions)
             self.last_session_count = len(sessions)
         if named_ep:

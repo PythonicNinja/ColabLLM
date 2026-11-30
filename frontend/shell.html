@@ -832,6 +832,66 @@ try {
     border: 1px solid rgba(34, 197, 94, .4); background: rgba(34, 197, 94, .08);
     color: var(--fg); font-size: 11.5px;
   }
+  dialog#vm-acq-dialog {
+    padding: 0; border: 1.5px solid rgba(34, 197, 94, .55); border-radius: 16px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow);
+    width: min(480px, calc(100vw - 28px)); max-width: none; max-height: 90vh; overflow: hidden;
+  }
+  dialog#vm-acq-dialog[open] { display: flex; flex-direction: column; }
+  dialog#vm-acq-dialog:modal { overscroll-behavior: contain; }
+  dialog#vm-acq-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+  dialog#vm-acq-dialog .dlg-head {
+    background: color-mix(in srgb, #22c55e 9%, var(--bg));
+    border-bottom-color: color-mix(in srgb, #22c55e 24%, var(--line));
+  }
+  .va-head-ico {
+    width: 24px; height: 24px; border-radius: 999px; flex: none;
+    display: grid; place-items: center;
+    background: color-mix(in srgb, #22c55e 18%, transparent); color: #22c55e;
+  }
+  :root[data-scheme="light"] .va-head-ico { color: #16a34a; }
+  .va-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .va-card {
+    padding: 12px 14px; border-radius: 12px;
+    border: 1px solid color-mix(in srgb, #22c55e 30%, var(--line));
+    background: var(--raise); display: flex; flex-direction: column; gap: 6px;
+  }
+  .va-hw { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .va-hw b { font-size: 14px; font-weight: 650; }
+  .va-ep {
+    display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line);
+    font: 11.5px/1.35 var(--mono); color: var(--muted); align-self: flex-start;
+  }
+  .va-msg { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .va-ping {
+    display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 550;
+    border: 1px solid color-mix(in srgb, #22c55e 35%, var(--line));
+    background: color-mix(in srgb, #22c55e 10%, transparent); color: var(--fg);
+  }
+  .va-ping.acked {
+    border-color: var(--line); background: var(--soft); color: var(--muted);
+  }
+  .va-ping-dot {
+    width: 7px; height: 7px; border-radius: 999px; background: #22c55e; flex: none;
+    animation: va-pulse 1.6s ease-in-out infinite;
+  }
+  .va-ping.acked .va-ping-dot { background: var(--muted); animation: none; }
+  @keyframes va-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: .45; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .va-ping-dot { animation: none; }
+  }
+  .va-recipe { display: flex; flex-direction: column; gap: 5px; }
+  .va-recipe label.va-lbl { font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .va-foot {
+    flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+    padding: 12px 20px; border-top: 1px solid var(--line); background: var(--raise);
+  }
+  .va-foot .btn { width: auto; margin: 0; }
   @media (max-width: 560px) { .vr-modes { grid-template-columns: 1fr; } }
   .vr-foot {
     flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
@@ -1752,6 +1812,23 @@ try {
   <div class="vr-body" id="vm-req-body"></div>
   <div class="vr-foot" id="vm-req-foot"></div>
 </dialog>
+<dialog id="vm-acq-dialog" closedby="any" aria-labelledby="vm-acq-title">
+  <div class="dlg-head">
+    <span class="va-head-ico" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>
+    </span>
+    <h1 id="vm-acq-title">VM acquired — billing is active</h1>
+    <span class="spacer"></span>
+    <form method="dialog">
+      <button type="submit" class="icon-btn" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="va-body" id="vm-acq-body"></div>
+  <div class="va-foot" id="vm-acq-foot"></div>
+</dialog>
+<div id="vm-acq-live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 <div id="pareto-hover" popover="manual" role="tooltip"></div>
 <div id="tip" popover="manual" role="tooltip"></div>
 <script>
@@ -1951,6 +2028,15 @@ const I18N = {
     'live.req.retry': 'Retry',
     'live.req.details': 'Technical details',
     'live.req.copied_err': 'Error details copied.',
+    'vm_acq.title': 'VM acquired — billing is active',
+    'vm_acq.tab': 'VM acquired: {acc}',
+    'vm_acq.tab_action': 'Action needed',
+    'vm_acq.body': 'Your Colab {hw} VM is live and billing compute units. Apply a recipe now or terminate it when finished.',
+    'vm_acq.pinging': 'Pinging every 5s until you interact',
+    'vm_acq.acked': 'Acknowledged — ping silenced',
+    'vm_acq.recipe_lbl': 'Quick-apply recipe',
+    'vm_acq.apply': 'Apply recipe',
+    'vm_acq.ok': 'Got it',
     'live.req.cancelled': 'Custom request cancelled ({acc})',
     'live.req.cancel_all': 'Cancel all',
     'live.req.strat': 'Strategy mode',
@@ -2398,6 +2484,15 @@ const I18N = {
     'live.req.retry': '重试',
     'live.req.details': '技术详情',
     'live.req.copied_err': '已复制错误详情。',
+    'vm_acq.title': '已获取 VM — 正在计费',
+    'vm_acq.tab': '已获取 VM：{acc}',
+    'vm_acq.tab_action': '请立即查看',
+    'vm_acq.body': '您的 Colab {hw} VM 已就绪并开始消耗计算单元。请立即应用配方，或在不需要时终止。',
+    'vm_acq.pinging': '每 5 秒提示一次，直到您操作页面',
+    'vm_acq.acked': '已确认 — 提示音已静音',
+    'vm_acq.recipe_lbl': '快速应用配方',
+    'vm_acq.apply': '应用配方',
+    'vm_acq.ok': '知道了',
     'live.req.cancelled': '已取消申请（{acc}）',
     'live.req.cancel_all': '全部取消',
     'live.req.strat': '请求策略',
@@ -2844,6 +2939,15 @@ const I18N = {
     'live.req.retry': '再試行',
     'live.req.details': '技術詳細',
     'live.req.copied_err': 'エラー詳細をコピーしました。',
+    'vm_acq.title': 'VM を確保しました — 課金中',
+    'vm_acq.tab': 'VM 確保: {acc}',
+    'vm_acq.tab_action': '確認が必要です',
+    'vm_acq.body': 'Colab {hw} VM が起動し、コンピュートユニットの課金が始まっています。レシピを適用するか、不要なら終了してください。',
+    'vm_acq.pinging': 'ページを操作するまで 5 秒ごとに通知音',
+    'vm_acq.acked': '確認済み — 通知音を停止',
+    'vm_acq.recipe_lbl': 'クイック適用レシピ',
+    'vm_acq.apply': 'レシピを適用',
+    'vm_acq.ok': '確認',
     'live.req.cancelled': '申請をキャンセル ({acc})',
     'live.req.cancel_all': 'すべてキャンセル',
     'live.req.strat': '要求戦略',
@@ -3290,6 +3394,15 @@ const I18N = {
     'live.req.retry': 'Ponów',
     'live.req.details': 'Szczegóły techniczne',
     'live.req.copied_err': 'Skopiowano szczegóły błędu.',
+    'vm_acq.title': 'Przydzielono VM — naliczanie trwa',
+    'vm_acq.tab': 'Przydzielono VM: {acc}',
+    'vm_acq.tab_action': 'Wymaga uwagi',
+    'vm_acq.body': 'Twoja maszyna Colab {hw} już działa i nalicza jednostki obliczeniowe. Zastosuj przepis teraz lub zakończ VM, gdy skończysz.',
+    'vm_acq.pinging': 'Sygnał co 5 s, dopóki nie klikniesz strony',
+    'vm_acq.acked': 'Potwierdzono — wyciszono sygnał',
+    'vm_acq.recipe_lbl': 'Szybkie zastosowanie przepisu',
+    'vm_acq.apply': 'Zastosuj przepis',
+    'vm_acq.ok': 'Rozumiem',
     'live.req.cancelled': 'Anulowano zamawianie VM ({acc})',
     'live.req.cancel_all': 'Anuluj wszystkie',
     'live.req.strat': 'Strategia żądań',
@@ -3737,6 +3850,15 @@ const I18N = {
     'live.req.retry': 'Réessayer',
     'live.req.details': 'Détails techniques',
     'live.req.copied_err': 'Détails de l’erreur copiés.',
+    'vm_acq.title': 'VM attribuée — facturation active',
+    'vm_acq.tab': 'VM attribuée : {acc}',
+    'vm_acq.tab_action': 'Action requise',
+    'vm_acq.body': 'Votre VM Colab {hw} est active et consomme des unités de calcul. Appliquez une recette maintenant ou arrêtez-la une fois terminé.',
+    'vm_acq.pinging': 'Signal sonore toutes les 5 s jusqu’à interaction',
+    'vm_acq.acked': 'Confirmé — signal coupé',
+    'vm_acq.recipe_lbl': 'Appliquer une recette',
+    'vm_acq.apply': 'Appliquer la recette',
+    'vm_acq.ok': 'Compris',
     'live.req.cancelled': 'Demande personnalisée annulée ({acc})',
     'live.req.cancel_all': 'Tout annuler',
     'live.req.strat': 'Stratégie de demande',
@@ -4184,6 +4306,15 @@ const I18N = {
     'live.req.retry': 'Prøv igjen',
     'live.req.details': 'Tekniske detaljer',
     'live.req.copied_err': 'Feildetaljer kopiert.',
+    'vm_acq.title': 'VM tildelt — fakturering aktiv',
+    'vm_acq.tab': 'VM tildelt: {acc}',
+    'vm_acq.tab_action': 'Krever oppmerksomhet',
+    'vm_acq.body': 'Din Colab {hw}-VM kjører og bruker regneenheter. Bruk en oppskrift nå eller avslutt den når du er ferdig.',
+    'vm_acq.pinging': 'Varsellyd hvert 5. sek til du samhandler',
+    'vm_acq.acked': 'Bekreftet — varsellyd dempet',
+    'vm_acq.recipe_lbl': 'Hurtigbruk oppskrift',
+    'vm_acq.apply': 'Bruk oppskrift',
+    'vm_acq.ok': 'Forstått',
     'live.req.cancelled': 'Egendefinert forespørsel avbrutt ({acc})',
     'live.req.cancel_all': 'Avbryt alle',
     'live.req.strat': 'Forespørselsstrategi',
@@ -4631,6 +4762,15 @@ const I18N = {
     'live.req.retry': 'Reintentar',
     'live.req.details': 'Detalles técnicos',
     'live.req.copied_err': 'Detalles del error copiados.',
+    'vm_acq.title': 'VM asignada — facturación activa',
+    'vm_acq.tab': 'VM asignada: {acc}',
+    'vm_acq.tab_action': 'Acción requerida',
+    'vm_acq.body': 'Tu VM de Colab {hw} está activa y consumiendo unidades de cómputo. Aplica una receta ahora o termínala al acabar.',
+    'vm_acq.pinging': 'Aviso sonoro cada 5 s hasta que interactúes',
+    'vm_acq.acked': 'Confirmado — aviso silenciado',
+    'vm_acq.recipe_lbl': 'Aplicar receta rápido',
+    'vm_acq.apply': 'Aplicar receta',
+    'vm_acq.ok': 'Entendido',
     'live.req.cancelled': 'Solicitud personalizada cancelada ({acc})',
     'live.req.cancel_all': 'Cancelar todas',
     'live.req.strat': 'Estrategia de solicitud',
@@ -5078,6 +5218,15 @@ const I18N = {
     'live.req.retry': 'Erneut versuchen',
     'live.req.details': 'Technische Details',
     'live.req.copied_err': 'Fehlerdetails kopiert.',
+    'vm_acq.title': 'VM zugewiesen — Abrechnung aktiv',
+    'vm_acq.tab': 'VM zugewiesen: {acc}',
+    'vm_acq.tab_action': 'Aktion erforderlich',
+    'vm_acq.body': 'Deine Colab-{hw}-VM läuft und verbraucht Compute Units. Wende jetzt ein Rezept an oder beende sie nach Gebrauch.',
+    'vm_acq.pinging': 'Signalton alle 5 s bis zur Interaktion',
+    'vm_acq.acked': 'Bestätigt — Signalton stumm',
+    'vm_acq.recipe_lbl': 'Rezept direkt anwenden',
+    'vm_acq.apply': 'Rezept anwenden',
+    'vm_acq.ok': 'Verstanden',
     'live.req.cancelled': 'Anforderung abgebrochen ({acc})',
     'live.req.cancel_all': 'Alle abbrechen',
     'live.req.strat': 'Anforderungsstrategie',
@@ -5442,6 +5591,11 @@ const liveChoice = loadJSON('colabllm.liveChoice', {});  // live endpoint -> fit
 let refreshingVms = false;
 let terminatingEp = null;
 const dismissedVmReqIds = new Set();
+let lastHeaderLabel = '';
+let vmReqHydrated = false;
+const seenVmReqState = new Map();
+let vmAcqAlert = null;   // { req, titleTimer, pingTimer, titleFlip, acked, at }
+let vmAlertAudioCtx = null;
 let vmReqForm = (() => {
   const saved = loadJSON('colabllm.vmReq', null);
   const base = {
@@ -5810,7 +5964,8 @@ function renderHeader() {
   $('dot').className = cls;
   if ($('status-text').textContent !== label) $('status-text').textContent = label;
   $('status').title = label;
-  document.title = 'ColabLLM · ' + label;
+  lastHeaderLabel = label;
+  if (!(vmAcqAlert && !vmAcqAlert.acked)) document.title = 'ColabLLM · ' + label;
   $('rehearsal').hidden = !(st && st.fake);
   $('rehearsal').textContent = t('badge.rehearsal');
   $('stop').hidden = !(st && stoppable(st));
@@ -6223,6 +6378,11 @@ function liveComputeHTML() {
     const isTpu = (vm.variant || 'GPU').toUpperCase() === 'TPU';
     const hwLabel = (isTpu ? 'TPU ' : '') + (vm.hardware || '?') + (vm.shape ? ' · ' + vm.shape : '');
     const memLabel = vm.vram_gb ? (num(vm.vram_gb, 0) + ' GB') : '';
+    const vmSh = String(vm.shape || '').toLowerCase().startsWith('high') ? 'hm' : 'st';
+    const vmRi = (typeof vm.cu_per_hour === 'number')
+      ? { cu: vm.cu_per_hour, measured: Boolean(vm.cu_measured) }
+      : vmCuInfo(vm.hardware || 'NONE', vmSh);
+    const cuLabel = (vmRi.measured ? '' : '~') + num(vmRi.cu, 2) + ' CU/h';
     const fitIds = vm.fitting_recipes || [];
     const fitRecs = fitIds.map((id) => recipeById(id)).filter(Boolean);
     const chosenId = (liveChoice[ep] && fitIds.includes(liveChoice[ep])) ? liveChoice[ep] : (fitRecs[0] && fitRecs[0].id);
@@ -6232,6 +6392,7 @@ function liveComputeHTML() {
       + '<i class="p-dot-sw" style="background:' + liveVmColor(vm) + ';width:8px;height:8px;flex:none"></i>'
       + '<b>' + esc(hwLabel) + '</b>'
       + (memLabel ? '<span class="tag">' + esc(memLabel) + '</span>' : '')
+      + '<span class="tag" title="' + esc(vmRi.measured ? 'Measured via live Colab ccu-info' : 'Estimated Colab rate') + '">' + esc(cuLabel) + '</span>'
       + '<span class="tag push' + (vm.ours ? ' solid' : '') + '">' + esc(t(vm.ours ? 'live.tag.ours' : 'live.tag.browser')) + '</span>'
       + '</div>'
       + (ep ? '<div class="live-vm-ep" title="' + esc(ep) + '">' + esc(ep) + '</div>' : '');
@@ -7655,6 +7816,10 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
 $('log-dialog').addEventListener('close', () => { $('log-dialog').returnValue = ''; });
 $('pareto-dialog').addEventListener('close', () => { $('pareto-dialog').returnValue = ''; hideParetoHover(); });
 $('recipe-dialog').addEventListener('close', () => { $('recipe-dialog').returnValue = ''; recipeDlgId = null; });
+$('vm-acq-dialog').addEventListener('close', () => {
+  $('vm-acq-dialog').returnValue = '';
+  ackVmAcquiredAlert({ keepDialog: false });
+});
 $('recipe-dialog-body').addEventListener('input', (e) => {
   const inp = e.target.closest && e.target.closest('input[data-env-key]');
   if (!inp || !recipeDlgId) return;
@@ -7685,6 +7850,7 @@ $('log-dialog-body').addEventListener('scroll', (e) => {
 function closed() {
   gone = true;
   clearInterval(poller);
+  ackVmAcquiredAlert({ keepDialog: false });
   if (logES) { try { logES.close(); } catch (e) { /* ignore */ } logES = null; }
   hideTip();
   document.body.innerHTML = '<div class="closed"><span class="mark" aria-hidden="true"></span><p>'
@@ -7722,6 +7888,7 @@ async function refresh() {
     down = String(e);
   }
   render();
+  if (!down && st) checkVmReqAcquisitions();
 }
 
 async function post(path, body) {
@@ -8282,6 +8449,23 @@ document.addEventListener('click', async (e) => {
     await terminateLiveVm(ep);
     return;
   }
+  if (act === 'vm-acq-ok') {
+    ackVmAcquiredAlert({ keepDialog: false });
+    return;
+  }
+  if (act === 'vm-acq-apply') {
+    if (pending) return;
+    const ep = b.dataset.ep;
+    const sel = $('vm-acq-body') && $('vm-acq-body').querySelector('select[data-va-ep]');
+    const rid = (sel && sel.value) || (ep && liveChoice[ep]) || b.dataset.r;
+    ackVmAcquiredAlert({ keepDialog: false });
+    if (!ep || !rid) return;
+    liveChoice[ep] = rid;
+    saveJSON('colabllm.liveChoice', liveChoice);
+    const r = await post('/control/select', { recipe: rid, endpoint: ep });
+    say(r);
+    return;
+  }
   if (act === 'apply-live') {
     if (pending) return;
     const ep = b.dataset.ep;
@@ -8367,16 +8551,33 @@ async function terminateLiveVm(ep) {
 }
 
 const VM_SINGLE_SHAPE = new Set(['L4', 'G4', 'H100', 'V5E1', 'V6E1']);
-const VM_EST_CU = (acc, sh) => {
-  if (acc === 'T4') return sh === 'hm' ? 1.87 : 1.17;
-  if (acc === 'L4') return 1.80;
-  if (acc === 'A100') return sh === 'hm' ? 6.77 : 5.37;
-  if (acc === 'G4') return 11.20;
-  if (acc === 'H100') return 18.00;
-  if (acc === 'V5E1') return 2.95;
-  if (acc === 'V6E1') return 4.05;
-  return 0.15;
-};
+function vmCuInfo(acc, sh) {
+  const a = String(acc || 'NONE').toUpperCase() === 'CPU' ? 'NONE' : String(acc || 'NONE').toUpperCase();
+  const s = VM_SINGLE_SHAPE.has(a) ? 'st' : (sh === 'hm' ? 'hm' : 'st');
+  const key = a + ':' + s;
+  const fromSrv = st && st.vm_cu_rates && st.vm_cu_rates[key];
+  if (fromSrv && typeof fromSrv.cu_per_hour === 'number') {
+    return { cu: fromSrv.cu_per_hour, measured: Boolean(fromSrv.measured), source: fromSrv.source || (fromSrv.measured ? 'measured' : 'estimated') };
+  }
+  const gpuRow = st && Array.isArray(st.gpus) && st.gpus.find((g) => {
+    const ga = String(g.accelerator || '').toUpperCase();
+    const gs = VM_SINGLE_SHAPE.has(ga) ? 'st' : (g.shape === 'hm' ? 'hm' : 'st');
+    return ga === a && gs === s;
+  });
+  if (gpuRow && typeof gpuRow.cu_per_hour === 'number') {
+    const meas = Boolean(gpuRow.facts && gpuRow.facts.cu_per_hour && gpuRow.facts.cu_per_hour.measured);
+    return { cu: gpuRow.cu_per_hour, measured: meas, source: meas ? 'measured' : 'estimated' };
+  }
+  if (a === 'T4') return { cu: s === 'hm' ? 1.87 : 1.17, measured: false, source: 'estimated' };
+  if (a === 'L4') return { cu: 1.80, measured: false, source: 'estimated' };
+  if (a === 'A100') return { cu: s === 'hm' ? 10.99 : 5.37, measured: s === 'hm', source: s === 'hm' ? 'measured' : 'estimated' };
+  if (a === 'G4') return { cu: 11.20, measured: true, source: 'measured' };
+  if (a === 'H100') return { cu: 18.00, measured: false, source: 'estimated' };
+  if (a === 'V5E1') return { cu: 2.95, measured: false, source: 'estimated' };
+  if (a === 'V6E1') return { cu: 4.05, measured: false, source: 'estimated' };
+  return { cu: s === 'hm' ? 0.14 : 0.08, measured: false, source: 'estimated' };
+}
+const VM_EST_CU = (acc, sh) => vmCuInfo(acc, sh).cu;
 
 function renderVmReqDialog() {
   $('vm-req-dialog-title').textContent = t('live.req.title');
@@ -8419,7 +8620,13 @@ function renderVmReqDialog() {
     const single = VM_SINGLE_SHAPE.has(tg.accelerator);
     const sh = single ? 'st' : (tg.shape === 'hm' ? 'hm' : 'st');
     const col = liveVmColor({ hardware: tg.accelerator, shape: sh === 'hm' ? 'High-RAM' : 'Standard' });
-    const cu = VM_EST_CU(tg.accelerator, sh);
+    const ci = vmCuInfo(tg.accelerator, sh);
+    const cuTxt = (ci.measured ? '' : '~') + num(ci.cu, 2) + ' CU/h';
+    const cuTip = ci.source === 'live'
+      ? 'Live rate measured on your Colab account via ccu-info'
+      : ci.measured
+        ? 'Measured via Colab ccu-info'
+        : 'Estimated Colab rate (auto-updates from ccu-info once assigned)';
     const badge = f.mode === 'waterfall'
       ? '<span class="vr-tbadge">#' + (idx + 1) + '</span>'
       : '<span class="vr-tbadge"><i class="p-dot-sw" style="background:' + col + '"></i></span>';
@@ -8432,7 +8639,7 @@ function renderVmReqDialog() {
       + '<option value="st"' + (sh === 'st' ? ' selected' : '') + '>Standard</option>'
       + '<option value="hm"' + (sh === 'hm' ? ' selected' : '') + '>High-RAM</option>'
       + '</select>'
-      + '<span class="vr-tcu">' + num(cu, 2) + ' CU/h</span>'
+      + '<span class="vr-tcu" title="' + esc(cuTip) + '">' + esc(cuTxt) + '</span>'
       + (f.mode === 'waterfall' && f.targets.length > 1
         ? '<button type="button" class="vr-tbtn" data-act="vm-req-up" data-idx="' + idx + '"' + (idx === 0 ? ' disabled' : '') + ' aria-label="Move up">↑</button>'
           + '<button type="button" class="vr-tbtn" data-act="vm-req-down" data-idx="' + idx + '"' + (idx === f.targets.length - 1 ? ' disabled' : '') + ' aria-label="Move down">↓</button>'
@@ -8456,7 +8663,8 @@ function renderVmReqDialog() {
       + '<ul>' + wTargets.map((tg, i) =>
           '<li>' + (w.mode === 'waterfall' ? '<b>#' + (i + 1) + '</b> ' : '')
           + '<b>' + esc(tg.accelerator) + ' (' + esc(tg.shape === 'hm' ? 'High-RAM' : 'Standard') + ')</b> · '
-          + '~' + num(tg.cu_per_hour, 2) + ' CU/h (~$' + num(tg.usd_per_hour, 2) + '/h)</li>'
+          + (tg.cu_measured ? '' : '~') + num(tg.cu_per_hour, 2) + ' CU/h (~$' + num(tg.usd_per_hour, 2) + '/h)'
+          + (tg.cu_measured ? '' : ' <small style="color:var(--muted)">est.</small>') + '</li>'
         ).join('') + '</ul>'
       + 'Retry policy: ' + (w.retries === 0 ? '<b>unlimited</b> rounds (until assigned or cancelled)' : 'up to <b>' + esc(w.retries) + '</b> rounds') + ' · '
       + esc(w.backoff_mode) + ' backoff ' + esc(w.backoff_s) + 's → ' + esc(w.max_backoff_s) + 's · '
@@ -8502,6 +8710,7 @@ function openVmReqDialog() {
 }
 
 async function submitVmReq(confirmFlag) {
+  if (confirmFlag) unlockVmAlertAudio();
   try {
     const f = vmReqForm;
     const targets = (f.targets || []).map((tg) => ({
@@ -8539,6 +8748,244 @@ async function submitVmReq(confirmFlag) {
     await refresh();
   } catch (err) {
     toast(String(err));
+  }
+}
+
+// ---- VM acquired popup, flashing window.title, and 5s audio ping --------------- //
+function unlockVmAlertAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!vmAlertAudioCtx) vmAlertAudioCtx = new AC();
+    if (vmAlertAudioCtx.state === 'suspended') {
+      vmAlertAudioCtx.resume().catch(() => {});
+    }
+    return vmAlertAudioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+function playVmAlertPing() {
+  try {
+    const ctx = unlockVmAlertAudio();
+    if (!ctx) return false;
+    const now = ctx.currentTime + 0.01;
+    // Two-tone ascending bell chime (A5 -> E6), clear without being jarring
+    const notes = [
+      { freq: 880,   start: now,        dur: 0.14, peak: 0.14 },
+      { freq: 1318.5, start: now + 0.11, dur: 0.22, peak: 0.16 },
+    ];
+    for (const n of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, n.start);
+      gain.gain.setValueAtTime(0.0001, n.start);
+      gain.gain.exponentialRampToValueAtTime(n.peak, n.start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, n.start + n.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(n.start);
+      osc.stop(n.start + n.dur + 0.02);
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function syncVmAcqTitle() {
+  if (!vmAcqAlert || vmAcqAlert.acked) {
+    document.title = lastHeaderLabel ? ('ColabLLM · ' + lastHeaderLabel) : 'ColabLLM';
+    return;
+  }
+  const acc = (vmAcqAlert.req && vmAcqAlert.req.accelerator) || 'VM';
+  document.title = vmAcqAlert.titleFlip
+    ? ('\uD83D\uDD14 ' + t('vm_acq.tab', { acc }) + ' · ColabLLM')
+    : ('\u26A1 ' + t('vm_acq.tab_action') + ' · ColabLLM');
+}
+
+function fittingRecipesForVmAcq(req) {
+  const ep = req && req.endpoint;
+  const sessions = (st && st.billing && st.billing.sessions) || [];
+  const sess = ep ? sessions.find((s) => s && s.endpoint === ep) : null;
+  if (sess && Array.isArray(sess.fitting_recipes) && sess.fitting_recipes.length) {
+    return sess.fitting_recipes.map((id) => recipeById(id)).filter(Boolean);
+  }
+  // Fallback before billing.sessions refreshes: match recipes by card family
+  const acc = String((req && req.accelerator) || '').toUpperCase();
+  const isHm = req && (req.shape === 'hm' || String(req.granted_shape || '').toUpperCase() === 'HIGH_RAM');
+  const all = (st && st.recipes) || [];
+  return all.filter((r) => {
+    const g = String(r.gpu || '').toLowerCase();
+    if (acc === 'G4') return g === 'g4';
+    if (acc === 'H100') return g === 'h100';
+    if (acc === 'L4') return g === 'l4';
+    if (acc === 'T4') return g === 't4';
+    if (acc === 'V6E1') return g === 'tpu-v6e-1';
+    if (acc === 'V5E1') return g === 'tpu-v5e-1';
+    if (acc === 'A100') return isHm ? (g === 'a100-80g' || g === 'a100-40g') : g === 'a100-40g';
+    return false;
+  });
+}
+
+function renderVmAcqDialog() {
+  if (!vmAcqAlert || !vmAcqAlert.req) return;
+  const req = vmAcqAlert.req;
+  const acc = req.accelerator || 'VM';
+  const shapeLabel = (req.shape === 'hm' || String(req.granted_shape || '').toUpperCase() === 'HIGH_RAM')
+    ? 'High-RAM' : 'Standard';
+  const hwLabel = acc + ' · ' + shapeLabel;
+  const ep = req.endpoint || '';
+  const col = liveVmColor({ hardware: acc, shape: shapeLabel });
+  const shKey = shapeLabel === 'High-RAM' ? 'hm' : 'st';
+  const acqCi = vmCuInfo(acc, shKey);
+  const acqCu = (typeof req.cu_per_hour === 'number' && !acqCi.measured) ? req.cu_per_hour : acqCi.cu;
+  const acqCuLbl = (acqCi.measured ? '' : '~') + num(acqCu, 2) + ' CU/h';
+  const fitRecs = fittingRecipesForVmAcq(req);
+  const chosenId = (ep && liveChoice[ep] && fitRecs.some((r) => r.id === liveChoice[ep]))
+    ? liveChoice[ep]
+    : (fitRecs[0] && fitRecs[0].id);
+  const modeShort = req.mode === 'waterfall' ? 'Waterfall' : req.mode === 'independent' ? 'Keep all' : 'Race';
+  const meta = modeShort + (req.attempt ? (' · #' + req.attempt) : '');
+  const acked = Boolean(vmAcqAlert.acked);
+
+  $('vm-acq-title').textContent = t('vm_acq.title');
+  $('vm-acq-body').innerHTML =
+    '<div class="va-card">'
+    + '<div class="va-hw">'
+    + '<i class="p-dot-sw" style="background:' + col + ';width:9px;height:9px;flex:none"></i>'
+    + '<b>' + esc(hwLabel) + '</b>'
+    + '<span class="tag">' + esc(acqCuLbl) + '</span>'
+    + '<span class="tag">' + esc(meta) + '</span>'
+    + '</div>'
+    + (ep ? '<span class="va-ep" title="' + esc(ep) + '">' + esc(ep) + '</span>' : '')
+    + '</div>'
+    + '<p class="va-msg">' + esc(t('vm_acq.body', { hw: hwLabel })) + '</p>'
+    + '<div class="va-ping' + (acked ? ' acked' : '') + '" id="vm-acq-ping-pill">'
+    + '<i class="va-ping-dot" aria-hidden="true"></i>'
+    + '<span>' + esc(t(acked ? 'vm_acq.acked' : 'vm_acq.pinging')) + '</span>'
+    + '</div>'
+    + (fitRecs.length && ep
+      ? '<div class="va-recipe">'
+        + '<label class="va-lbl" for="vm-acq-rec-sel">' + esc(t('vm_acq.recipe_lbl')) + '</label>'
+        + '<label class="pick">' + ico('box', 'l')
+        + '<select id="vm-acq-rec-sel" data-va-ep="' + esc(ep) + '">'
+        + fitRecs.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === chosenId ? ' selected' : '') + '>'
+          + esc(optionLabel(x)) + '</option>').join('')
+        + '</select>' + ico('chevron', 'r') + '</label>'
+        + '</div>'
+      : '');
+
+  $('vm-acq-foot').innerHTML =
+    '<button type="button" class="btn' + (fitRecs.length && ep ? '' : ' primary') + '" data-act="vm-acq-ok"'
+    + (fitRecs.length && ep ? '' : ' autofocus') + '>' + esc(t('vm_acq.ok')) + '</button>'
+    + (fitRecs.length && ep
+      ? '<button type="button" class="btn primary" data-act="vm-acq-apply" data-ep="' + esc(ep)
+        + '" data-r="' + esc(chosenId || '') + '" autofocus>' + ico('play') + esc(t('vm_acq.apply')) + '</button>'
+      : '');
+}
+
+function triggerVmAcquiredAlert(req) {
+  if (vmAcqAlert) {
+    if (vmAcqAlert.titleTimer) clearInterval(vmAcqAlert.titleTimer);
+    if (vmAcqAlert.pingTimer) clearInterval(vmAcqAlert.pingTimer);
+  }
+  vmAcqAlert = {
+    req: Object.assign({}, req),
+    titleTimer: null,
+    pingTimer: null,
+    titleFlip: true,
+    acked: false,
+    pingCount: 0,
+    at: Date.now(),
+  };
+  renderVmAcqDialog();
+  const dlg = $('vm-acq-dialog');
+  if (dlg && !dlg.open) {
+    try { dlg.showModal(); } catch (e) { /* already open or unavailable */ }
+  }
+  syncVmAcqTitle();
+  vmAcqAlert.titleTimer = setInterval(() => {
+    if (!vmAcqAlert || vmAcqAlert.acked) return;
+    vmAcqAlert.titleFlip = !vmAcqAlert.titleFlip;
+    syncVmAcqTitle();
+  }, 1200);
+
+  // Play immediately, then ping every 5s until the user interacts / acknowledges
+  if (playVmAlertPing()) vmAcqAlert.pingCount += 1;
+  vmAcqAlert.pingTimer = setInterval(() => {
+    if (!vmAcqAlert || vmAcqAlert.acked) return;
+    if (playVmAlertPing()) vmAcqAlert.pingCount += 1;
+  }, 5000);
+
+  const announce = t('vm_acq.tab', { acc: req.accelerator || 'VM' }) + '. ' + t('vm_acq.title');
+  if (typeof document.ariaNotify === 'function') {
+    try { document.ariaNotify(announce, { priority: 'high' }); } catch (e) { /* ignore */ }
+  } else {
+    const live = $('vm-acq-live');
+    if (live) { live.textContent = ''; setTimeout(() => { live.textContent = announce; }, 20); }
+  }
+  if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+    try {
+      const n = new Notification('ColabLLM · ' + t('vm_acq.tab', { acc: req.accelerator || 'VM' }), {
+        body: req.endpoint || t('vm_acq.title'),
+        tag: 'colabllm-vm-acquired',
+      });
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch (e) { /* ignore */ }
+  }
+}
+
+function ackVmAcquiredAlert(opts = {}) {
+  const keepDialog = Boolean(opts && opts.keepDialog);
+  if (vmAcqAlert) {
+    if (vmAcqAlert.titleTimer) { clearInterval(vmAcqAlert.titleTimer); vmAcqAlert.titleTimer = null; }
+    if (vmAcqAlert.pingTimer) { clearInterval(vmAcqAlert.pingTimer); vmAcqAlert.pingTimer = null; }
+    vmAcqAlert.acked = true;
+    syncVmAcqTitle();
+    const pill = $('vm-acq-ping-pill');
+    if (pill) {
+      pill.classList.add('acked');
+      const sp = pill.querySelector('span');
+      if (sp) sp.textContent = t('vm_acq.acked');
+    }
+  }
+  if (!keepDialog) {
+    const dlg = $('vm-acq-dialog');
+    if (dlg && dlg.open) closeTopLayer(dlg);
+    vmAcqAlert = null;
+  }
+}
+
+function onUserPageInteract() {
+  unlockVmAlertAudio();
+  if (vmAcqAlert && !vmAcqAlert.acked && (Date.now() - vmAcqAlert.at) > 250) {
+    ackVmAcquiredAlert({ keepDialog: true });
+  }
+}
+
+window.addEventListener('pointerdown', onUserPageInteract, true);
+window.addEventListener('keydown', onUserPageInteract, true);
+
+function checkVmReqAcquisitions() {
+  const list = vmReqList().filter(Boolean);
+  if (!vmReqHydrated) {
+    for (const r of list) {
+      const rid = r.id || (r.accelerator + ':' + (r.finished_at || ''));
+      seenVmReqState.set(rid, r.status);
+    }
+    vmReqHydrated = true;
+    return;
+  }
+  for (const r of list) {
+    const rid = r.id || (r.accelerator + ':' + (r.finished_at || ''));
+    const prev = seenVmReqState.get(rid);
+    seenVmReqState.set(rid, r.status);
+    if (r.status === 'succeeded' && prev !== 'succeeded') {
+      triggerVmAcquiredAlert(r);
+    }
   }
 }
 
@@ -8582,6 +9029,14 @@ document.addEventListener('change', (e) => {
     vmReqConfirm = null;
     saveJSON('colabllm.vmReq', vmReqForm);
     renderVmReqDialog();
+    return;
+  }
+  const vas = e.target.closest && e.target.closest('select[data-va-ep]');
+  if (vas) {
+    liveChoice[vas.dataset.vaEp] = vas.value;
+    saveJSON('colabllm.liveChoice', liveChoice);
+    const applyBtn = $('vm-acq-foot') && $('vm-acq-foot').querySelector('[data-act="vm-acq-apply"]');
+    if (applyBtn) applyBtn.dataset.r = vas.value;
     return;
   }
   const ls = e.target.closest && e.target.closest('select[data-live-ep]');
@@ -9018,7 +9473,8 @@ function bridgeIframeKeys() {
     const doc = frame && frame.contentDocument;
     if (!iw || !doc || doc.URL === 'about:blank' || doc.__colabllmKeysBound) return;
     doc.__colabllmKeysBound = true;
-    iw.addEventListener('keydown', (e) => handleGlobalKeydown(e, true), true);
+    iw.addEventListener('keydown', (e) => { onUserPageInteract(); handleGlobalKeydown(e, true); }, true);
+    iw.addEventListener('pointerdown', onUserPageInteract, true);
   } catch (e) { /* iframe not ready or cross-origin */ }
 }
 

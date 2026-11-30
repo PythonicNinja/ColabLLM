@@ -261,6 +261,25 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
             self.assertEqual(w_lo["warning"]["retries"], 0)
             self.assertEqual(colab_vm.compute_delay(1500, 15.0, 60.0, "exponential"), 60.0)
 
+            # Unified VM CU/h table: verified rates + distinct CPU standard vs high-RAM + live auto-learning
+            rates = c.state["vm_cu_rates"]
+            self.assertEqual(rates["A100:hm"]["cu_per_hour"], 10.99)
+            self.assertTrue(rates["A100:hm"]["measured"])
+            self.assertEqual(rates["G4:st"]["cu_per_hour"], 11.20)
+            self.assertTrue(rates["G4:st"]["measured"])
+            self.assertLess(rates["NONE:st"]["cu_per_hour"], rates["NONE:hm"]["cu_per_hour"])
+            self.assertEqual(rates["NONE:st"]["cu_per_hour"], 0.08)
+            self.assertEqual(rates["NONE:hm"]["cu_per_hour"], 0.14)
+            # Live single-assignment observation overrides estimate
+            c.fake = False
+            c.state["balance"] = {"cu": 500.0, "rate": 2.45, "assignments": 1, "checked_at": 1.0}
+            c.state["billing"] = {"ok": True, "count": 1, "sessions": [{"hardware": "L4", "shape": "Standard", "endpoint": "gpu-l4-s-test"}]}
+            with c.lock:
+                c._record_observed_rate_locked()
+            self.assertEqual(c.state["vm_cu_rates"]["L4:st"]["cu_per_hour"], 2.45)
+            self.assertEqual(c.state["vm_cu_rates"]["L4:st"]["source"], "live")
+            c.fake = True
+
         # Unassigned assign failure (billed=False) records 0 CU in ledger
         with tempfile.TemporaryDirectory() as td:
             c = control.Control(

@@ -26,7 +26,7 @@ class MayaRecipeTests(unittest.TestCase):
         model = self.models[r["model"]]
         self.assertEqual(r["status"], "unmeasured")
         self.assertEqual(r["eta_min"], 110)
-        self.assertEqual(self.gpu[r["gpu"]]["cu_per_hour"], 6.77)
+        self.assertEqual(self.gpu[r["gpu"]]["cu_per_hour"], 10.99)
         self.assertEqual(model["revision"], "f16ee4ba50d8fd2bb726ea1862ca6ca14ba188da")
         self.assertEqual(model["maya"]["commit"], "c189f7ac8114ca039e9643314d1fead014fc6ff5")
         evidence = recipe.facts(self.registry, RECIPE_ID)
