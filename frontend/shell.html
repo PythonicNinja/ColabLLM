@@ -6676,8 +6676,9 @@ function paretoHTML(layout) {
 
     const plotted = pts.map((p) => Object.assign({}, p, { px: sx(p.x), py: sy(p.y), pr: sr(p.z) }));
     const buckets = new Map();
+    const xBin = wide ? 10 : 7;
     for (const p of plotted) {
-      const k = Math.round(p.px) + ':' + Math.round(p.py);
+      const k = Math.round(p.px / xBin) + ':' + Math.round(p.py);
       if (!buckets.has(k)) buckets.set(k, []);
       buckets.get(k).push(p);
     }

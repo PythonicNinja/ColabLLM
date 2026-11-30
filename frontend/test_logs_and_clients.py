@@ -278,6 +278,10 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
                 c._record_observed_rate_locked()
             self.assertEqual(c.state["vm_cu_rates"]["L4:st"]["cu_per_hour"], 2.45)
             self.assertEqual(c.state["vm_cu_rates"]["L4:st"]["source"], "live")
+            l4_gpu = next(g for g in c.state["gpus"] if g["id"] == "l4")
+            l4_rec = next(r for r in c.state["recipes"] if r["gpu"] == "l4")
+            self.assertEqual(l4_gpu["cu_per_hour"], 2.45)
+            self.assertEqual(l4_rec["cu_per_hour"], 2.45)
             c.fake = True
 
         # Unassigned assign failure (billed=False) records 0 CU in ledger

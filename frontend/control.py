@@ -539,6 +539,7 @@ class Control:
         ep = (self.ledger.get("open") or {}).get("endpoint")
         if ep and ENDPOINT_ID.match(ep):
             self.known_endpoint = ep
+        gpus_live, recipes_live = self._catalog_with_observed_rates()
         self.state = {
             "stage": "idle",
             "progress": 0.0,
@@ -549,8 +550,8 @@ class Control:
             # live measurements, when something measures them; the reference
             # numbers live in `measured` and are never passed off as these
             "metrics": None,
-            "recipes": RECIPES,
-            "gpus": GPUS,
+            "recipes": recipes_live,
+            "gpus": gpus_live,
             "models": MODELS,
             "vm_cu_rates": self._build_vm_cu_rates(),
             "budget_cu": self.budget_cu,
@@ -2279,6 +2280,51 @@ class Control:
         )
         return {"%s:%s" % (a, s): self._vm_cu_rate_info(a, s) for a, s in keys}
 
+    def _catalog_with_observed_rates(self) -> tuple[list[dict], list[dict]]:
+        """Return copies of GPUS and RECIPES with any live-observed ccu-info CU/h rates
+        applied so the Pareto chart, GPU cards, and recipe picker always reflect real billing."""
+        if not self.observed_rates:
+            return GPUS, RECIPES
+        gpu_rate_by_id = {}
+        gpus_out = []
+        for g in GPUS:
+            a, s = self._norm_vm_key(g.get("accelerator", ""), g.get("shape", "st"))
+            obs = self.observed_rates.get("%s:%s" % (a, s))
+            if obs and isinstance(obs.get("cu_per_hour"), (int, float)) and obs["cu_per_hour"] > 0:
+                cu = round(float(obs["cu_per_hour"]), 2)
+                g2 = dict(g)
+                g2["cu_per_hour"] = cu
+                facts = dict(g.get("facts") or {})
+                facts["cu_per_hour"] = {
+                    "v": cu,
+                    "measured": True,
+                    "src": "Live Colab /tun/m/ccu-info consumptionRateHourly observed on this account",
+                }
+                g2["facts"] = facts
+                gpus_out.append(g2)
+                gpu_rate_by_id[g["id"]] = cu
+            else:
+                gpus_out.append(g)
+        if not gpu_rate_by_id:
+            return GPUS, RECIPES
+        recipes_out = []
+        for r in RECIPES:
+            cu = gpu_rate_by_id.get(r.get("gpu"))
+            if cu is not None:
+                r2 = dict(r)
+                r2["cu_per_hour"] = cu
+                facts = dict(r.get("facts") or {})
+                facts["cu_per_hour"] = {
+                    "v": cu,
+                    "measured": True,
+                    "src": "Live Colab /tun/m/ccu-info consumptionRateHourly observed on this account",
+                }
+                r2["facts"] = facts
+                recipes_out.append(r2)
+            else:
+                recipes_out.append(r)
+        return gpus_out, recipes_out
+
     def _record_observed_rate_locked(self) -> None:
         """Learn the exact live CU/h for a (hardware, shape) pair whenever Colab reports
         a single active assignment via /tun/m/ccu-info. Caller holds self.lock."""
@@ -2305,6 +2351,9 @@ class Control:
             "endpoint": sess.get("endpoint"),
         }
         self.state["vm_cu_rates"] = self._build_vm_cu_rates()
+        gpus_live, recipes_live = self._catalog_with_observed_rates()
+        self.state["gpus"] = gpus_live
+        self.state["recipes"] = recipes_live
         sess["cu_per_hour"] = r_val
         sess["cu_measured"] = True
         if not prev or prev.get("cu_per_hour") != r_val:
