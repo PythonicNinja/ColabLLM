@@ -357,9 +357,14 @@ class Handler(BaseHTTPRequestHandler):
                         len(body) if body else 0))
         req = urllib.request.Request(target + self.path, data=body, method=self.command)
         for k, v in self.headers.items():
-            if k.lower() in ("host", "content-length", "accept-encoding", "connection", "cookie"):
+            kl = k.lower()
+            # Drop hop-by-hop headers and browser origin metadata: this proxy already
+            # enforced same-origin locally, so forwarding Origin/Referer to an upstream
+            # tunnel causes strict backends (e.g. Project Maya) to reject the request.
+            if kl in ("host", "content-length", "accept-encoding", "connection", "cookie",
+                      "origin", "referer") or kl.startswith("sec-fetch-"):
                 continue
-            if live and k.lower() == "authorization":
+            if live and kl in ("authorization", "x-api-key"):
                 continue            # the VM's key is ours to hold, not the browser's
             req.add_header(k, v)
         if live and CONTROL.api_key():

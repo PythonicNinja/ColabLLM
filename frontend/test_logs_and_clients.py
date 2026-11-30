@@ -670,6 +670,74 @@ class ServerRoutesSmokeTests(unittest.TestCase):
         finally:
             os.remove(i18n_path)
 
+    def test_proxy_strips_browser_origin_headers(self):
+        import http.server
+        seen = {}
+
+        class Stub(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                if length:
+                    self.rfile.read(length)
+                seen["headers"] = {k.lower(): v for k, v in self.headers.items()}
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        stub = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+        stub_port = stub.server_address[1]
+        t = threading.Thread(target=stub.serve_forever, daemon=True)
+        t.start()
+
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT / "frontend" / "colabllm.py"),
+             "--mock", "--backend", f"http://127.0.0.1:{stub_port}",
+             "--no-browser", "--no-shortcut", "--port", str(port)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        try:
+            base = f"http://127.0.0.1:{port}"
+            for _ in range(40):
+                try:
+                    with urllib.request.urlopen(f"{base}/control/status", timeout=1) as r:
+                        if r.status == 200:
+                            break
+                except Exception:
+                    time.sleep(0.1)
+            req = urllib.request.Request(
+                f"{base}/v1/chat/completions",
+                data=b'{"model":"test","messages":[{"role":"user","content":"hi"}]}',
+                headers={
+                    "Content-Type": "application/json",
+                    "Origin": base,
+                    "Referer": f"{base}/",
+                    "Sec-Fetch-Site": "same-origin",
+                    "Sec-Fetch-Mode": "cors",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5) as r:
+                self.assertEqual(r.status, 200)
+            hdrs = seen.get("headers") or {}
+            self.assertNotIn("origin", hdrs)
+            self.assertNotIn("referer", hdrs)
+            self.assertFalse(any(k.startswith("sec-fetch-") for k in hdrs))
+        finally:
+            proc.terminate()
+            proc.wait(timeout=3)
+            stub.shutdown()
+            stub.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
