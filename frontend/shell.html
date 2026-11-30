@@ -2037,6 +2037,9 @@ const I18N = {
     'vm_acq.recipe_lbl': 'Quick-apply recipe',
     'vm_acq.apply': 'Apply recipe',
     'vm_acq.ok': 'Got it',
+    'ready_alert.tab': 'Ready: {model}',
+    'ready_alert.tab_action': 'Model ready',
+    'ready_alert.toast': '{model} is ready to chat.',
     'live.req.cancelled': 'Custom request cancelled ({acc})',
     'live.req.cancel_all': 'Cancel all',
     'live.req.strat': 'Strategy mode',
@@ -2493,6 +2496,9 @@ const I18N = {
     'vm_acq.recipe_lbl': '快速应用配方',
     'vm_acq.apply': '应用配方',
     'vm_acq.ok': '知道了',
+    'ready_alert.tab': '已就绪：{model}',
+    'ready_alert.tab_action': '模型已就绪',
+    'ready_alert.toast': '{model} 已就绪，可以开始对话。',
     'live.req.cancelled': '已取消申请（{acc}）',
     'live.req.cancel_all': '全部取消',
     'live.req.strat': '请求策略',
@@ -2948,6 +2954,9 @@ const I18N = {
     'vm_acq.recipe_lbl': 'クイック適用レシピ',
     'vm_acq.apply': 'レシピを適用',
     'vm_acq.ok': '確認',
+    'ready_alert.tab': '準備完了: {model}',
+    'ready_alert.tab_action': 'モデル準備完了',
+    'ready_alert.toast': '{model} の準備が完了しました。',
     'live.req.cancelled': '申請をキャンセル ({acc})',
     'live.req.cancel_all': 'すべてキャンセル',
     'live.req.strat': '要求戦略',
@@ -3403,6 +3412,9 @@ const I18N = {
     'vm_acq.recipe_lbl': 'Szybkie zastosowanie przepisu',
     'vm_acq.apply': 'Zastosuj przepis',
     'vm_acq.ok': 'Rozumiem',
+    'ready_alert.tab': 'Gotowe: {model}',
+    'ready_alert.tab_action': 'Model gotowy',
+    'ready_alert.toast': '{model} jest gotowy do rozmowy.',
     'live.req.cancelled': 'Anulowano zamawianie VM ({acc})',
     'live.req.cancel_all': 'Anuluj wszystkie',
     'live.req.strat': 'Strategia żądań',
@@ -3859,6 +3871,9 @@ const I18N = {
     'vm_acq.recipe_lbl': 'Appliquer une recette',
     'vm_acq.apply': 'Appliquer la recette',
     'vm_acq.ok': 'Compris',
+    'ready_alert.tab': 'Prêt : {model}',
+    'ready_alert.tab_action': 'Modèle prêt',
+    'ready_alert.toast': '{model} est prêt pour le chat.',
     'live.req.cancelled': 'Demande personnalisée annulée ({acc})',
     'live.req.cancel_all': 'Tout annuler',
     'live.req.strat': 'Stratégie de demande',
@@ -4315,6 +4330,9 @@ const I18N = {
     'vm_acq.recipe_lbl': 'Hurtigbruk oppskrift',
     'vm_acq.apply': 'Bruk oppskrift',
     'vm_acq.ok': 'Forstått',
+    'ready_alert.tab': 'Klar: {model}',
+    'ready_alert.tab_action': 'Modell klar',
+    'ready_alert.toast': '{model} er klar til chat.',
     'live.req.cancelled': 'Egendefinert forespørsel avbrutt ({acc})',
     'live.req.cancel_all': 'Avbryt alle',
     'live.req.strat': 'Forespørselsstrategi',
@@ -4771,6 +4789,9 @@ const I18N = {
     'vm_acq.recipe_lbl': 'Aplicar receta rápido',
     'vm_acq.apply': 'Aplicar receta',
     'vm_acq.ok': 'Entendido',
+    'ready_alert.tab': 'Listo: {model}',
+    'ready_alert.tab_action': 'Modelo listo',
+    'ready_alert.toast': '{model} está listo para chatear.',
     'live.req.cancelled': 'Solicitud personalizada cancelada ({acc})',
     'live.req.cancel_all': 'Cancelar todas',
     'live.req.strat': 'Estrategia de solicitud',
@@ -5227,6 +5248,9 @@ const I18N = {
     'vm_acq.recipe_lbl': 'Rezept direkt anwenden',
     'vm_acq.apply': 'Rezept anwenden',
     'vm_acq.ok': 'Verstanden',
+    'ready_alert.tab': 'Bereit: {model}',
+    'ready_alert.tab_action': 'Modell bereit',
+    'ready_alert.toast': '{model} ist bereit zum Chatten.',
     'live.req.cancelled': 'Anforderung abgebrochen ({acc})',
     'live.req.cancel_all': 'Alle abbrechen',
     'live.req.strat': 'Anforderungsstrategie',
@@ -5593,8 +5617,9 @@ let terminatingEp = null;
 const dismissedVmReqIds = new Set();
 let lastHeaderLabel = '';
 let vmReqHydrated = false;
+let lastObservedStage = null;
 const seenVmReqState = new Map();
-let vmAcqAlert = null;   // { req, titleTimer, pingTimer, titleFlip, acked, at }
+let vmAcqAlert = null;   // { kind, req, model, titleTimer, pingTimer, titleFlip, acked, pingCount, at }
 let vmAlertAudioCtx = null;
 let vmReqForm = (() => {
   const saved = loadJSON('colabllm.vmReq', null);
@@ -7794,6 +7819,12 @@ function connectLogStream() {
       renderHeader();
     }
     renderLogViews(false);
+    // Wake background tabs immediately when a VM is assigned or a recipe finishes setup
+    // instead of waiting on Chrome/Safari's throttled setInterval(refresh, 2000).
+    const m = String(d.msg || '');
+    if (m.includes('custom VM assigned') || m.includes('coupled to ') || m.includes('READY')) {
+      refresh();
+    }
   };
   es.onerror = () => {
     logStreamOk = false;
@@ -8490,6 +8521,7 @@ document.addEventListener('click', async (e) => {
     }
     say(r);
   } else if (act === 'go' && st && st.confirm) {
+    unlockVmAlertAudio();
     const payload = { recipe: st.confirm.recipe, confirm: true };
     if (st.confirm.existing_endpoint) {
       payload.endpoint = st.confirm.existing_endpoint;
@@ -8571,7 +8603,7 @@ function vmCuInfo(acc, sh) {
   }
   if (a === 'T4') return { cu: s === 'hm' ? 1.87 : 1.17, measured: false, source: 'estimated' };
   if (a === 'L4') return { cu: 1.80, measured: false, source: 'estimated' };
-  if (a === 'A100') return { cu: s === 'hm' ? 10.99 : 5.37, measured: s === 'hm', source: s === 'hm' ? 'measured' : 'estimated' };
+  if (a === 'A100') return { cu: s === 'hm' ? 10.99 : 8.16, measured: true, source: 'measured' };
   if (a === 'G4') return { cu: 11.20, measured: true, source: 'measured' };
   if (a === 'H100') return { cu: 18.00, measured: false, source: 'estimated' };
   if (a === 'V5E1') return { cu: 2.95, measured: false, source: 'estimated' };
@@ -8752,7 +8784,7 @@ async function submitVmReq(confirmFlag) {
   }
 }
 
-// ---- VM acquired popup, flashing window.title, and 5s audio ping --------------- //
+// ---- VM acquired & recipe-ready alerts: popup, flashing window.title, and 5s ping //
 function unlockVmAlertAudio() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -8767,30 +8799,53 @@ function unlockVmAlertAudio() {
   }
 }
 
-function playVmAlertPing() {
+function scheduleAlertChime(ctx) {
+  if (!ctx || ctx.state !== 'running') return false;
+  const now = ctx.currentTime + 0.01;
+  // Two-tone ascending bell chime (A5 -> E6), clear without being jarring
+  const notes = [
+    { freq: 880,   start: now,        dur: 0.14, peak: 0.14 },
+    { freq: 1318.5, start: now + 0.11, dur: 0.22, peak: 0.16 },
+  ];
+  for (const n of notes) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(n.freq, n.start);
+    gain.gain.setValueAtTime(0.0001, n.start);
+    gain.gain.exponentialRampToValueAtTime(n.peak, n.start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, n.start + n.dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(n.start);
+    osc.stop(n.start + n.dur + 0.02);
+  }
+  return true;
+}
+
+function playVmAlertPing(alertRef) {
   try {
-    const ctx = unlockVmAlertAudio();
-    if (!ctx) return false;
-    const now = ctx.currentTime + 0.01;
-    // Two-tone ascending bell chime (A5 -> E6), clear without being jarring
-    const notes = [
-      { freq: 880,   start: now,        dur: 0.14, peak: 0.14 },
-      { freq: 1318.5, start: now + 0.11, dur: 0.22, peak: 0.16 },
-    ];
-    for (const n of notes) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(n.freq, n.start);
-      gain.gain.setValueAtTime(0.0001, n.start);
-      gain.gain.exponentialRampToValueAtTime(n.peak, n.start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, n.start + n.dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(n.start);
-      osc.stop(n.start + n.dur + 0.02);
+    // If the local backend is already playing native OS chimes every 5s, avoid double chimes.
+    if (st && st.os_alert && st.os_alert.os_audio) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    if (!vmAlertAudioCtx) vmAlertAudioCtx = new AC();
+    const ctx = vmAlertAudioCtx;
+    // Never schedule oscillators onto a suspended AudioContext (otherwise queued chimes
+    // burst all at once when the user later returns and clicks the page!).
+    if (ctx.state === 'running') {
+      return scheduleAlertChime(ctx);
     }
-    return true;
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(() => {
+        if (!vmAcqAlert || vmAcqAlert.acked) return;
+        if (alertRef && vmAcqAlert !== alertRef) return;
+        if (ctx.state === 'running') {
+          if (scheduleAlertChime(ctx)) vmAcqAlert.pingCount += 1;
+        }
+      }).catch(() => {});
+    }
+    return false;
   } catch (e) {
     return false;
   }
@@ -8799,6 +8854,13 @@ function playVmAlertPing() {
 function syncVmAcqTitle() {
   if (!vmAcqAlert || vmAcqAlert.acked) {
     document.title = lastHeaderLabel ? ('ColabLLM · ' + lastHeaderLabel) : 'ColabLLM';
+    return;
+  }
+  if (vmAcqAlert.kind === 'recipe_ready') {
+    const model = vmAcqAlert.model || 'Model';
+    document.title = vmAcqAlert.titleFlip
+      ? ('\u2705 ' + t('ready_alert.tab', { model }) + ' · ColabLLM')
+      : ('\uD83D\uDCAC ' + t('ready_alert.tab_action') + ' · ColabLLM');
     return;
   }
   const acc = (vmAcqAlert.req && vmAcqAlert.req.accelerator) || 'VM';
@@ -8888,40 +8950,21 @@ function renderVmAcqDialog() {
       : '');
 }
 
-function triggerVmAcquiredAlert(req) {
-  if (vmAcqAlert) {
-    if (vmAcqAlert.titleTimer) clearInterval(vmAcqAlert.titleTimer);
-    if (vmAcqAlert.pingTimer) clearInterval(vmAcqAlert.pingTimer);
-  }
-  vmAcqAlert = {
-    req: Object.assign({}, req),
-    titleTimer: null,
-    pingTimer: null,
-    titleFlip: true,
-    acked: false,
-    pingCount: 0,
-    at: Date.now(),
-  };
-  renderVmAcqDialog();
-  const dlg = $('vm-acq-dialog');
-  if (dlg && !dlg.open) {
-    try { dlg.showModal(); } catch (e) { /* already open or unavailable */ }
-  }
+function startAlertLoops(alertObj, announce, notifTitle, notifBody, notifTag) {
   syncVmAcqTitle();
-  vmAcqAlert.titleTimer = setInterval(() => {
-    if (!vmAcqAlert || vmAcqAlert.acked) return;
+  alertObj.titleTimer = setInterval(() => {
+    if (!vmAcqAlert || vmAcqAlert !== alertObj || vmAcqAlert.acked) return;
     vmAcqAlert.titleFlip = !vmAcqAlert.titleFlip;
     syncVmAcqTitle();
   }, 1200);
 
   // Play immediately, then ping every 5s until the user interacts / acknowledges
-  if (playVmAlertPing()) vmAcqAlert.pingCount += 1;
-  vmAcqAlert.pingTimer = setInterval(() => {
-    if (!vmAcqAlert || vmAcqAlert.acked) return;
-    if (playVmAlertPing()) vmAcqAlert.pingCount += 1;
+  if (playVmAlertPing(alertObj)) alertObj.pingCount += 1;
+  alertObj.pingTimer = setInterval(() => {
+    if (!vmAcqAlert || vmAcqAlert !== alertObj || vmAcqAlert.acked) return;
+    if (playVmAlertPing(alertObj)) alertObj.pingCount += 1;
   }, 5000);
 
-  const announce = t('vm_acq.tab', { acc: req.accelerator || 'VM' }) + '. ' + t('vm_acq.title');
   if (typeof document.ariaNotify === 'function') {
     try { document.ariaNotify(announce, { priority: 'high' }); } catch (e) { /* ignore */ }
   } else {
@@ -8930,17 +8973,87 @@ function triggerVmAcquiredAlert(req) {
   }
   if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
     try {
-      const n = new Notification('ColabLLM · ' + t('vm_acq.tab', { acc: req.accelerator || 'VM' }), {
-        body: req.endpoint || t('vm_acq.title'),
-        tag: 'colabllm-vm-acquired',
-      });
+      const n = new Notification(notifTitle, { body: notifBody, tag: notifTag });
       n.onclick = () => { window.focus(); n.close(); };
     } catch (e) { /* ignore */ }
   }
 }
 
+function triggerVmAcquiredAlert(req) {
+  if (vmAcqAlert) {
+    if (vmAcqAlert.titleTimer) clearInterval(vmAcqAlert.titleTimer);
+    if (vmAcqAlert.pingTimer) clearInterval(vmAcqAlert.pingTimer);
+  }
+  const alertObj = {
+    kind: 'vm_acquired',
+    req: Object.assign({}, req),
+    model: null,
+    titleTimer: null,
+    pingTimer: null,
+    titleFlip: true,
+    acked: false,
+    pingCount: 0,
+    at: Date.now(),
+  };
+  vmAcqAlert = alertObj;
+  renderVmAcqDialog();
+  const dlg = $('vm-acq-dialog');
+  if (dlg && !dlg.open) {
+    try { dlg.showModal(); } catch (e) { /* already open or unavailable */ }
+  }
+  const acc = req.accelerator || 'VM';
+  startAlertLoops(
+    alertObj,
+    t('vm_acq.tab', { acc }) + '. ' + t('vm_acq.title'),
+    'ColabLLM · ' + t('vm_acq.tab', { acc }),
+    req.endpoint || t('vm_acq.title'),
+    'colabllm-vm-acquired',
+  );
+}
+
+function triggerRecipeReadyAlert(modelName, rec) {
+  if (vmAcqAlert) {
+    if (vmAcqAlert.titleTimer) clearInterval(vmAcqAlert.titleTimer);
+    if (vmAcqAlert.pingTimer) clearInterval(vmAcqAlert.pingTimer);
+  }
+  const model = modelName || (rec && rec.model) || 'Model';
+  const alertObj = {
+    kind: 'recipe_ready',
+    req: null,
+    model,
+    titleTimer: null,
+    pingTimer: null,
+    titleFlip: true,
+    acked: false,
+    pingCount: 0,
+    at: Date.now(),
+  };
+  vmAcqAlert = alertObj;
+  const msg = t('ready_alert.toast', { model });
+  toast(msg);
+  startAlertLoops(
+    alertObj,
+    msg,
+    'ColabLLM · ' + t('ready_alert.tab', { model }),
+    (rec && rec.card) ? (model + ' · ' + rec.card) : msg,
+    'colabllm-recipe-ready',
+  );
+}
+
+function ackBackendAlert() {
+  if (!st || !st.os_alert) return;
+  const aid = st.os_alert.id || null;
+  st.os_alert = null;
+  fetch('/control/alert/ack', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(aid ? { id: aid } : {}),
+  }).catch(() => {});
+}
+
 function ackVmAcquiredAlert(opts = {}) {
   const keepDialog = Boolean(opts && opts.keepDialog);
+  ackBackendAlert();
   if (vmAcqAlert) {
     if (vmAcqAlert.titleTimer) { clearInterval(vmAcqAlert.titleTimer); vmAcqAlert.titleTimer = null; }
     if (vmAcqAlert.pingTimer) { clearInterval(vmAcqAlert.pingTimer); vmAcqAlert.pingTimer = null; }
@@ -8957,29 +9070,42 @@ function ackVmAcquiredAlert(opts = {}) {
     const dlg = $('vm-acq-dialog');
     if (dlg && dlg.open) closeTopLayer(dlg);
     vmAcqAlert = null;
+  } else if (vmAcqAlert && vmAcqAlert.kind !== 'vm_acquired') {
+    vmAcqAlert = null;
   }
 }
 
 function onUserPageInteract() {
-  unlockVmAlertAudio();
+  // Acknowledge BEFORE unlocking AudioContext so a previously suspended context
+  // can never flush stale chimes when the user returns to the page.
   if (vmAcqAlert && !vmAcqAlert.acked && (Date.now() - vmAcqAlert.at) > 250) {
     ackVmAcquiredAlert({ keepDialog: true });
+  } else if (st && st.os_alert) {
+    ackBackendAlert();
   }
+  unlockVmAlertAudio();
 }
 
 window.addEventListener('pointerdown', onUserPageInteract, true);
 window.addEventListener('keydown', onUserPageInteract, true);
 
+const SETUP_BUSY_STAGES = new Set(['requesting', 'uploading', 'bootstrapping', 'loading']);
+
 function checkVmReqAcquisitions() {
   const list = vmReqList().filter(Boolean);
+  const curStage = st && st.stage;
   if (!vmReqHydrated) {
     for (const r of list) {
       const rid = r.id || (r.accelerator + ':' + (r.finished_at || ''));
       seenVmReqState.set(rid, r.status);
     }
+    lastObservedStage = curStage;
     vmReqHydrated = true;
     return;
   }
+  const prevStage = lastObservedStage;
+  lastObservedStage = curStage;
+
   for (const r of list) {
     const rid = r.id || (r.accelerator + ':' + (r.finished_at || ''));
     const prev = seenVmReqState.get(rid);
@@ -8987,6 +9113,10 @@ function checkVmReqAcquisitions() {
     if (r.status === 'succeeded' && prev !== 'succeeded') {
       triggerVmAcquiredAlert(r);
     }
+  }
+  if (SETUP_BUSY_STAGES.has(prevStage) && curStage === 'ready') {
+    const rec = currentRecipe();
+    triggerRecipeReadyAlert((st && st.live_model) || (rec && rec.model) || 'Model', rec);
   }
 }
 

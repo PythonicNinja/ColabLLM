@@ -551,6 +551,13 @@ class Handler(BaseHTTPRequestHandler):
                 body = {}
             req_id = body.get("id") if isinstance(body, dict) else None
             return self._json(200, CONTROL.cancel_vm_request(req_id=req_id))
+        if path == "/control/alert/ack":
+            try:
+                body = json.loads(raw or b"{}") if raw else {}
+            except Exception:
+                body = {}
+            aid = body.get("id") if isinstance(body, dict) else None
+            return self._json(200, CONTROL.ack_alert(alert_id=aid))
         if path.startswith("/control/colab/"):
             # the rail's Colab guide: each answers at once, the work runs behind it
             act = {"install": CONTROL.colab_install, "connect": CONTROL.colab_connect,

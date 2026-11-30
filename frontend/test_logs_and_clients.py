@@ -263,8 +263,11 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
 
             # Unified VM CU/h table: verified rates + distinct CPU standard vs high-RAM + live auto-learning
             rates = c.state["vm_cu_rates"]
+            self.assertEqual(rates["A100:st"]["cu_per_hour"], 8.16)
+            self.assertTrue(rates["A100:st"]["measured"])
             self.assertEqual(rates["A100:hm"]["cu_per_hour"], 10.99)
             self.assertTrue(rates["A100:hm"]["measured"])
+            self.assertEqual(c.ack_alert()["ok"], True)
             self.assertEqual(rates["G4:st"]["cu_per_hour"], 11.20)
             self.assertTrue(rates["G4:st"]["measured"])
             self.assertLess(rates["NONE:st"]["cu_per_hour"], rates["NONE:hm"]["cu_per_hour"])

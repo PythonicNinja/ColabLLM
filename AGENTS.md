@@ -31,8 +31,8 @@ its own chat page and for any program on this computer.
 Needs Python 3.12 or newer, and git (or the repository as a ZIP).
 
 ```bash
-git clone https://github.com/PythonicNinja/colabllm.git
-cd colabllm
+git clone https://github.com/PythonicNinja/ColabLLM.git
+cd ColabLLM
 python frontend/colabllm.py --no-browser
 ```
 

@@ -496,6 +496,8 @@ class Control:
         self.vm_req_cancels = set()
         self.vm_req_groups = {}
         self.vm_req_seq = 0
+        self._alert_seq = 0
+        self._alert_stop = threading.Event()
         self.job_recipe = None
         self.job_started = 0.0
         self.stage_started = 0.0
@@ -554,6 +556,7 @@ class Control:
             "gpus": gpus_live,
             "models": MODELS,
             "vm_cu_rates": self._build_vm_cu_rates(),
+            "os_alert": None,
             "budget_cu": self.budget_cu,
             "cu_used": 0.0,
             "cu_left": self.budget_cu,
@@ -892,6 +895,7 @@ class Control:
                      recipe["id"], recipe["card"], recipe["model"],
                      recipe["cu_per_hour"], recipe["eta_min"],
                      ", flush=1" if flush else ""))
+        self.ack_alert()
         self._start_job(recipe, endpoint=ep, flush=bool(flush))
         return {"ok": True, "code": "started", "recipe": recipe["id"],
                 "endpoint": ep, "hotswap": hotswap, "flush": bool(flush)}
@@ -910,6 +914,7 @@ class Control:
         return {"ok": True, "code": "cancelled"}
 
     def stop(self, reason: str = "manual") -> dict:
+        self.ack_alert()
         with self.lock:
             stage = self.state["stage"]
             if stage == "attached":
@@ -1559,6 +1564,7 @@ class Control:
             if token is not None and token != self.epoch:
                 return False
             old = self.state["endpoint"].get("base")
+            prev_stage = self.state["stage"]
             adopted = not self.started_here
             moved = bool(old) and old != url + "/v1"
             self.state.update(
@@ -1579,12 +1585,19 @@ class Control:
                                            card=recipe["card"])
             if why != "rediscover":
                 self.last_activity = max(self.last_activity, now)   # a fresh idle clock
+            live_m = self.state["live_model"]
         self._absorb_server(server, url)
         if why != "rediscover":
             self._balance_soon()
         if moved:
             self._log("[fe] tunnel moved: %s -> %s" % (_root_of(old), url))
         self._log("[fe] coupled to %s (%s)" % (url, "adopted" if adopted else why))
+        if why != "rediscover" and prev_stage in ("requesting", "uploading", "bootstrapping", "loading"):
+            self._start_os_alert(
+                "recipe_ready",
+                "ColabLLM · Model ready",
+                "%s on %s is ready to chat." % (live_m or recipe["model"], recipe["card"]),
+            )
         return True
 
     def _absorb_server(self, server, root) -> None:
@@ -2161,6 +2174,7 @@ class Control:
 
     def terminate_session(self, endpoint: str) -> dict:
         """Unassign a specific live Colab VM by endpoint ID."""
+        self.ack_alert()
         ep = (endpoint or "").strip()
         if not ep or not ENDPOINT_ID.match(ep):
             return {"ok": False, "code": "bad_endpoint"}
@@ -2201,7 +2215,7 @@ class Control:
         ("T4", "st"): 1.17,
         ("T4", "hm"): 1.87,
         ("L4", "st"): 1.80,
-        ("A100", "st"): 5.37,
+        ("A100", "st"): 8.16,
         ("A100", "hm"): 10.99,
         ("G4", "st"): 11.20,
         ("H100", "st"): 18.00,
@@ -2358,6 +2372,103 @@ class Control:
         sess["cu_measured"] = True
         if not prev or prev.get("cu_per_hour") != r_val:
             self._save_observed_rates()
+
+    def _play_os_sound_once(self) -> bool:
+        """Play a short OS notification chime (non-blocking). Immune to browser
+        background-tab throttling and autoplay suspension."""
+        try:
+            if sys.platform == "darwin":
+                afplay = shutil.which("afplay") or ("/usr/bin/afplay" if os.path.exists("/usr/bin/afplay") else None)
+                if not afplay:
+                    return False
+                for snd in ("/System/Library/Sounds/Glass.aiff", "/System/Library/Sounds/Ping.aiff"):
+                    if os.path.exists(snd):
+                        subprocess.Popen([afplay, snd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        return True
+                return False
+            if os.name == "nt":
+                import winsound
+                winsound.MessageBeep(winsound.MB_OK)
+                return True
+            paplay = shutil.which("paplay")
+            if paplay:
+                for snd in ("/usr/share/sounds/freedesktop/stereo/complete.oga",
+                            "/usr/share/sounds/freedesktop/stereo/bell.oga"):
+                    if os.path.exists(snd):
+                        subprocess.Popen([paplay, snd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        return True
+        except Exception:
+            pass
+        return False
+
+    def _has_os_audio(self) -> bool:
+        if sys.platform == "darwin":
+            return bool(shutil.which("afplay") or os.path.exists("/usr/bin/afplay"))
+        if os.name == "nt":
+            return True
+        return bool(shutil.which("paplay"))
+
+    def _send_os_notification(self, title: str, body: str) -> None:
+        try:
+            if sys.platform == "darwin":
+                osa = shutil.which("osascript") or ("/usr/bin/osascript" if os.path.exists("/usr/bin/osascript") else None)
+                if osa:
+                    script = "display notification %s with title %s" % (json.dumps(body), json.dumps(title))
+                    subprocess.Popen([osa, "-e", script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif sys.platform.startswith("linux"):
+                ns = shutil.which("notify-send")
+                if ns:
+                    subprocess.Popen([ns, title, body], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+
+    def _start_os_alert(self, kind: str, title: str, body: str) -> None:
+        """Start a repeating 5s native OS ping + notification until ack_alert() is called
+        (or 10 min safety cap). Disabled in rehearsal/unit tests."""
+        if self.fake or not self.persist_ledger:
+            return
+        os_audio = self._has_os_audio()
+        with self.lock:
+            self._alert_stop.set()
+            stop_ev = threading.Event()
+            self._alert_stop = stop_ev
+            self._alert_seq += 1
+            alert_id = "alert-%d" % self._alert_seq
+            self.state["os_alert"] = {
+                "id": alert_id,
+                "kind": kind,
+                "title": title,
+                "body": body,
+                "os_audio": os_audio,
+                "at": time.time(),
+            }
+        self._send_os_notification(title, body)
+        if not os_audio:
+            return
+
+        def _loop():
+            for _ in range(120):   # up to 10 min (120 * 5s)
+                if stop_ev.is_set():
+                    return
+                self._play_os_sound_once()
+                if stop_ev.wait(5.0):
+                    return
+            with self.lock:
+                if (self.state.get("os_alert") or {}).get("id") == alert_id:
+                    self.state["os_alert"] = None
+
+        threading.Thread(target=_loop, daemon=True, name="colabllm-os-alert").start()
+
+    def ack_alert(self, alert_id: str | None = None) -> dict:
+        """Stop any active repeating OS alert chime (called when the user interacts with the page)."""
+        with self.lock:
+            cur = self.state.get("os_alert")
+            if alert_id and cur and cur.get("id") != alert_id:
+                return {"ok": True, "cleared": False}
+            self._alert_stop.set()
+            was = cur is not None
+            self.state["os_alert"] = None
+        return {"ok": True, "cleared": was}
 
     def _estimate_vm_cu(self, acc: str, shape: str) -> float:
         return self._vm_cu_rate_info(acc, shape)["cu_per_hour"]
@@ -2766,6 +2877,11 @@ class Control:
                             self._sync_vm_request_primary()
                         self.emit("colab", "info", "custom VM assigned [%s]: %s (%s %s)"
                                   % (req_id, ep, won_acc, d.get("granted_shape")))
+                        self._start_os_alert(
+                            "vm_acquired",
+                            "ColabLLM · VM acquired (%s)" % won_acc,
+                            "%s is live and billing — pick a recipe in ColabLLM." % ep,
+                        )
                     except Exception:
                         pass
                 elif line.startswith("REQ_FAIL "):
