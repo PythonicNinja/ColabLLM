@@ -103,6 +103,43 @@ class MayaRecipeTests(unittest.TestCase):
         self.assertFalse(flat["verified"])
         self.assertTrue(flat["runnable"])
 
+    def test_g4_uncensored_exl3_recipes_contract_and_pins(self):
+        tiers = [
+            ("g4/glm53-flash-uncensored-2.51bpw", "0.95", 102.3),
+            ("g4/glm53-flash-uncensored-3.05bpw", "0.90", 89.0),
+            ("g4/glm53-flash-uncensored-4.05bpw", "0.95", 71.8),
+        ]
+        for rid, spec_p, decode_tps in tiers:
+            with self.subTest(recipe=rid):
+                env = recipe.launch_env(self.registry, rid)
+                self.assertEqual(env["ENGINE"], "maya")
+                self.assertEqual(env["MAYA_MODE"], "exl3")
+                self.assertEqual(env["ACCELERATOR"], "G4")
+                self.assertEqual(env["SHAPE"], "st")
+                self.assertEqual(env["MAYA_CUDA_ARCH"], "120")
+                self.assertEqual(env["MAYA_KV"], "k8v4")
+                self.assertEqual(env["MAYA_SPEC_MIN_P"], spec_p)
+                self.assertEqual(env["MAYA_RESERVE_MB"], "200")
+                self.assertEqual(env["MAYA_GLM_PCIE_SHARE"], "0.00")
+                self.assertEqual(env["MAYA_GLM_CPU_LANE"], "18")
+                self.assertEqual(env["MAYA_GLM_NGRAM_DRAFT"], "1")
+                self.assertEqual(env["MAYA_GLM_DSA_GRAPHS"], "1")
+                self.assertEqual(env["MAYA_DFLASH_SHA256"], "f4158ffb805b26c4fe439669c2009908a80ea89e1576ecea4d03eaded18f017c")
+                ev = recipe.facts(self.registry, rid)
+                self.assertEqual(ev["decode_tps"]["v"], decode_tps)
+                self.assertTrue(ev["responses_api"]["v"])
+                flat = next(row for row in recipe.flat(self.registry) if row["id"] == rid)
+                self.assertTrue(flat["runnable"])
+                self.assertTrue(flat["uncensored"])
+
+        std = next(row for row in recipe.flat(self.registry) if row["id"] == RECIPE_ID)
+        self.assertFalse(std["uncensored"])
+
+        bad = copy.deepcopy(self.registry)
+        m = next(x for x in bad["models"] if x["id"] == "glm53-flash-uncensored-2.51bpw")
+        m["maya"]["dflash_sha256"] = "not-a-sha"
+        self.assertTrue(any("maya.dflash_sha256" in issue for issue in recipe.validate(bad)))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -256,6 +256,12 @@ def cmd_up(a) -> int:
                E.get("STRATA_MODEL") or "?", E.get("STRATA_CONTEXT") or "?", E.get("STRATA_KV") or "?",
                E.get("STRATA_VISION") or "none", E.get("STRATA_CUDA") or "?",
                ", engine " + E["STRATA_ENGINE_ARGS"] if E.get("STRATA_ENGINE_ARGS") else ""))
+    elif E.get("ENGINE") == "maya":
+        say("  Maya (%s) @ %s: model=%s context=%s kv=%s reserve=%s MiB%s"
+            % (E.get("MAYA_MODE") or "gguf", (E.get("MAYA_COMMIT") or "?")[:12],
+               E.get("MAYA_MODEL") or "?", E.get("MAYA_CONTEXT") or "?",
+               E.get("MAYA_KV") or "default", E.get("MAYA_RESERVE_MB") or "?",
+               f" dflash={E['MAYA_DFLASH_FILE']} (p={E.get('MAYA_SPEC_MIN_P', '?')})" if E.get("MAYA_DFLASH_FILE") else ""))
     elif E.get("ENGINE") == "vllm":
         say("  vLLM: device=%s dtype=%s max_len=%s kv=%s util=%s tool_parser=%s reasoning_parser=%s"
             % (E.get("VLLM_DEVICE") or ("tpu" if variant == "TPU" else "cuda"),

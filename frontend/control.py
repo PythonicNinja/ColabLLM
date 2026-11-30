@@ -122,7 +122,7 @@ RECIPES = registry.flat(REGISTRY)
 GPUS = [{k: g.get(k) for k in ("id", "card", "accelerator", "variant", "shape", "vram_gb", "ram_gb",
                                "cu_per_hour", "facts")} for g in REGISTRY["gpus"]]
 MODELS = [{k: m.get(k) for k in ("id", "name", "params", "quant", "native_ctx", "vision",
-                                 "bytes")} for m in REGISTRY["models"]]
+                                 "bytes", "uncensored")} for m in REGISTRY["models"]]
 
 # --------------------------------------------------------------------------- #
 # the provisioning stages, and how the rail should pace them                   #

@@ -153,6 +153,102 @@ if maya_preflight; then exit 2; fi
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("CALLED", result.stderr)
 
+    def test_exl3_preflight_accepts_blackwell_and_rejects_a100(self) -> None:
+        ok = self.bash(r'''
+set -e
+source ./maya.sh
+say() { :; }
+uname() { echo Linux; }
+df() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/fake 240000000 1 180000000 1%% /content\n'; }
+nvidia-smi() {
+  case "$*" in
+    *memory.total*) echo 97887 ;;
+    *compute_cap*)  echo 12.0 ;;
+    *)              echo 'NVIDIA RTX PRO 6000 Blackwell Server Edition' ;;
+  esac
+}
+MAYA_MODE=exl3 MAYA_DATA_DIR=/content MAYA_MODEL_DIR=/content/models/MikeRoz-2.51bpw-uncensored MAYA_MIN_DISK_GIB=115 MAYA_MIN_VRAM_GIB=88 MAYA_RESERVE_MB=200
+maya_preflight
+''')
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+
+        bad = self.bash(r'''
+set -e
+source ./maya.sh
+say() { :; }
+uname() { echo Linux; }
+df() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/fake 240000000 1 180000000 1%% /content\n'; }
+nvidia-smi() {
+  case "$*" in
+    *memory.total*) echo 97887 ;;
+    *compute_cap*)  echo 8.0 ;;
+    *)              echo 'NVIDIA A100-SXM4-80GB' ;;
+  esac
+}
+MAYA_MODE=exl3 MAYA_DATA_DIR=/content MAYA_MODEL_DIR=/content/models/MikeRoz-2.51bpw-uncensored MAYA_MIN_DISK_GIB=115 MAYA_MIN_VRAM_GIB=88 MAYA_RESERVE_MB=200
+if maya_preflight; then exit 2; fi
+''')
+        self.assertEqual(bad.returncode, 0, bad.stderr)
+
+    def test_exl3_preflight_allows_resume_when_pack_marker_exists(self) -> None:
+        result = self.bash(r'''
+set -e
+source ./maya.sh
+say() { :; }
+uname() { echo Linux; }
+df() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/fake 240000000 1 20000000 1%% /content\n'; }
+nvidia-smi() {
+  case "$*" in
+    *memory.total*) echo 97887 ;;
+    *compute_cap*)  echo 12.0 ;;
+    *)              echo 'NVIDIA RTX PRO 6000 Blackwell Server Edition' ;;
+  esac
+}
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/pack"
+echo "ok" > "$tmp/pack/.packed_ok"
+MAYA_MODE=exl3 MAYA_DATA_DIR=/content MAYA_MODEL_DIR="$tmp" MAYA_MIN_DISK_GIB=170 MAYA_MIN_VRAM_GIB=88 MAYA_RESERVE_MB=200
+maya_preflight
+''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_exl3_config_writer_switches_kv_for_262k_and_uses_env_api_key(self) -> None:
+        script = (ROOT / "maya.sh").read_text(encoding="utf-8")
+        self.assertIn('MAYA_API_KEY="$KEY"', script)
+        writer = re.search(r"\n(import json, os, pathlib, sys\n.*?)\nPY\n", script, re.S)
+        self.assertIsNotNone(writer)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            dflash = tmp_p / "dflash.gguf"
+            dflash.write_bytes(b"gguf")
+            cfg_131 = tmp_p / "cfg131.json"
+            r1 = subprocess.run(
+                [sys.executable, "-c", writer.group(1),
+                 str(cfg_131), "/content/project-maya/build/maya", str(tmp_p / "pack"),
+                 "glm-5.3-flash-uncensored-2.51bpw", "8090", "0", "131072", "200", "k8v4", "0.95", "1", str(dflash)],
+                text=True, capture_output=True, timeout=10,
+            )
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+            c1 = json.loads(cfg_131.read_text(encoding="utf-8"))
+            self.assertIn("k8v4", c1["args"])
+            self.assertIn("--glm-ram-resident", c1["args"])
+            self.assertIn("--dflash", c1["args"])
+            self.assertEqual(c1["env"]["MAYA_GLM_CPU_LANE"], "18")
+            self.assertEqual(c1["env"]["MAYA_GLM_DSA_GRAPHS"], "1")
+
+            cfg_262 = tmp_p / "cfg262.json"
+            r2 = subprocess.run(
+                [sys.executable, "-c", writer.group(1),
+                 str(cfg_262), "/content/project-maya/build/maya", str(tmp_p / "pack"),
+                 "glm-5.3-flash-uncensored-2.51bpw", "8090", "0", "262144", "200", "k8v4", "0.95", "1", str(dflash)],
+                text=True, capture_output=True, timeout=10,
+            )
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            c2 = json.loads(cfg_262.read_text(encoding="utf-8"))
+            self.assertNotIn("k8v4", c2["args"])
+            self.assertIn("--kv-resident", c2["args"])
+            self.assertEqual(c2["args"][c2["args"].index("--kv") + 1], "int8")
+
 
 if __name__ == "__main__":
     unittest.main()

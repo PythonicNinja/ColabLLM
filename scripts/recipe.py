@@ -81,6 +81,8 @@ def validate(reg: dict) -> list:
             out.append("model %s: short is over 24 characters" % m.get("id"))
         if m.get("engine", "exl3") not in ENGINES:
             out.append("model %s: engine must be one of %s" % (m.get("id"), "/".join(ENGINES)))
+        if "uncensored" in m and not isinstance(m["uncensored"], bool):
+            out.append("model %s: uncensored must be boolean" % m.get("id"))
         if m.get("engine") == "strata":
             # Pin Strata source builds separately from the legacy prebuilt path. The
             # default prebuilt recipes still require both their release URL and SHA-256.
@@ -102,10 +104,13 @@ def validate(reg: dict) -> list:
                     out.append("model %s: strata.%s missing or malformed" % (m.get("id"), k))
         if m.get("engine") == "maya":
             maya = m.get("maya") or {}
+            mode = maya.get("mode", "gguf")
+            if mode not in ("gguf", "exl3"):
+                out.append("model %s: maya.mode must be gguf or exl3" % m.get("id"))
             required = {
                 "repo": r"https://github\.com/[\w.-]+/[\w.-]+\.git$",
                 "commit": r"[0-9a-f]{40}$",
-                "model": r"Maya-(?:S|M|L)$",
+                "model": r"Maya-(?:S|M|L)$" if mode == "gguf" else r"[A-Za-z0-9._-]+$",
                 "data_dir": r"/[^\s]+$",
                 "model_dir": r"/[^\s]+$",
             }
@@ -116,6 +121,22 @@ def validate(reg: dict) -> list:
                 out.append("model %s: maya.model_dir must match dir" % m.get("id"))
             if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
                 out.append("model %s: Maya model revision must be a pinned 40-character commit" % m.get("id"))
+            if mode == "exl3":
+                for key, pattern in (
+                    ("cuda_arch", r"[0-9]{2,3}$"),
+                    ("kv", r"(?:k8v4|int8|fp16)$"),
+                    ("dflash_repo", r"[\w.-]+/[\w.-]+$"),
+                    ("dflash_revision", r"[0-9a-f]{40}$"),
+                    ("dflash_file", r"[\w.-]+\.gguf$"),
+                    ("dflash_sha256", r"[0-9a-f]{64}$"),
+                ):
+                    if not re.fullmatch(pattern, str(maya.get(key, ""))):
+                        out.append("model %s: maya.%s missing or malformed" % (m.get("id"), key))
+                spec_p = maya.get("spec_min_p")
+                if isinstance(spec_p, bool) or not isinstance(spec_p, (int, float)) or not (0.0 < float(spec_p) <= 1.0):
+                    out.append("model %s: maya.spec_min_p must be in (0, 1]" % m.get("id"))
+                if "ram_resident" in maya and not isinstance(maya["ram_resident"], bool):
+                    out.append("model %s: maya.ram_resident must be boolean" % m.get("id"))
             native_ctx = m.get("native_ctx")
             if isinstance(native_ctx, bool) or not isinstance(native_ctx, int) or native_ctx <= 0:
                 out.append("model %s: native_ctx must be a positive integer" % m.get("id"))
@@ -225,6 +246,18 @@ def launch_env(reg: dict, rid: str) -> dict:
             "MAYA_RESERVE_MB": maya["reserve_mb"],
             "MAYA_VISION": 1 if maya["vision"] else 0,
         })
+        if maya.get("mode") == "exl3":
+            env.update({
+                "MAYA_MODE": "exl3",
+                "MAYA_CUDA_ARCH": maya["cuda_arch"],
+                "MAYA_KV": maya["kv"],
+                "MAYA_SPEC_MIN_P": maya["spec_min_p"],
+                "MAYA_RAM_RESIDENT": 1 if maya.get("ram_resident", True) else 0,
+                "MAYA_DFLASH_REPO": maya["dflash_repo"],
+                "MAYA_DFLASH_REVISION": maya["dflash_revision"],
+                "MAYA_DFLASH_FILE": maya["dflash_file"],
+                "MAYA_DFLASH_SHA256": maya["dflash_sha256"],
+            })
     elif m.get("engine") == "vllm":
         v = m.get("vllm") or {}
         if v.get("pkg"):
@@ -294,7 +327,7 @@ def flat(reg: dict) -> list:
             "vram_gb": g["vram_gb"], "ram_gb": g.get("ram_gb"),
             "model_id": m["id"], "model": m["name"], "params": m.get("params"),
             "quant": m.get("quant"), "short": m.get("short") or (m.get("quant") or "").split(",")[0],
-            "served_id": m["served_id"],
+            "served_id": m["served_id"], "uncensored": bool(m.get("uncensored")),
             "eta_min": r.get("eta_min"), "env": launch_env(reg, r["id"]),
             "facts": facts(reg, r["id"]), "why": r.get("why") or {},
         })

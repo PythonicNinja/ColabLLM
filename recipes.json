@@ -250,6 +250,153 @@
       }
     },
     {
+      "id": "glm53-flash-uncensored-2.51bpw",
+      "name": "GLM-5.3-Flash Uncensored",
+      "short": "EXL3 2.51 · DFlash2",
+      "params": "321B-A18B MoE (abliterated)",
+      "quant": "EXL3 2.51 bpw (-hq, head 6) + DFlash2 Q4_K_M drafter",
+      "engine": "maya",
+      "repo": "MikeRoz/GLM-5.3-Flash-Uncensored-2.51bpw-h6-exl3",
+      "branch": "main",
+      "revision": "d6eb7f518c1a183f09bc677c1864b5a888625e27",
+      "dir": "/content/models/MikeRoz-2.51bpw-uncensored",
+      "served_id": "glm-5.3-flash-uncensored-2.51bpw",
+      "bytes": 105358426535,
+      "native_ctx": 1048576,
+      "vision": false,
+      "uncensored": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 28,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (GLM-5.3-Flash max reasoning = 28) on the upstream base model; abliterated EXL3 2.51 bpw quant not separately scored"
+        }
+      },
+      "maya": {
+        "mode": "exl3",
+        "repo": "https://github.com/mw00/project-maya.git",
+        "commit": "38f1b77fdf4230abe6cffd8d6ea2a4b59ec01dda",
+        "model": "EXL3-2.51bpw",
+        "data_dir": "/content/models",
+        "model_dir": "/content/models/MikeRoz-2.51bpw-uncensored",
+        "cuda_arch": "120",
+        "kv": "k8v4",
+        "spec_min_p": 0.95,
+        "ram_resident": true,
+        "dflash_repo": "Anbeeld/GLM-5.3-Flash-DFlash2-GGUF",
+        "dflash_revision": "f3569acb7f9cee95e66d24442d75536eb00ab842",
+        "dflash_file": "GLM-5.3-Flash-DFlash2-Q4_K_M.gguf",
+        "dflash_sha256": "f4158ffb805b26c4fe439669c2009908a80ea89e1576ecea4d03eaded18f017c",
+        "min_disk_gib": 115,
+        "min_vram_gib": 88,
+        "gpu": 0,
+        "vision": false,
+        "context": 131072,
+        "reserve_mb": 200
+      }
+    },
+    {
+      "id": "glm53-flash-uncensored-3.05bpw",
+      "name": "GLM-5.3-Flash Uncensored",
+      "short": "EXL3 3.05 · DFlash2",
+      "params": "321B-A18B MoE (abliterated)",
+      "quant": "EXL3 3.05 bpw (-hq, head 6) + DFlash2 Q4_K_M drafter",
+      "engine": "maya",
+      "repo": "MikeRoz/GLM-5.3-Flash-Uncensored-3.05bpw-h6-exl3",
+      "branch": "main",
+      "revision": "5442b975f1235ace8ea1fdeff46599cc078d60aa",
+      "dir": "/content/models/MikeRoz-3.05bpw-uncensored",
+      "served_id": "glm-5.3-flash-uncensored-3.05bpw",
+      "bytes": 126195467993,
+      "native_ctx": 1048576,
+      "vision": false,
+      "uncensored": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 28,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (GLM-5.3-Flash max reasoning = 28) on the upstream base model; abliterated EXL3 3.05 bpw quant not separately scored"
+        }
+      },
+      "maya": {
+        "mode": "exl3",
+        "repo": "https://github.com/mw00/project-maya.git",
+        "commit": "38f1b77fdf4230abe6cffd8d6ea2a4b59ec01dda",
+        "model": "EXL3-3.05bpw",
+        "data_dir": "/content/models",
+        "model_dir": "/content/models/MikeRoz-3.05bpw-uncensored",
+        "cuda_arch": "120",
+        "kv": "k8v4",
+        "spec_min_p": 0.90,
+        "ram_resident": true,
+        "dflash_repo": "Anbeeld/GLM-5.3-Flash-DFlash2-GGUF",
+        "dflash_revision": "f3569acb7f9cee95e66d24442d75536eb00ab842",
+        "dflash_file": "GLM-5.3-Flash-DFlash2-Q4_K_M.gguf",
+        "dflash_sha256": "f4158ffb805b26c4fe439669c2009908a80ea89e1576ecea4d03eaded18f017c",
+        "min_disk_gib": 135,
+        "min_vram_gib": 88,
+        "gpu": 0,
+        "vision": false,
+        "context": 131072,
+        "reserve_mb": 200
+      }
+    },
+    {
+      "id": "glm53-flash-uncensored-4.05bpw",
+      "name": "GLM-5.3-Flash Uncensored",
+      "short": "EXL3 4.05 · DFlash2",
+      "params": "321B-A18B MoE (abliterated)",
+      "quant": "EXL3 4.05 bpw (-hq, head 6) + DFlash2 Q4_K_M drafter",
+      "engine": "maya",
+      "repo": "MikeRoz/GLM-5.3-Flash-Uncensored-4.05bpw-h6-exl3",
+      "branch": "main",
+      "revision": "0f46c18259efb8886839b446e25534f9f2e1fb1e",
+      "dir": "/content/models/MikeRoz-4.05bpw-uncensored",
+      "served_id": "glm-5.3-flash-uncensored-4.05bpw",
+      "bytes": 165152420563,
+      "native_ctx": 1048576,
+      "vision": false,
+      "uncensored": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 28,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (GLM-5.3-Flash max reasoning = 28) on the upstream base model; abliterated EXL3 4.05 bpw quant not separately scored"
+        }
+      },
+      "maya": {
+        "mode": "exl3",
+        "repo": "https://github.com/mw00/project-maya.git",
+        "commit": "38f1b77fdf4230abe6cffd8d6ea2a4b59ec01dda",
+        "model": "EXL3-4.05bpw",
+        "data_dir": "/content/models",
+        "model_dir": "/content/models/MikeRoz-4.05bpw-uncensored",
+        "cuda_arch": "120",
+        "kv": "k8v4",
+        "spec_min_p": 0.95,
+        "ram_resident": true,
+        "dflash_repo": "Anbeeld/GLM-5.3-Flash-DFlash2-GGUF",
+        "dflash_revision": "f3569acb7f9cee95e66d24442d75536eb00ab842",
+        "dflash_file": "GLM-5.3-Flash-DFlash2-Q4_K_M.gguf",
+        "dflash_sha256": "f4158ffb805b26c4fe439669c2009908a80ea89e1576ecea4d03eaded18f017c",
+        "min_disk_gib": 170,
+        "min_vram_gib": 88,
+        "gpu": 0,
+        "vision": false,
+        "context": 131072,
+        "reserve_mb": 200
+      }
+    },
+    {
       "id": "qwen38-27b-6bpw",
       "name": "Qwen3.8-27B",
       "short": "EXL3 6-bit",
@@ -1279,6 +1426,102 @@
         "vision": {"v": true, "measured": false, "src": "6-bit vision tower included in shards"},
         "concurrency": {"v": 2, "measured": false, "src": "two concurrent slots in 819K cache"},
         "eta_min": {"v": 8, "measured": false, "src": "estimated download + load on G4"}
+      }
+    },
+    {
+      "id": "g4/glm53-flash-uncensored-2.51bpw",
+      "gpu": "g4",
+      "model": "glm53-flash-uncensored-2.51bpw",
+      "status": "unmeasured",
+      "eta_min": 12,
+      "env": {
+        "MAYA_CONTEXT": 131072,
+        "MAYA_KV": "k8v4",
+        "MAYA_SPEC_MIN_P": "0.95",
+        "MAYA_RESERVE_MB": 200,
+        "MAYA_GLM_PCIE_SHARE": "0.00",
+        "MAYA_GLM_CPU_LANE": 18,
+        "MAYA_GLM_NGRAM_DRAFT": 1,
+        "MAYA_GLM_DSA_GRAPHS": 1
+      },
+      "why": {
+        "en": "Abliterated GLM-5.3-Flash 2.51 bpw EXL3 + DFlash2 on G4 via Project Maya v1.1.86 (sm_120, OpenAI Chat + Responses + Anthropic /v1/messages). Speed pick from alesha-pro/tools colab-g4-glm53 (~102.3 tok/s @ 131K); set MAYA_CONTEXT=262144 to auto-switch to int8 KV streaming. ColabLLM tunnel path not yet paid-run verified.",
+        "zh": "通过 Project Maya v1.1.86（sm_120）在 G4 上运行去审查 GLM-5.3-Flash 2.51 bpw EXL3 + DFlash2，支持 Chat/Responses/Anthropic 接口。来自 alesha-pro/tools colab-g4-glm53 速度档（131K 下实测 102.3 tok/s）；ColabLLM 隧道流程尚未付费端到端验证。"
+      },
+      "facts": {
+        "weights": {"v": 98.12, "unit": "GiB", "measured": true, "src": "105,358,426,535 B at MikeRoz/GLM-5.3-Flash-Uncensored-2.51bpw-h6-exl3@d6eb7f51 + 665 MiB DFlash2 Q4_K_M drafter"},
+        "engine_version": {"v": "1.1.86", "measured": true, "src": "Project Maya v1.1.86 (38f1b77fdf42), built for CUDA sm_120 with zero-copy exl3_pack.py"},
+        "prefill_tps": {"v": 2255.0, "unit": "tokens/s", "measured": true, "src": "alesha-pro/tools colab-g4-glm53 benchmark on Colab G4 (2026-11-23, Maya v1.1.74, 131K k8v4, DFlash2 p=0.95, DSA_GRAPHS=1): 1190 tok/s @ 2K, 2255 tok/s @ 8K"},
+        "decode_tps": {"v": 102.3, "unit": "tokens/s", "measured": true, "src": "alesha-pro/tools colab-g4-glm53 benchmark on Colab G4 (2026-11-23, 131K k8v4, DFlash2 p=0.95, CPU_LANE=18, DSA_GRAPHS=1): 102.3 tok/s mean (Python 100.5, Prose 91.4, HTML/JS 114.9)"},
+        "vram_mib": {"v": 96500, "measured": false, "src": "RTX PRO 6000 Blackwell 95.6 GiB with --vram-reserve-mib 200 and --glm-ram-resident (remaining experts pinned in 176 GiB host RAM)"},
+        "context": {"v": 131072, "measured": true, "src": "131K default with k8v4 KV cache; override MAYA_CONTEXT=262144 auto-switches to --kv int8 --kv-resident 20480 (98.9 tok/s in alesha-pro bench)"},
+        "vision": {"v": false, "measured": true, "src": "GLM-5.3-Flash on Project Maya is text-only"},
+        "responses_api": {"v": true, "measured": true, "src": "Project Maya v1.1.86 serve/server.py exposes /v1/chat/completions, /v1/responses, and /v1/messages"},
+        "eta_min": {"v": 12, "unit": "min", "measured": false, "src": "alesha-pro cold start ~10-12 min (sm_120 build ~87s + 98.1 GiB download + ~10s zero-copy pack + ~5 min cold load)"}
+      }
+    },
+    {
+      "id": "g4/glm53-flash-uncensored-3.05bpw",
+      "gpu": "g4",
+      "model": "glm53-flash-uncensored-3.05bpw",
+      "status": "unmeasured",
+      "eta_min": 13,
+      "env": {
+        "MAYA_CONTEXT": 131072,
+        "MAYA_KV": "k8v4",
+        "MAYA_SPEC_MIN_P": "0.90",
+        "MAYA_RESERVE_MB": 200,
+        "MAYA_GLM_PCIE_SHARE": "0.00",
+        "MAYA_GLM_CPU_LANE": 18,
+        "MAYA_GLM_NGRAM_DRAFT": 1,
+        "MAYA_GLM_DSA_GRAPHS": 1
+      },
+      "why": {
+        "en": "Balanced quality/speed tier from alesha-pro/tools colab-g4-glm53: abliterated GLM-5.3-Flash 3.05 bpw EXL3 + DFlash2 (p=0.90) on G4 via Project Maya v1.1.86 (~89–95 tok/s @ 131K). ColabLLM tunnel path not yet paid-run verified.",
+        "zh": "来自 alesha-pro/tools colab-g4-glm53 的均衡档：去审查 GLM-5.3-Flash 3.05 bpw EXL3 + DFlash2（131K 下 89–95 tok/s）；ColabLLM 隧道流程尚未付费端到端验证。"
+      },
+      "facts": {
+        "weights": {"v": 117.53, "unit": "GiB", "measured": true, "src": "126,195,467,993 B at MikeRoz/GLM-5.3-Flash-Uncensored-3.05bpw-h6-exl3@5442b975 + 665 MiB DFlash2 Q4_K_M drafter"},
+        "engine_version": {"v": "1.1.86", "measured": true, "src": "Project Maya v1.1.86 (38f1b77fdf42), built for CUDA sm_120 with zero-copy exl3_pack.py"},
+        "prefill_tps": {"v": 2258.0, "unit": "tokens/s", "measured": true, "src": "alesha-pro/tools colab-g4-glm53 benchmark on Colab G4 (2026-11-23, 131K, DFlash2 p=0.90): 1139 tok/s @ 2K, 2258 tok/s @ 8K"},
+        "decode_tps": {"v": 89.0, "unit": "tokens/s", "measured": true, "src": "alesha-pro/tools colab-g4-glm53 benchmark on Colab G4 (2026-11-23, DFlash2 p=0.90): 89.0 tok/s mean without k8v4/DSA_GRAPHS (~93-95 tok/s with k8v4+GRAPHS)"},
+        "vram_mib": {"v": 96500, "measured": false, "src": "RTX PRO 6000 Blackwell 95.6 GiB with --vram-reserve-mib 200 and --glm-ram-resident (remaining experts pinned in 176 GiB host RAM)"},
+        "context": {"v": 131072, "measured": true, "src": "131K default with k8v4 KV cache; override MAYA_CONTEXT=262144 auto-switches to --kv int8 --kv-resident 20480"},
+        "vision": {"v": false, "measured": true, "src": "GLM-5.3-Flash on Project Maya is text-only"},
+        "responses_api": {"v": true, "measured": true, "src": "Project Maya v1.1.86 serve/server.py exposes /v1/chat/completions, /v1/responses, and /v1/messages"},
+        "eta_min": {"v": 13, "unit": "min", "measured": false, "src": "alesha-pro cold start ~12-13 min (sm_120 build ~87s + 117.5 GiB download + ~10s zero-copy pack + ~5 min cold load)"}
+      }
+    },
+    {
+      "id": "g4/glm53-flash-uncensored-4.05bpw",
+      "gpu": "g4",
+      "model": "glm53-flash-uncensored-4.05bpw",
+      "status": "unmeasured",
+      "eta_min": 19,
+      "env": {
+        "MAYA_CONTEXT": 131072,
+        "MAYA_KV": "k8v4",
+        "MAYA_SPEC_MIN_P": "0.95",
+        "MAYA_RESERVE_MB": 200,
+        "MAYA_GLM_PCIE_SHARE": "0.00",
+        "MAYA_GLM_CPU_LANE": 18,
+        "MAYA_GLM_NGRAM_DRAFT": 1,
+        "MAYA_GLM_DSA_GRAPHS": 1
+      },
+      "why": {
+        "en": "Q4-class quality tier from alesha-pro/tools colab-g4-glm53: abliterated GLM-5.3-Flash 4.05 bpw EXL3 + DFlash2 (p=0.95) on G4 via Project Maya v1.1.86 (71.8 tok/s @ 131K). ColabLLM tunnel path not yet paid-run verified.",
+        "zh": "来自 alesha-pro/tools colab-g4-glm53 的 Q4 级质量档：去审查 GLM-5.3-Flash 4.05 bpw EXL3 + DFlash2（131K 下实测 71.8 tok/s）；ColabLLM 隧道流程尚未付费端到端验证。"
+      },
+      "facts": {
+        "weights": {"v": 153.81, "unit": "GiB", "measured": true, "src": "165,152,420,563 B at MikeRoz/GLM-5.3-Flash-Uncensored-4.05bpw-h6-exl3@0f46c182 + 665 MiB DFlash2 Q4_K_M drafter"},
+        "engine_version": {"v": "1.1.86", "measured": true, "src": "Project Maya v1.1.86 (38f1b77fdf42), built for CUDA sm_120 with zero-copy exl3_pack.py"},
+        "prefill_tps": {"v": 2164.0, "unit": "tokens/s", "measured": true, "src": "alesha-pro/tools colab-g4-glm53 benchmark on Colab G4 (2026-11-23, 131K k8v4, DFlash2 p=0.95, DSA_GRAPHS=1): 819 tok/s @ 2K, 2164 tok/s @ 8K"},
+        "decode_tps": {"v": 71.8, "unit": "tokens/s", "measured": true, "src": "alesha-pro/tools colab-g4-glm53 benchmark on Colab G4 (2026-11-23, 131K k8v4, DFlash2 p=0.95, DSA_GRAPHS=1): 71.8 tok/s mean (Python 65.5, Prose 64.4, HTML/JS 85.7)"},
+        "vram_mib": {"v": 96500, "measured": false, "src": "RTX PRO 6000 Blackwell 95.6 GiB with --vram-reserve-mib 200 and --glm-ram-resident (remaining experts pinned in 176 GiB host RAM)"},
+        "context": {"v": 131072, "measured": true, "src": "131K default with k8v4 KV cache; override MAYA_CONTEXT=262144 auto-switches to --kv int8 --kv-resident 20480"},
+        "vision": {"v": false, "measured": true, "src": "GLM-5.3-Flash on Project Maya is text-only"},
+        "responses_api": {"v": true, "measured": true, "src": "Project Maya v1.1.86 serve/server.py exposes /v1/chat/completions, /v1/responses, and /v1/messages"},
+        "eta_min": {"v": 19, "unit": "min", "measured": false, "src": "alesha-pro cold start ~18-20 min (sm_120 build ~87s + 153.8 GiB download + ~10s zero-copy pack + ~7.5 min cold load)"}
       }
     },
     {
