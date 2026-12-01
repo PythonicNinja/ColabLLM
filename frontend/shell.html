@@ -204,7 +204,14 @@ try {
     flex: none; height: 52px; display: flex; align-items: center; gap: 10px;
     padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--bg);
   }
-  .brand { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; letter-spacing: -.015em; }
+  .brand {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-block-size: 32px; min-inline-size: 32px; padding: 0 4px; margin-inline: -4px;
+    border-radius: 7px; color: inherit; text-decoration: none;
+    font-size: 14px; font-weight: 650; letter-spacing: -.015em;
+    transition: opacity .15s;
+  }
+  .brand:hover { opacity: .82; }
   .mark {
     width: 22px; height: 22px; border-radius: 7px; background: var(--fg);
     display: grid; place-items: center; flex: none;
@@ -216,8 +223,11 @@ try {
   .status {
     display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 34vw; height: 28px;
     padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 12px;
-    background: var(--soft);
+    background: var(--soft); color: var(--fg); cursor: pointer;
+    transition: border-color .15s, background-color .15s;
   }
+  .status:hover:not(:disabled) { border-color: var(--fg); background: var(--raise); }
+  .status:disabled { opacity: .55; cursor: not-allowed; }
   .status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; }
   .dot.on { background: #22c55e; border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .18); }
@@ -613,14 +623,15 @@ try {
   .vm-req-banner .vrb-ico svg { width: 12px; height: 12px; }
   .vm-req-banner .vrb-hw {
     display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1;
-    overflow: hidden; white-space: nowrap;
+    white-space: nowrap;
   }
   .vm-req-banner .vrb-hw b {
     font-size: 12.5px; font-weight: 650; color: var(--fg);
-    overflow: hidden; text-overflow: ellipsis;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis;
   }
   .vm-req-banner .vrb-hw .vrb-sh {
     font-size: 11.5px; font-weight: 500; color: var(--muted);
+    min-width: 0; overflow: hidden; text-overflow: ellipsis;
   }
   .vm-req-banner .vrb-dot-live {
     width: 8px; height: 8px; border-radius: 50%; flex: none;
@@ -667,9 +678,10 @@ try {
   }
   .vm-req-banner .vrb-loop-left {
     display: inline-flex; align-items: center; gap: 5px; min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    white-space: nowrap;
     font: 500 11px/1.3 var(--mono); color: var(--muted);
   }
+  .vm-req-banner .vrb-loop-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .vm-req-banner .vrb-loop-left svg { width: 11px; height: 11px; flex: none; color: var(--vrb-accent); }
   .vm-req-banner[data-state="running"] .vrb-loop-left svg {
     animation: vrb-spin 2.4s linear infinite;
@@ -839,6 +851,18 @@ try {
     background: var(--raise); color: var(--fg); font: inherit; font-size: 12.5px; min-width: 0;
   }
   .vr-field select option { background: var(--raise); color: var(--fg); }
+  .vr-hint { color: var(--muted); font-size: 10.5px; line-height: 1.3; }
+  .vr-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .vr-preset {
+    padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong);
+    background: var(--bg); color: var(--muted); font-size: 10.5px; font-weight: 600;
+    cursor: pointer; font-variant-numeric: tabular-nums;
+    transition: border-color .12s, color .12s, background-color .12s;
+  }
+  .vr-preset:hover { border-color: var(--fg); color: var(--fg); }
+  .vr-preset[aria-pressed="true"] {
+    background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg);
+  }
   .vr-confirm {
     padding: 12px 14px; border: 1.5px solid var(--fg); border-radius: 12px;
     background: var(--raise); font-size: 12px; line-height: 1.55;
@@ -1075,6 +1099,18 @@ try {
   }
   .cf-swap-opt b { font-size: 11.5px; font-weight: 650; }
   .cf-swap-opt span { font-size: 10.5px; opacity: .78; line-height: 1.3; }
+  .cf-idle {
+    margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: var(--bg);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cf-idle label { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .cf-idle-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cf-idle input {
+    width: 76px; height: 30px; padding: 0 8px; border: 1px solid var(--line-strong);
+    border-radius: 7px; background: var(--raise); color: var(--fg); font: inherit;
+    font-size: 12px; font-variant-numeric: tabular-nums;
+  }
   .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .figs div { padding: 8px 10px; border-radius: 9px; background: var(--soft); min-width: 0; }
   .figs b { display: block; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -1728,8 +1764,8 @@ try {
 </head>
 <body>
 <header>
-  <div class="brand"><span class="mark" aria-hidden="true"></span><span>ColabLLM</span></div>
-  <div class="status" id="status"><i class="dot" id="dot" aria-hidden="true"></i><span id="status-text"></span></div>
+  <a href="/" class="brand" aria-label="ColabLLM"><span class="mark" aria-hidden="true"></span><span>ColabLLM</span></a>
+  <button type="button" class="status" id="status" data-act="open-vm-req" aria-haspopup="dialog"><i class="dot" id="dot" aria-hidden="true"></i><span id="status-text"></span></button>
   <span class="tag solid" id="rehearsal" hidden></span>
   <span class="spacer"></span>
   <button type="button" class="cmd-trigger" id="cmd-btn" data-act="open-cmd" aria-keyshortcuts="Meta+K Control+K">
@@ -2028,6 +2064,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': 'Idle stop: the VM stops itself {idle} min after the last chat request, and after {max} h in any case',
     'tip.idle.off': 'No idle stop: this server keeps no request log. The {max} h ceiling still applies.',
+    'tip.idle.disabled': 'Idle auto-stop is off. The {max} h session ceiling still applies.',
     'tip.uptime': 'Billed time of this session',
     'tip.hold.on': 'Colab keep-alive sent {ago} ago. Held while in use; an idle box is left to the idle stop.',
     'tip.hold.idle': 'Not held: no chat inside the idle window, so Colab may reclaim the box.',
@@ -2072,6 +2109,7 @@ const I18N = {
     'confirm.usd': '≈ ${usd} per hour',
     'confirm.load': 'The load alone costs about {need} CU. Switching recipes is another load.',
     'confirm.stops': 'Stops by itself after {idle} min idle, and after {max} h in any case.',
+    'confirm.stops.off': 'Idle auto-stop is off; stops automatically after {max} h.',
     'confirm.budget': 'Budget {budget} CU this month: {left} left now, about {after} after this start.',
     'confirm.balance': 'Balance {left} CU now; about {after} after this start.',
     'confirm.unmeasured': 'This complete launch path has not been verified end to end. Treat any estimates separately from measured model-only results.',
@@ -2165,6 +2203,10 @@ const I18N = {
     'live.req.mode.exp': 'Exponential (×2 up to cap)',
     'live.req.mode.fix': 'Fixed interval',
     'live.req.timeout': 'Per-attempt read timeout (s)',
+    'live.req.idle': 'Idle auto-stop (min)',
+    'live.req.idle.hint': '0 = off (max {max} h session ceiling still applies)',
+    'live.req.idle.off': 'Off',
+    'code.bad_idle_stop': 'Idle auto-stop must be 0 (off) or between 1 and 360 minutes.',
     'live.req.review': 'Review cost & request…',
     'live.req.confirm': 'Confirm — start requesting',
     'live.req.cancel': 'Cancel retries',
@@ -2503,6 +2545,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': '空闲停机：最后一次对话请求后 {idle} 分钟自动停机；无论如何最长 {max} 小时',
     'tip.idle.off': '不做空闲停机：这个服务端不记录请求。{max} 小时的上限仍然有效。',
+    'tip.idle.disabled': '已关闭空闲自动停机，但最长 {max} 小时上限仍然有效。',
     'tip.uptime': '本会话已计费时长',
     'tip.hold.on': '{ago}前已向 Colab 保活。使用中才保活；空闲的机器交给空闲停机。',
     'tip.hold.idle': '未保活：空闲窗口内没有对话，Colab 可能回收这台机器。',
@@ -2547,6 +2590,7 @@ const I18N = {
     'confirm.usd': '≈ 每小时 ${usd}',
     'confirm.load': '光是载入就要约 {need} CU；换一次配方就是再载入一次。',
     'confirm.stops': '空闲 {idle} 分钟自动停机，连续最长 {max} 小时。',
+    'confirm.stops.off': '已关闭空闲自动停机，连续最长 {max} 小时自动停机。',
     'confirm.budget': '本月预算 {budget} CU，现在剩 {left}；启动后预计剩 {after}。',
     'confirm.balance': '现在余额 {left} CU；启动后预计剩 {after}。',
     'confirm.unmeasured': '完整启动流程尚未端到端验证。请区分估算数据与仅对模型本身的实测结果。',
@@ -2640,6 +2684,10 @@ const I18N = {
     'live.req.mode.exp': '指数退避（×2 直至上限）',
     'live.req.mode.fix': '固定间隔',
     'live.req.timeout': '单次请求超时 (秒)',
+    'live.req.idle': '空闲自动停机 (分钟)',
+    'live.req.idle.hint': '0 = 关闭（仍受最长 {max} 小时上限保护）',
+    'live.req.idle.off': '关闭',
+    'code.bad_idle_stop': '空闲自动停机需为 0（关闭）或 1–360 分钟。',
     'live.req.review': '查看费用并确认…',
     'live.req.confirm': '确认并开始申请',
     'live.req.cancel': '取消重试',
@@ -2977,6 +3025,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': 'アイドル停止：最後のチャット要求から {idle} 分で自動停止。どのみち最長 {max} 時間',
     'tip.idle.off': 'アイドル停止なし：このサーバーはリクエストを記録しません。{max} 時間の上限は有効です。',
+    'tip.idle.disabled': 'アイドル自動停止はオフです。最長 {max} 時間の上限は引き続き有効です。',
     'tip.uptime': 'このセッションの課金時間',
     'tip.hold.on': '{ago}前に Colab へキープアライブ送信。使用中だけ保持し、アイドルならアイドル停止に任せます。',
     'tip.hold.idle': '保持していません：アイドル時間内にチャットがないため、Colab が回収する可能性があります。',
@@ -3021,6 +3070,7 @@ const I18N = {
     'confirm.usd': '≈ 1 時間あたり ${usd}',
     'confirm.load': 'ロードだけで約 {need} CU かかります。レシピを切り替えるたびに再ロードです。',
     'confirm.stops': '{idle} 分間アイドルで自動停止、連続最長 {max} 時間。',
+    'confirm.stops.off': 'アイドル自動停止はオフです。連続最長 {max} 時間で自動停止します。',
     'confirm.budget': '今月の予算 {budget} CU、残り {left}。起動後は約 {after} の見込み。',
     'confirm.balance': '現在の残高 {left} CU。起動後は約 {after} の見込み。',
     'confirm.unmeasured': '起動手順全体はまだエンドツーエンドで検証されていません。推定値とモデル単体の実測値を区別してください。',
@@ -3114,6 +3164,10 @@ const I18N = {
     'live.req.mode.exp': '指数バックオフ (×2)',
     'live.req.mode.fix': '固定間隔',
     'live.req.timeout': '1回あたりタイムアウト (秒)',
+    'live.req.idle': 'アイドル自動停止 (分)',
+    'live.req.idle.hint': '0 = オフ（最長 {max} 時間の上限は有効）',
+    'live.req.idle.off': 'オフ',
+    'code.bad_idle_stop': 'アイドル自動停止は 0（オフ）または 1〜360 分で指定してください。',
     'live.req.review': '料金を確認して申請…',
     'live.req.confirm': '確認して申請開始',
     'live.req.cancel': '申請をキャンセル',
@@ -3451,6 +3505,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': 'Zatrzymanie po bezczynności: VM zatrzyma się sama {idle} min po ostatnim zapytaniu i maksymalnie po {max} h',
     'tip.idle.off': 'Brak zatrzymania po bezczynności: ten serwer nie zapisuje logu zapytań. Limit {max} h nadal obowiązuje.',
+    'tip.idle.disabled': 'Automatyczne zatrzymanie po bezczynności wyłączone. Limit {max} h nadal obowiązuje.',
     'tip.uptime': 'Rozliczany czas tej sesji',
     'tip.hold.on': 'Sygnał podtrzymania Colab wysłany {ago} temu. Podtrzymywane podczas użycia; bezczynna maszyna zostanie zatrzymana.',
     'tip.hold.idle': 'Niepodtrzymywane: brak czatu w oknie aktywności, więc Colab może odebrać maszynę.',
@@ -3495,6 +3550,7 @@ const I18N = {
     'confirm.usd': '≈ ${usd} za godzinę',
     'confirm.load': 'Samo ładowanie kosztuje ok. {need} CU. Zmiana przepisu wymaga ponownego ładowania.',
     'confirm.stops': 'Zatrzymuje się samo po {idle} min bezczynności i najpóźniej po {max} h.',
+    'confirm.stops.off': 'Zatrzymanie po bezczynności wyłączone; zatrzyma się automatycznie po {max} h.',
     'confirm.budget': 'Budżet {budget} CU w tym miesiącu: teraz {left} wolnych, ok. {after} po tym starcie.',
     'confirm.balance': 'Saldo teraz: {left} CU; ok. {after} po tym starcie.',
     'confirm.unmeasured': 'Ta pełna ścieżka uruchomienia nie została jeszcze zweryfikowana end-to-end. Traktuj szacunki oddzielnie od zmierzonych wyników modelu.',
@@ -3588,6 +3644,10 @@ const I18N = {
     'live.req.mode.exp': 'Wykładnicza (×2 do limitu)',
     'live.req.mode.fix': 'Stały odstęp',
     'live.req.timeout': 'Limit czasu próby (s)',
+    'live.req.idle': 'Auto-stop po bezczynności (min)',
+    'live.req.idle.hint': '0 = wył. (limit sesji {max} h nadal obowiązuje)',
+    'live.req.idle.off': 'Wył.',
+    'code.bad_idle_stop': 'Auto-stop musi wynosić 0 (wył.) lub od 1 do 360 minut.',
     'live.req.review': 'Sprawdź koszt i zamów…',
     'live.req.confirm': 'Potwierdź — rozpocznij próby',
     'live.req.cancel': 'Anuluj próby',
@@ -3926,6 +3986,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': 'Arrêt d’inactivité : la VM s’arrête {idle} min après la dernière requête, et au bout de {max} h dans tous les cas',
     'tip.idle.off': 'Pas d’arrêt d’inactivité : ce serveur ne tient pas de journal de requêtes. Le plafond de {max} h s’applique toujours.',
+    'tip.idle.disabled': 'Arrêt d’inactivité désactivé. Le plafond de {max} h s’applique toujours.',
     'tip.uptime': 'Temps facturé de cette session',
     'tip.hold.on': 'Maintien Colab envoyé il y a {ago}. Maintenu en cours d’usage ; une machine inactive suit l’arrêt d’inactivité.',
     'tip.hold.idle': 'Non maintenu : aucun échange dans la fenêtre d’activité, Colab peut récupérer la machine.',
@@ -3970,6 +4031,7 @@ const I18N = {
     'confirm.usd': '≈ ${usd} par heure',
     'confirm.load': 'Le chargement seul coûte environ {need} CU. Changer de recette entraîne un nouveau chargement.',
     'confirm.stops': 'S’arrête automatiquement après {idle} min d’inactivité et au bout de {max} h au maximum.',
+    'confirm.stops.off': 'Arrêt d’inactivité désactivé ; arrêt automatique après {max} h.',
     'confirm.budget': 'Budget {budget} CU ce mois-ci : {left} restantes, environ {after} après ce démarrage.',
     'confirm.balance': 'Solde actuel : {left} CU ; environ {after} après ce démarrage.',
     'confirm.unmeasured': 'Ce parcours complet de lancement n’a pas été vérifié de bout en bout. Distinguez ces estimations des mesures du modèle seul.',
@@ -4063,6 +4125,10 @@ const I18N = {
     'live.req.mode.exp': 'Exponentielle (×2 jusqu’au plafond)',
     'live.req.mode.fix': 'Intervalle fixe',
     'live.req.timeout': 'Délai par tentative (s)',
+    'live.req.idle': 'Arrêt d’inactivité (min)',
+    'live.req.idle.hint': '0 = désactivé (plafond de {max} h toujours actif)',
+    'live.req.idle.off': 'Désactivé',
+    'code.bad_idle_stop': 'L’arrêt d’inactivité doit être 0 (désactivé) ou entre 1 et 360 minutes.',
     'live.req.review': 'Vérifier le coût et demander…',
     'live.req.confirm': 'Confirmer — lancer les tentatives',
     'live.req.cancel': 'Annuler les tentatives',
@@ -4401,6 +4467,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': 'Tomgangsstopp: VM-en stopper seg selv {idle} min etter siste forespørsel, og uansett etter {max} t',
     'tip.idle.off': 'Ingen tomgangsstopp: denne serveren fører ingen forespørselslogg. Taket på {max} t gjelder fortsatt.',
+    'tip.idle.disabled': 'Tomgangsstopp er av. Øktgrensen på {max} t gjelder fortsatt.',
     'tip.uptime': 'Fakturert tid for denne økten',
     'tip.hold.on': 'Colab keep-alive sendt for {ago} siden. Holdes aktiv ved bruk; en inaktiv maskin går til tomgangsstopp.',
     'tip.hold.idle': 'Ikke holdt aktiv: ingen chat i vinduet, så Colab kan hente maskinen tilbake.',
@@ -4445,6 +4512,7 @@ const I18N = {
     'confirm.usd': '≈ ${usd} per time',
     'confirm.load': 'Selv lastingen koster omtrent {need} CU. Å bytte oppskrift krever ny lasting.',
     'confirm.stops': 'Stopper automatisk etter {idle} min inaktivitet, og uansett etter {max} t.',
+    'confirm.stops.off': 'Tomgangsstopp er av; stopper automatisk etter {max} t.',
     'confirm.budget': 'Budsjett {budget} CU denne måneden: {left} igjen nå, ca. {after} etter denne starten.',
     'confirm.balance': 'Saldo {left} CU nå; ca. {after} etter denne starten.',
     'confirm.unmeasured': 'Hele oppstartsløypen er ikke verifisert ende-til-ende. Vurder estimatene separat fra rene modellmålinger.',
@@ -4538,6 +4606,10 @@ const I18N = {
     'live.req.mode.exp': 'Eksponentiell (×2 opp til tak)',
     'live.req.mode.fix': 'Fast intervall',
     'live.req.timeout': 'Tidsavbrudd per forsøk (s)',
+    'live.req.idle': 'Tomgangsstopp (min)',
+    'live.req.idle.hint': '0 = av (taket på {max} t gjelder fortsatt)',
+    'live.req.idle.off': 'Av',
+    'code.bad_idle_stop': 'Tomgangsstopp må være 0 (av) eller mellom 1 og 360 minutter.',
     'live.req.review': 'Se kostnad og be om…',
     'live.req.confirm': 'Bekreft — start forsøk',
     'live.req.cancel': 'Avbryt forsøk',
@@ -4876,6 +4948,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': 'Parada por inactividad: la VM se detiene {idle} min tras la última consulta y a las {max} h en cualquier caso',
     'tip.idle.off': 'Sin parada por inactividad: este servidor no guarda registro de consultas. El límite de {max} h sigue vigente.',
+    'tip.idle.disabled': 'Parada por inactividad desactivada. El límite de {max} h sigue vigente.',
     'tip.uptime': 'Tiempo facturado de esta sesión',
     'tip.hold.on': 'Keep-alive de Colab enviado hace {ago}. Se mantiene en uso; una máquina inactiva sigue la parada por inactividad.',
     'tip.hold.idle': 'Sin retener: sin chat dentro de la ventana, Colab puede reclamar la máquina.',
@@ -4920,6 +4993,7 @@ const I18N = {
     'confirm.usd': '≈ ${usd} por hora',
     'confirm.load': 'Solo la carga cuesta aprox. {need} CU. Cambiar de receta requiere otra carga.',
     'confirm.stops': 'Se detiene sola tras {idle} min sin uso y a las {max} h como máximo.',
+    'confirm.stops.off': 'Parada por inactividad desactivada; se detiene automáticamente a las {max} h.',
     'confirm.budget': 'Presupuesto de {budget} CU este mes: {left} disponibles, aprox. {after} tras este inicio.',
     'confirm.balance': 'Saldo actual: {left} CU; aprox. {after} tras este inicio.',
     'confirm.unmeasured': 'Esta ruta completa de lanzamiento no se ha verificado de extremo a extremo. Separa estas estimaciones de los resultados medidos del modelo.',
@@ -5013,6 +5087,10 @@ const I18N = {
     'live.req.mode.exp': 'Exponencial (×2 hasta el tope)',
     'live.req.mode.fix': 'Intervalo fijo',
     'live.req.timeout': 'Tiempo límite por intento (s)',
+    'live.req.idle': 'Auto-parada por inactividad (min)',
+    'live.req.idle.hint': '0 = desactivada (límite de {max} h vigente)',
+    'live.req.idle.off': 'Desactivada',
+    'code.bad_idle_stop': 'La auto-parada debe ser 0 (desactivada) o entre 1 y 360 minutos.',
     'live.req.review': 'Revisar coste y solicitar…',
     'live.req.confirm': 'Confirmar — iniciar intentos',
     'live.req.cancel': 'Cancelar reintentos',
@@ -5351,6 +5429,7 @@ const I18N = {
     'link.ok': '{ms} ms', 'link.down': '×{n}', 'link.unknown': '…',
     'tip.idle': 'Leerlauf-Stopp: die VM stoppt {idle} Min nach der letzten Anfrage und spätestens nach {max} h',
     'tip.idle.off': 'Kein Leerlauf-Stopp: dieser Server führt kein Anfrageprotokoll. Das Limit von {max} h gilt weiterhin.',
+    'tip.idle.disabled': 'Leerlauf-Stopp ist aus. Das Limit von {max} h gilt weiterhin.',
     'tip.uptime': 'Abgerechnete Zeit dieser Sitzung',
     'tip.hold.on': 'Colab-Keep-Alive vor {ago} gesendet. Bei Nutzung gehalten; im Leerlauf greift der Leerlauf-Stopp.',
     'tip.hold.idle': 'Nicht gehalten: kein Chat im Zeitfenster, Colab kann die Maschine zurückfordern.',
@@ -5395,6 +5474,7 @@ const I18N = {
     'confirm.usd': '≈ ${usd} pro Stunde',
     'confirm.load': 'Allein das Laden kostet ca. {need} CU. Ein Rezeptwechsel lädt erneut.',
     'confirm.stops': 'Stoppt automatisch nach {idle} Min Leerlauf und spätestens nach {max} h.',
+    'confirm.stops.off': 'Leerlauf-Stopp ist aus; stoppt automatisch nach {max} h.',
     'confirm.budget': 'Budget {budget} CU diesen Monat: {left} frei, ca. {after} nach diesem Start.',
     'confirm.balance': 'Guthaben jetzt: {left} CU; ca. {after} nach diesem Start.',
     'confirm.unmeasured': 'Dieser komplette Startpfad wurde noch nicht End-to-End geprüft. Betrachte Schätzungen getrennt von reinen Modellmessungen.',
@@ -5488,6 +5568,10 @@ const I18N = {
     'live.req.mode.exp': 'Exponentiell (×2 bis Limit)',
     'live.req.mode.fix': 'Festes Intervall',
     'live.req.timeout': 'Timeout pro Versuch (s)',
+    'live.req.idle': 'Leerlauf-Stopp (Min)',
+    'live.req.idle.hint': '0 = aus (Limit von {max} h gilt weiterhin)',
+    'live.req.idle.off': 'Aus',
+    'code.bad_idle_stop': 'Leerlauf-Stopp muss 0 (aus) oder zwischen 1 und 360 Minuten liegen.',
     'live.req.review': 'Kosten prüfen & anfordern…',
     'live.req.confirm': 'Bestätigen — Versuche starten',
     'live.req.cancel': 'Versuche abbrechen',
@@ -5891,7 +5975,23 @@ const choice = loadJSON('colabllm.choice', {});  // GPU id -> the recipe picked 
 const liveChoice = loadJSON('colabllm.liveChoice', {});  // live endpoint -> fitting recipe picked
 let refreshingVms = false;
 let terminatingEp = null;
-const dismissedVmReqIds = new Set();
+const dismissedVmReqIds = new Set((() => {
+  const saved = loadJSON('colabllm.dismissedVmReqs', []);
+  return Array.isArray(saved) ? saved.map(String).filter(Boolean) : [];
+})());
+function vmReqKey(r) {
+  return String((r && (r.id || r.finished_at)) || '');
+}
+function dismissVmReq(rid) {
+  const k = String(rid || '');
+  if (!k) return;
+  dismissedVmReqIds.add(k);
+  saveJSON('colabllm.dismissedVmReqs', Array.from(dismissedVmReqIds).slice(-100));
+  fetch('/control/sessions/request/dismiss', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: k }),
+  }).catch(() => {});
+}
 let lastHeaderLabel = '';
 let vmReqHydrated = false;
 let lastObservedStage = null;
@@ -5908,6 +6008,7 @@ let vmReqForm = (() => {
     ],
     retries: 15, backoff_s: 15, max_backoff_s: 60,
     backoff_mode: 'exponential', read_timeout_s: 180,
+    idle_stop_min: null,
   };
   if (!saved || typeof saved !== 'object') return base;
   const targets = Array.isArray(saved.targets) && saved.targets.length
@@ -5916,9 +6017,12 @@ let vmReqForm = (() => {
         shape: x.shape === 'hm' ? 'hm' : 'st',
       }))
     : [{ accelerator: String(saved.accelerator || 'A100').toUpperCase(), shape: saved.shape === 'hm' ? 'hm' : 'st' }];
+  const savedIdle = (typeof saved.idle_stop_min === 'number' && Number.isFinite(saved.idle_stop_min) && saved.idle_stop_min >= 0)
+    ? Math.round(saved.idle_stop_min) : null;
   return Object.assign(base, saved, {
     mode: ['race', 'waterfall', 'independent'].includes(saved.mode) ? saved.mode : 'race',
     targets,
+    idle_stop_min: savedIdle,
   });
 })();
 let vmReqConfirm = null;
@@ -6070,7 +6174,10 @@ function chip(icon, key, cls) {
 
 function put(id, html) {
   if (drawn[id] === html) return;
-  $(id).innerHTML = html;
+  const el = $(id);
+  const ae = document.activeElement;
+  if (ae && ae.dataset && ae.dataset.cfIdle && el && el.contains(ae)) return;
+  el.innerHTML = html;
   drawn[id] = html;
 }
 
@@ -6282,7 +6389,10 @@ function renderHeader() {
   }
   $('dot').className = cls;
   if ($('status-text').textContent !== label) $('status-text').textContent = label;
-  $('status').title = label;
+  const statusEl = $('status');
+  statusEl.removeAttribute('title');
+  statusEl.dataset.tip = label + ' · ' + t('tip.btn.req_vm');
+  statusEl.setAttribute('aria-label', label + ' — ' + t('live.req.title'));
   lastHeaderLabel = label;
   if (!(vmAcqAlert && !vmAcqAlert.acked)) document.title = 'ColabLLM · ' + label;
   $('rehearsal').hidden = !(st && st.fake);
@@ -6359,16 +6469,37 @@ function stepsHTML(s) {
 
 let confirmFlushKey = null;
 let confirmFlush = false;
+let confirmIdleMin = 20;
 
 function confirmHTML(w) {
   const unmeasured = w.status && w.status !== 'verified';
   const reuse = Boolean(w.reuses_vm && w.existing_endpoint);
   const hotswap = Boolean(w.hotswap && reuse);
   const cKey = (w.recipe || '') + '@' + (w.existing_endpoint || '');
+  const maxSessionH = num(w.max_session_h ?? (st && st.max_session_h) ?? 6, 0);
+  const maxIdleMin = Math.max(360, Math.round((Number(w.max_session_h ?? (st && st.max_session_h) ?? 6) || 6) * 60));
   if (cKey !== confirmFlushKey) {
     confirmFlushKey = cKey;
     confirmFlush = Boolean(w.flush);
+    confirmIdleMin = (typeof w.idle_stop_min === 'number' && Number.isFinite(w.idle_stop_min))
+      ? w.idle_stop_min : ((st && typeof st.idle_stop_min === 'number') ? st.idle_stop_min : 20);
   }
+  const idlePresets = [20, 60, 120, 0];
+  const idlePresetHTML = idlePresets.map((m) =>
+    '<button type="button" class="vr-preset" data-act="confirm-idle" data-min="' + m
+    + '" aria-pressed="' + (confirmIdleMin === m) + '">' + esc(m === 0 ? t('live.req.idle.off') : (m + 'm')) + '</button>'
+  ).join('');
+  const idleControlHTML = '<div class="cf-idle">'
+    + '<label for="cf-idle-min">' + esc(t('live.req.idle')) + '</label>'
+    + '<div class="cf-idle-row">'
+    + '<input id="cf-idle-min" name="idle_stop_min" type="number" min="0" max="' + maxIdleMin + '" step="1" data-cf-idle="1" aria-describedby="cf-idle-hint" value="' + esc(confirmIdleMin) + '" />'
+    + '<div class="vr-presets" role="group" aria-label="' + esc(t('live.req.idle')) + '">' + idlePresetHTML + '</div>'
+    + '</div>'
+    + '<small id="cf-idle-hint" class="vr-hint">' + esc(t('live.req.idle.hint', { max: maxSessionH })) + '</small>'
+    + '</div>';
+  const stopsText = confirmIdleMin > 0
+    ? t('confirm.stops', { idle: num(confirmIdleMin, 0), max: maxSessionH })
+    : t('confirm.stops.off', { max: maxSessionH });
   let diskHTML = '';
   let swapModesHTML = '';
   if (reuse) {
@@ -6416,6 +6547,7 @@ function confirmHTML(w) {
     + '<p class="usd">' + esc(t('confirm.usd', { usd: num(w.usd_per_hour, 2) })) + '</p>'
     + diskHTML
     + swapModesHTML
+    + idleControlHTML
     + '<ul>'
     + (hotswap ? '<li class="warn">Replaces <b>' + esc(w.current_model || 'current model') + '</b> on <code>' + esc(w.existing_endpoint) + '</code> — same VM, no second GPU billed.</li>'
        : (reuse ? '<li class="warn">' + esc(t('confirm.apply.reuse', { ep: w.existing_endpoint })) + '</li>' : ''))
@@ -6423,7 +6555,7 @@ function confirmHTML(w) {
     + (w.chat_only ? '<li class="warn">' + esc(t('confirm.chat_only')) + '</li>' : '')
     + (w.rate_measured === false ? '<li class="warn">' + esc(t('confirm.rate')) + '</li>' : '')
     + '<li>' + esc(t('confirm.load', { need: num(w.cu_estimate, 1) })) + '</li>'
-    + '<li>' + esc(t('confirm.stops', { idle: num(w.idle_stop_min, 0), max: num(w.max_session_h, 0) })) + '</li>'
+    + '<li data-cf-stops="1">' + esc(stopsText) + '</li>'
     + '<li>' + esc(w.balance_real
         ? t('confirm.balance', { left: num(w.cu_left, 1), after: num(w.cu_left_after, 1) })
         : t('confirm.budget', { budget: num(w.budget_cu, 0), left: num(w.cu_left, 1),
@@ -6450,7 +6582,7 @@ function sessionChips() {
     + '</div>'
     + chip('pulse', 'link', L.ok === false ? 'alert' : '');
   if (st.stage === 'ready') {
-    h += chip('hourglass', 'idle', st.idle_policy === 'off' ? 'off' : '')
+    h += chip('hourglass', 'idle', (st.idle_policy === 'off' || !(st.idle_stop_min > 0)) ? 'off' : '')
       + chip('clock', 'uptime')
       + chip(K.holding ? 'shield' : 'shieldoff', 'hold', 'only' + (K.holding ? (K.ok === false ? ' alert' : '') : ' off'));
   }
@@ -6558,7 +6690,7 @@ function parseVmReqError(raw, acc) {
 }
 
 function vmReqBannerHTML() {
-  const all = vmReqList().filter((r) => r && (r.status === 'running' || !dismissedVmReqIds.has(r.id || String(r.finished_at))));
+  const all = vmReqList().filter((r) => r && (r.status === 'running' || !dismissedVmReqIds.has(vmReqKey(r))));
   if (!all.length) return '';
   const running = all.filter((r) => r.status === 'running');
   let out = '';
@@ -6590,7 +6722,7 @@ function vmReqBannerHTML() {
       + '</details>';
   };
   for (const req of all) {
-    const rid = req.id || String(req.finished_at || '');
+    const rid = vmReqKey(req);
     const shapeLabel = req.shape === 'hm' ? 'High-RAM' : 'Standard';
     const col = liveVmColor({ hardware: req.accelerator, shape: shapeLabel });
     const isWf = req.mode === 'waterfall' && Array.isArray(req.targets) && req.targets.length > 1;
@@ -6623,7 +6755,7 @@ function vmReqBannerHTML() {
         + '</div>'
         + '<div class="vrb-loop">'
         + '<span class="vrb-loop-left">' + ico('refresh')
-        + '<b>' + esc(stratMeta) + '</b> · #' + esc(attLabel) + ' · ' + esc(policyText(req)) + '</span>'
+        + '<span class="vrb-loop-txt"><b>' + esc(stratMeta) + '</b> · #' + esc(attLabel) + ' · ' + esc(policyText(req)) + '</span></span>'
         + (errInfo && errInfo.code ? '<span class="vrb-code">' + esc(errInfo.code) + '</span>' : '')
         + '</div>'
         + progHTML
@@ -7526,9 +7658,10 @@ function bindValues() {
   v.link = L.ok === true ? t('link.ok', { ms: num(L.latency_ms, 0) })
     : L.ok === false ? t('link.down', { n: L.fails || 0 }) : t('link.unknown');
   tips.link = t('tip.link');
-  const idleOff = st.idle_policy === 'off';
+  const idleDisabled = !(st.idle_stop_min > 0);
+  const idleOff = st.idle_policy === 'off' || idleDisabled;
   v.idle = idleOff ? '∞' : st.idle_left_s === null || st.idle_left_s === undefined ? '—' : clock(st.idle_left_s);
-  tips.idle = t(idleOff ? 'tip.idle.off' : 'tip.idle', { idle: num(st.idle_stop_min, 0), max: num(st.max_session_h, 0) });
+  tips.idle = t(idleDisabled ? 'tip.idle.disabled' : (st.idle_policy === 'off' ? 'tip.idle.off' : 'tip.idle'), { idle: num(st.idle_stop_min, 0), max: num(st.max_session_h, 0) });
   v.uptime = clock((st.session_hours || 0) * 3600);
   tips.uptime = t('tip.uptime');
   tips.hold = !K.holding ? t('tip.hold.idle')
@@ -9195,6 +9328,11 @@ document.addEventListener('click', async (e) => {
     hideTip();
     return openLogDialog('vm');
   }
+  if (act === 'dismiss-vm-req') {
+    dismissVmReq(b.dataset.reqId);
+    hideTip();
+    return render();
+  }
   if (act === 'pareto-mode') {
     paretoMode = b.dataset.mode || 'ic';
     hideTip();
@@ -9594,6 +9732,16 @@ document.addEventListener('click', async (e) => {
     }
     return;
   }
+  if (act === 'vm-req-idle') {
+    const m = Number(b.dataset.min);
+    if (Number.isFinite(m) && m >= 0) {
+      vmReqForm.idle_stop_min = Math.round(m);
+      vmReqConfirm = null;
+      saveJSON('colabllm.vmReq', vmReqForm);
+      renderVmReqDialog();
+    }
+    return;
+  }
   if (act === 'vm-req-add') {
     const acc = b.dataset.acc || 'A100';
     const sh = b.dataset.sh || 'st';
@@ -9642,15 +9790,9 @@ document.addEventListener('click', async (e) => {
     } catch (err) { toast(String(err)); }
     return;
   }
-  if (act === 'dismiss-vm-req') {
-    const rid = b.dataset.reqId;
-    if (rid) dismissedVmReqIds.add(rid);
-    render();
-    return;
-  }
   if (act === 'retry-vm-req') {
     const rid = b.dataset.reqId;
-    const req = vmReqList().find((r) => r && (r.id || String(r.finished_at || '')) === rid);
+    const req = vmReqList().find((r) => r && vmReqKey(r) === rid);
     if (req) {
       const tgs = Array.isArray(req.targets) && req.targets.length
         ? req.targets.map((x) => ({ accelerator: x.accelerator, shape: x.shape === 'hm' ? 'hm' : 'st' }))
@@ -9658,7 +9800,7 @@ document.addEventListener('click', async (e) => {
       vmReqForm.targets = tgs;
       if (['race', 'waterfall', 'independent'].includes(req.mode)) vmReqForm.mode = req.mode;
       saveJSON('colabllm.vmReq', vmReqForm);
-      if (rid) dismissedVmReqIds.add(rid);
+      if (rid) dismissVmReq(rid);
       render();
     }
     openVmReqDialog();
@@ -9666,7 +9808,7 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'copy-vm-err') {
     const rid = b.dataset.reqId;
-    const req = vmReqList().find((r) => r && (r.id || String(r.finished_at || '')) === rid);
+    const req = vmReqList().find((r) => r && vmReqKey(r) === rid);
     if (req && req.last_error) {
       const ok = await copyText(req.last_error);
       if (ok) toast(t('live.req.copied_err'));
@@ -9712,6 +9854,14 @@ document.addEventListener('click', async (e) => {
     render();
     return;
   }
+  if (act === 'confirm-idle') {
+    const m = Number(b.dataset.min);
+    if (Number.isFinite(m) && m >= 0) {
+      confirmIdleMin = Math.round(m);
+      render();
+    }
+    return;
+  }
   if (act === 'pick') {
     const r = await post('/control/select', { recipe: b.dataset.r });
     if (r && r.code === 'colab_setup') {     // the guide is where the next step is
@@ -9722,7 +9872,7 @@ document.addEventListener('click', async (e) => {
     say(r);
   } else if (act === 'go' && st && st.confirm) {
     unlockVmAlertAudio();
-    const payload = { recipe: st.confirm.recipe, confirm: true };
+    const payload = { recipe: st.confirm.recipe, confirm: true, idle_stop_min: confirmIdleMin };
     if (st.confirm.existing_endpoint) {
       payload.endpoint = st.confirm.existing_endpoint;
       payload.flush = Boolean(confirmFlush);
@@ -9882,9 +10032,22 @@ function renderVmReqDialog() {
   }).join('');
 
   let confirmBlock = '';
+  const curIdleMin = (typeof f.idle_stop_min === 'number' && Number.isFinite(f.idle_stop_min))
+    ? f.idle_stop_min : ((st && typeof st.idle_stop_min === 'number') ? st.idle_stop_min : 20);
+  const maxSessionH = num((st && st.max_session_h) || 6, 0);
+  const maxIdleMin = Math.max(360, Math.round((Number((st && st.max_session_h) || 6) || 6) * 60));
+  const vrIdlePresets = [20, 60, 120, 0].map((m) =>
+    '<button type="button" class="vr-preset" data-act="vm-req-idle" data-min="' + m
+    + '" aria-pressed="' + (curIdleMin === m) + '">' + esc(m === 0 ? t('live.req.idle.off') : (m + 'm')) + '</button>'
+  ).join('');
   if (vmReqConfirm) {
     const w = vmReqConfirm;
     const wTargets = Array.isArray(w.targets) && w.targets.length ? w.targets : [w];
+    const wIdle = (typeof w.idle_stop_min === 'number' && Number.isFinite(w.idle_stop_min)) ? w.idle_stop_min : curIdleMin;
+    const wMaxH = num(w.max_session_h ?? ((st && st.max_session_h) || 6), 0);
+    const idleSummary = wIdle > 0
+      ? 'Idle auto-stop: <b>' + esc(wIdle) + ' min</b> (max ' + esc(wMaxH) + ' h).'
+      : 'Idle auto-stop: <b>' + esc(t('live.req.idle.off')) + '</b> (max ' + esc(wMaxH) + ' h ceiling still applies).';
     const safety = w.mode === 'independent' && wTargets.length > 1
       ? '<div class="vr-warn-note">Warning: Keep-all mode can allocate up to <b>' + wTargets.length
         + ' VMs simultaneously</b> (up to ~' + num(w.total_cu_per_hour, 2) + ' CU/h · ~$' + num(w.total_usd_per_hour, 2) + '/h).</div>'
@@ -9901,7 +10064,8 @@ function renderVmReqDialog() {
         ).join('') + '</ul>'
       + 'Retry policy: ' + (w.retries === 0 ? '<b>unlimited</b> rounds (until assigned or cancelled)' : 'up to <b>' + esc(w.retries) + '</b> rounds') + ' · '
       + esc(w.backoff_mode) + ' backoff ' + esc(w.backoff_s) + 's → ' + esc(w.max_backoff_s) + 's · '
-      + 'timeout ' + esc(w.read_timeout_s) + 's.'
+      + 'timeout ' + esc(w.read_timeout_s) + 's.<br>'
+      + idleSummary
       + safety + '</div>';
   }
 
@@ -9912,18 +10076,22 @@ function renderVmReqDialog() {
     + '<div class="vr-targets">' + rowsHTML + '</div></div>'
     + '<div class="vr-grid">'
     + '<div class="vr-field"><label for="vr-retries">' + esc(t('live.req.retries')) + '</label>'
-    + '<input id="vr-retries" type="number" min="0" max="1000" step="1" data-vr="retries" value="' + esc(f.retries) + '" /></div>'
+    + '<input id="vr-retries" name="retries" type="number" min="0" max="1000" step="1" data-vr="retries" value="' + esc(f.retries) + '" /></div>'
     + '<div class="vr-field"><label for="vr-mode">' + esc(t('live.req.mode')) + '</label>'
-    + '<select id="vr-mode" data-vr="backoff_mode">'
+    + '<select id="vr-mode" name="backoff_mode" data-vr="backoff_mode">'
     + '<option value="exponential"' + (f.backoff_mode !== 'fixed' ? ' selected' : '') + '>' + esc(t('live.req.mode.exp')) + '</option>'
     + '<option value="fixed"' + (f.backoff_mode === 'fixed' ? ' selected' : '') + '>' + esc(t('live.req.mode.fix')) + '</option>'
     + '</select></div>'
     + '<div class="vr-field"><label for="vr-backoff">' + esc(t('live.req.backoff')) + '</label>'
-    + '<input id="vr-backoff" type="number" min="1" max="600" step="1" data-vr="backoff_s" value="' + esc(f.backoff_s) + '" /></div>'
+    + '<input id="vr-backoff" name="backoff_s" type="number" min="1" max="600" step="1" data-vr="backoff_s" value="' + esc(f.backoff_s) + '" /></div>'
     + '<div class="vr-field"><label for="vr-maxbackoff">' + esc(t('live.req.maxbackoff')) + '</label>'
-    + '<input id="vr-maxbackoff" type="number" min="1" max="600" step="1" data-vr="max_backoff_s" value="' + esc(f.max_backoff_s) + '" /></div>'
-    + '<div class="vr-field full"><label for="vr-timeout">' + esc(t('live.req.timeout')) + '</label>'
-    + '<input id="vr-timeout" type="number" min="15" max="600" step="5" data-vr="read_timeout_s" value="' + esc(f.read_timeout_s) + '" /></div>'
+    + '<input id="vr-maxbackoff" name="max_backoff_s" type="number" min="1" max="600" step="1" data-vr="max_backoff_s" value="' + esc(f.max_backoff_s) + '" /></div>'
+    + '<div class="vr-field"><label for="vr-timeout">' + esc(t('live.req.timeout')) + '</label>'
+    + '<input id="vr-timeout" name="read_timeout_s" type="number" min="15" max="600" step="5" data-vr="read_timeout_s" value="' + esc(f.read_timeout_s) + '" /></div>'
+    + '<div class="vr-field"><label for="vr-idle">' + esc(t('live.req.idle')) + '</label>'
+    + '<input id="vr-idle" name="idle_stop_min" type="number" min="0" max="' + maxIdleMin + '" step="1" data-vr="idle_stop_min" aria-describedby="vr-idle-hint" value="' + esc(curIdleMin) + '" />'
+    + '<div class="vr-presets" role="group" aria-label="' + esc(t('live.req.idle')) + '">' + vrIdlePresets + '</div>'
+    + '<small id="vr-idle-hint" class="vr-hint">' + esc(t('live.req.idle.hint', { max: maxSessionH })) + '</small></div>'
     + '</div>'
     + confirmBlock;
   $('vm-req-foot').innerHTML =
@@ -9936,6 +10104,9 @@ function renderVmReqDialog() {
 function openVmReqDialog() {
   hideTip();
   hideParetoHover();
+  if (typeof vmReqForm.idle_stop_min !== 'number' || !Number.isFinite(vmReqForm.idle_stop_min)) {
+    vmReqForm.idle_stop_min = (st && typeof st.idle_stop_min === 'number') ? st.idle_stop_min : 20;
+  }
   vmReqConfirm = null;
   renderVmReqDialog();
   const dlg = $('vm-req-dialog');
@@ -9950,6 +10121,8 @@ async function submitVmReq(confirmFlag) {
       accelerator: tg.accelerator,
       shape: VM_SINGLE_SHAPE.has(tg.accelerator) ? 'st' : (tg.shape === 'hm' ? 'hm' : 'st'),
     }));
+    const idleVal = (typeof f.idle_stop_min === 'number' && Number.isFinite(f.idle_stop_min))
+      ? Math.round(f.idle_stop_min) : ((st && typeof st.idle_stop_min === 'number') ? st.idle_stop_min : 20);
     const payload = {
       mode: f.mode || 'race',
       auto_cancel_others: (f.mode || 'race') !== 'independent',
@@ -9959,6 +10132,7 @@ async function submitVmReq(confirmFlag) {
       max_backoff_s: f.max_backoff_s,
       backoff_mode: f.backoff_mode,
       read_timeout_s: f.read_timeout_s,
+      idle_stop_min: idleVal,
       confirm: !!confirmFlag,
     };
     const res = await fetch('/control/sessions/request', {
@@ -9967,7 +10141,7 @@ async function submitVmReq(confirmFlag) {
     });
     const j = await res.json();
     if (!j.ok) {
-      toast(j.code || 'Request failed');
+      toast(t('code.' + j.code, null, j.code || 'Request failed'));
       return;
     }
     if (j.code === 'confirm_required') {
@@ -10321,11 +10495,44 @@ function checkVmReqAcquisitions() {
 }
 
 document.addEventListener('input', (e) => {
+  if (e.target && e.target.dataset && e.target.dataset.cfIdle) {
+    const raw = String(e.target.value || '').trim();
+    if (raw === '') return;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) return;
+    confirmIdleMin = Math.round(n);
+    const cf = e.target.closest('.confirm');
+    if (cf) {
+      cf.querySelectorAll('[data-act="confirm-idle"]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(Number(btn.dataset.min) === confirmIdleMin));
+      });
+      const li = cf.querySelector('[data-cf-stops]');
+      if (li) {
+        const maxH = num((st && st.confirm && st.confirm.max_session_h) ?? (st && st.max_session_h) ?? 6, 0);
+        li.textContent = confirmIdleMin > 0
+          ? t('confirm.stops', { idle: num(confirmIdleMin, 0), max: maxH })
+          : t('confirm.stops.off', { max: maxH });
+      }
+    }
+    return;
+  }
   const vr = e.target && e.target.dataset && e.target.dataset.vr;
   if (!vr) return;
-  const val = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
-  vmReqForm[vr] = val;
+  if (e.target.type === 'number') {
+    const raw = String(e.target.value || '').trim();
+    if (raw === '') return;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    vmReqForm[vr] = n;
+  } else {
+    vmReqForm[vr] = e.target.value;
+  }
   saveJSON('colabllm.vmReq', vmReqForm);
+  if (vr === 'idle_stop_min' && $('vm-req-body')) {
+    $('vm-req-body').querySelectorAll('[data-act="vm-req-idle"]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.min) === Math.round(vmReqForm.idle_stop_min)));
+    });
+  }
   if (vmReqConfirm) {
     vmReqConfirm = null;
     const c = $('vm-req-body') && $('vm-req-body').querySelector('.vr-confirm');
@@ -10337,6 +10544,14 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  if (e.target && e.target.dataset && e.target.dataset.cfIdle) {
+    const raw = String(e.target.value || '').trim();
+    const n = raw === '' ? ((st && typeof st.idle_stop_min === 'number') ? st.idle_stop_min : 20) : Number(raw);
+    const maxIdleMin = Math.max(360, Math.round((Number((st && st.max_session_h) || 6) || 6) * 60));
+    confirmIdleMin = Number.isFinite(n) ? Math.max(0, Math.min(maxIdleMin, Math.round(n))) : 20;
+    render();
+    return;
+  }
   const vrtIdx = e.target && e.target.dataset && e.target.dataset.vrtIdx;
   if (vrtIdx !== undefined) {
     const idx = Number(vrtIdx);
@@ -10356,7 +10571,16 @@ document.addEventListener('change', (e) => {
   }
   const vr = e.target && e.target.dataset && e.target.dataset.vr;
   if (vr) {
-    vmReqForm[vr] = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
+    if (e.target.type === 'number') {
+      const raw = String(e.target.value || '').trim();
+      if (raw !== '' && Number.isFinite(Number(raw))) {
+        vmReqForm[vr] = vr === 'idle_stop_min'
+          ? Math.max(0, Math.min(Math.max(360, Math.round((Number((st && st.max_session_h) || 6) || 6) * 60)), Math.round(Number(raw))))
+          : Number(raw);
+      }
+    } else {
+      vmReqForm[vr] = e.target.value;
+    }
     vmReqConfirm = null;
     saveJSON('colabllm.vmReq', vmReqForm);
     renderVmReqDialog();
@@ -10931,7 +11155,11 @@ function bridgeIframeTheme(resolvedId, previewOnly) {
     const fontRule = resolvedId === 'dark-terminal'
       ? 'body, button, textarea, input, select, code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }'
       : 'body, button, textarea, input, select { font-family: ' + sansStack + ' !important; font-optical-sizing: auto; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; font-size-adjust: from-font; } code, pre, kbd, .font-mono { font-family: ' + monoStack + ' !important; font-size-adjust: from-font; }';
-    const mmdBtnRule = ' html, body { scrollbar-gutter: auto !important; --scrollbar-thumb: color-mix(in srgb, currentColor 38%, transparent); --scrollbar-track: transparent; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }'
+    const sbThumb = isDark
+      ? 'color-mix(in srgb, currentColor 38%, transparent)'
+      : 'color-mix(in srgb, currentColor 54%, transparent)';
+    const mmdBtnRule = ' html, body { scrollbar-gutter: auto !important; --scrollbar-thumb: ' + sbThumb + '; --scrollbar-track: transparent; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }'
+      + ' @media (min-width: 48rem) { :has(> nav.chat-tabs-fade) { --chat-tabs-offset: 3.3125rem !important; } }'
       + ' @supports not (scrollbar-color: auto) { html, body { scrollbar-width: auto; } html::-webkit-scrollbar, body::-webkit-scrollbar { width: 8px; height: 8px; } html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; } html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: var(--scrollbar-track); } }'
       + ' .colabllm-mmd-expand { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: currentColor; opacity: .72; cursor: pointer; transition: opacity .14s, background-color .14s; } .colabllm-mmd-expand:hover { opacity: 1; background: rgba(127,127,127,.18); }'
       + ' .colabllm-gh-link { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9999px; color: var(--foreground, currentColor); background: transparent; text-decoration: none; transition: background-color .14s, color .14s; outline: none; }'

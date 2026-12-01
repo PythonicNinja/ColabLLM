@@ -90,11 +90,15 @@ from __future__ import annotations
 
 import collections
 import ctypes
+import http.client
 import json
+import math
 import os
 import re
 import secrets
 import shutil
+import socket
+import ssl
 import subprocess
 import sys
 import threading
@@ -135,11 +139,17 @@ STAGE_SECS = {"requesting": 120.0, "uploading": 120.0,
               "bootstrapping": 330.0, "loading": 300.0}
 
 # /content/STATUS stages (bootstrap.sh, then serve.sh) -> the rail stage they belong to
-VM_STAGES = {"probing": "bootstrapping", "runtime": "bootstrapping",
-             "weights": "bootstrapping", "env": "bootstrapping",
-             "bootstrapped": "bootstrapping", "loading": "loading", "ready": "loading",
+VM_STAGES = {"probing": "bootstrapping", "flushing": "bootstrapping",
+             "runtime": "bootstrapping", "weights": "bootstrapping",
+             "env": "bootstrapping", "bootstrapped": "bootstrapping",
+             "loading": "loading", "ready": "loading",
              "serve_failed": "loading", "serve_timeout": "loading",
              "ready_no_tunnel": "loading"}
+VM_ACTIVE_STAGES = frozenset({
+    "probing", "flushing", "runtime", "weights", "env", "bootstrapped", "loading", "ready",
+})
+VM_FAIL_STAGES = frozenset({"serve_failed", "serve_timeout", "ready_no_tunnel"})
+RESUME_POLL_S = 15.0
 
 # stages only move forward, so a relayed `stage=probing` line cannot drag the
 # rail back from loading to bootstrapping while progress stays at 60%
@@ -271,6 +281,90 @@ def _tunnel_view(st: dict) -> dict:
     return view
 
 
+_DOH_CACHE: dict[str, tuple[str, float]] = {}
+_DOH_LOCK = threading.Lock()
+_DOH_TTL_S = 120.0
+
+
+def _doh_resolve_trycloudflare(host: str, timeout: float = 4.0) -> str | None:
+    """Resolve a fresh *.trycloudflare.com hostname via Cloudflare DoH (1.1.1.1) when the
+    OS resolver has negative-cached NXDOMAIN during quick-tunnel DNS propagation."""
+    h = (host or "").strip().lower().rstrip(".")
+    if not h.endswith(".trycloudflare.com"):
+        return None
+    now = time.time()
+    with _DOH_LOCK:
+        hit = _DOH_CACHE.get(h)
+        if hit and now - hit[1] < _DOH_TTL_S:
+            return hit[0]
+    req = urllib.request.Request(
+        "https://1.1.1.1/dns-query?name=%s&type=A" % urllib.parse.quote(h),
+        headers={"Accept": "application/dns-json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+        for ans in data.get("Answer") or []:
+            if ans.get("type") == 1 and ans.get("data"):
+                ip = str(ans["data"]).strip()
+                with _DOH_LOCK:
+                    _DOH_CACHE[h] = (ip, time.time())
+                return ip
+    except Exception:
+        return None
+    return None
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPSConnection that dials a DoH-resolved IP while keeping full TLS SNI + cert verification."""
+    def __init__(self, host, port=None, resolved_ip: str | None = None, **kwargs):
+        super().__init__(host, port=port, **kwargs)
+        self._resolved_ip = resolved_ip
+
+    def connect(self):
+        if not self._resolved_ip:
+            return super().connect()
+        sock = socket.create_connection((self._resolved_ip, self.port), self.timeout, self.source_address)
+        if self._tunnel_host:
+            self.sock = sock
+            self._tunnel()
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+
+
+class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    def __init__(self, resolved_ip: str, context=None):
+        super().__init__(context=context)
+        self._resolved_ip = resolved_ip
+
+    def https_open(self, req):
+        ip = self._resolved_ip
+        return self.do_open(
+            lambda host, **kw: _PinnedHTTPSConnection(host, resolved_ip=ip, **kw),
+            req,
+            context=self._context,
+        )
+
+
+def urlopen_with_doh(req, timeout: float = 10.0):
+    """urllib.request.urlopen with Cloudflare 1.1.1.1 DoH fallback for *.trycloudflare.com
+    hosts when the local OS DNS cache returns gaierror (NXDOMAIN negative cache)."""
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.URLError as exc:
+        if not isinstance(getattr(exc, "reason", None), socket.gaierror):
+            raise
+        url = req.full_url if isinstance(req, urllib.request.Request) else str(req)
+        parts = urllib.parse.urlsplit(url)
+        host = (parts.hostname or "").lower()
+        if parts.scheme != "https" or not host.endswith(".trycloudflare.com"):
+            raise
+        ip = _doh_resolve_trycloudflare(host)
+        if not ip:
+            raise
+        opener = urllib.request.build_opener(_PinnedHTTPSHandler(ip, context=ssl.create_default_context()))
+        return opener.open(req, timeout=timeout)
+
+
 def _http_json(url: str, key: str | None = None, timeout: float = 10.0):
     """GET from the live endpoint -> (HTTP status or 0, parsed JSON or None, ms)."""
     req = urllib.request.Request(url)
@@ -278,7 +372,7 @@ def _http_json(url: str, key: str | None = None, timeout: float = 10.0):
         req.add_header("Authorization", "Bearer " + key)
     t0 = time.time()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urlopen_with_doh(req, timeout=timeout) as r:
             body = r.read()
             ms = (time.time() - t0) * 1000.0
             try:
@@ -515,6 +609,8 @@ class Control:
                                 runner=lambda argv, timeout: self._wsl_run(argv, timeout),
                                 log=self._log, on_connected=self._after_connect)
         self.started_here = False       # this process ran the job that holds the box
+        self.reusing_vm = False         # job targets an already-live VM (hot-swap or resumed apply)
+        self.saw_ready = False          # provision.py printed READY; awaiting tunnel verification
         self.charge_started = 0.0       # when this process took charge: job or adoption
         self.coupling = False
         self.no_adopt_until = 0.0
@@ -538,9 +634,15 @@ class Control:
         # If couple() then finds the box alive, it takes the entry over.
         self.stale = bool(self.ledger.get("open")) and not self.external
         # the endpoint that entry was for, so a `[?]` line for it is still ours
-        ep = (self.ledger.get("open") or {}).get("endpoint")
+        open_op = self.ledger.get("open") or {}
+        ep = open_op.get("endpoint")
         if ep and ENDPOINT_ID.match(ep):
             self.known_endpoint = ep
+        saved_idle = open_op.get("idle_stop_min")
+        if isinstance(saved_idle, int) and not isinstance(saved_idle, bool):
+            max_idle_min = max(360, int(round(self.max_session_h * 60)))
+            if 0 <= saved_idle <= max_idle_min:
+                self.idle_stop_min = saved_idle
         gpus_live, recipes_live = self._catalog_with_observed_rates()
         self.state = {
             "stage": "idle",
@@ -647,14 +749,52 @@ class Control:
             except Exception as exc:
                 self._log("!! ledger write failed: %r" % exc)
 
-    def _open_session(self, recipe: dict) -> None:
+    def _open_session(self, recipe: dict, endpoint: str | None = None) -> None:
         with self.lock:
             if self.ledger.get("open") and not self.stale:
                 return               # an adopted box: its entry already runs
             now = time.time()
-            self.ledger["open"] = {"start": now, "seen": now, "recipe": recipe["id"],
-                                   "cu_per_hour": recipe["cu_per_hour"]}
+            entry = {"start": now, "seen": now, "recipe": recipe["id"],
+                     "cu_per_hour": recipe["cu_per_hour"],
+                     "idle_stop_min": self.idle_stop_min}
+            if endpoint and ENDPOINT_ID.match(endpoint):
+                entry["endpoint"] = endpoint
+            self.ledger["open"] = entry
         self._save_ledger()
+
+    def _set_applying(self, recipe_id: str, endpoint: str | None, flush: bool,
+                      phase: str, started_at: float | None = None) -> None:
+        """Persist in-progress recipe apply metadata on ledger['open'] so a server
+        restart can pick up provisioning or resume watching bootstrap/serve."""
+        changed = False
+        with self.lock:
+            op = self.ledger.get("open")
+            if op is not None:
+                prev = op.get("applying") if isinstance(op.get("applying"), dict) else {}
+                ep = endpoint if (endpoint and ENDPOINT_ID.match(endpoint)) else (op.get("endpoint") or prev.get("endpoint"))
+                if ep and ENDPOINT_ID.match(ep):
+                    op["endpoint"] = ep
+                op["recipe"] = recipe_id
+                op["applying"] = {
+                    "recipe": recipe_id,
+                    "endpoint": ep,
+                    "flush": bool(flush),
+                    "phase": phase,
+                    "started_at": float(started_at or prev.get("started_at") or time.time()),
+                }
+                changed = True
+        if changed:
+            self._save_ledger()
+
+    def _clear_applying(self) -> None:
+        changed = False
+        with self.lock:
+            op = self.ledger.get("open")
+            if op is not None and "applying" in op:
+                op.pop("applying", None)
+                changed = True
+        if changed:
+            self._save_ledger()
 
     def _billed_until(self, op: dict) -> float:
         """Now -- or, for a session no running frontend opened, the last heartbeat
@@ -701,8 +841,58 @@ class Control:
 
     # ---- the contract ---------------------------------------------------- #
 
+    def _parse_idle_stop_min(self, raw) -> tuple[int, str | None]:
+        """Validate an optional idle auto-stop timeout in minutes.
+
+        0 disables idle auto-stop (the max_session_h ceiling still applies);
+        positive integers up to max(360, max_session_h * 60) set the idle window.
+        """
+        if raw is None or raw == "":
+            return self.idle_stop_min, None
+        if isinstance(raw, bool):
+            return self.idle_stop_min, "bad_idle_stop"
+        try:
+            if isinstance(raw, str):
+                s = raw.strip()
+                if not s:
+                    return self.idle_stop_min, None
+                fval = float(s)
+            elif isinstance(raw, (int, float)):
+                fval = float(raw)
+            else:
+                return self.idle_stop_min, "bad_idle_stop"
+            if not math.isfinite(fval) or int(fval) != fval:
+                return self.idle_stop_min, "bad_idle_stop"
+            mins = int(fval)
+        except Exception:
+            return self.idle_stop_min, "bad_idle_stop"
+        max_min = max(360, int(round(self.max_session_h * 60)))
+        if mins < 0 or mins > max_min:
+            return self.idle_stop_min, "bad_idle_stop"
+        return mins, None
+
+    def _apply_idle_stop_min_locked(self, minutes: int) -> bool:
+        """Update idle_stop_min under self.lock. Returns True if open ledger changed."""
+        mins = int(minutes)
+        self.idle_stop_min = mins
+        self.state["idle_stop_min"] = mins
+        led_changed = False
+        op = self.ledger.get("open")
+        if op is not None and op.get("idle_stop_min") != mins:
+            op["idle_stop_min"] = mins
+            led_changed = True
+        if self.state["stage"] == "ready" and op is not None:
+            idle = self._idle_now(time.time())
+            self.state["idle_left_s"] = (None if idle is None or self.idle_stop_min <= 0
+                                         else int(max(0, self.idle_stop_min * 60 - idle)))
+        elif mins <= 0:
+            self.state["idle_left_s"] = None
+        return led_changed
+
     def _idle_now(self, now: float):
         """Seconds idle, or None when this box gets no idle stop."""
+        if self.idle_stop_min <= 0:
+            return None
         policy = self.state.get("idle_policy")
         if policy == "off":
             return None
@@ -714,9 +904,13 @@ class Control:
     def _in_use(self, now: float) -> bool:
         """A chat inside the idle-stop window: the only reason to hold the box.
 
+        When idle_stop_min is 0 (disabled by the user), hold the VM alive via
+        keepalive/heartbeat until manual stop or max_session_h.
         With a server log that is anyone's chat; without one (policy "off") it is
         chat through this frontend, the only traffic it can see -- a box nobody
         uses through us is then left to Colab rather than held for hours."""
+        if self.idle_stop_min <= 0:
+            return True
         last = self.last_activity
         if self.state.get("idle_policy") == "server":
             last = max(last, self.server_last_request)
@@ -810,15 +1004,23 @@ class Control:
         }
 
     def select(self, recipe_id: str, confirm: bool = False, endpoint: str | None = None,
-               flush: bool = False) -> dict:
+               flush: bool = False, idle_stop_min=None) -> dict:
         recipe = next((r for r in RECIPES if r["id"] == recipe_id), None)
         if recipe is None:
             return {"ok": False, "code": "unknown_recipe"}
         ep = (endpoint or "").strip() or None
         if ep and not ENDPOINT_ID.match(ep):
             return {"ok": False, "code": "bad_endpoint"}
+        if idle_stop_min is not None and idle_stop_min != "":
+            parsed_idle, idle_err = self._parse_idle_stop_min(idle_stop_min)
+            if idle_err:
+                return {"ok": False, "code": idle_err}
+            explicit_idle = parsed_idle
+        else:
+            explicit_idle = None
         # judged on an answer: a Start pressed while the first look is still out waits
         colab = self.colab.settled(15)
+        led_changed = False
         with self.lock:
             stage = self.state["stage"]
             if stage == "attached":
@@ -832,6 +1034,14 @@ class Control:
                 # Carry over target endpoint from the pending confirmation card
                 if self.state["confirm"].get("recipe") == recipe["id"]:
                     ep = self.state["confirm"].get("existing_endpoint")
+            eff_idle = explicit_idle
+            if eff_idle is None and confirm and self.state.get("confirm"):
+                if self.state["confirm"].get("recipe") == recipe["id"]:
+                    c_idle = self.state["confirm"].get("idle_stop_min")
+                    if isinstance(c_idle, int) and not isinstance(c_idle, bool):
+                        eff_idle = c_idle
+            if eff_idle is None:
+                eff_idle = self.idle_stop_min
             hotswap = bool(stage == "ready" and ep)
             if stage == "ready" and not hotswap:
                 if self.state["live_model"] == recipe["model"] or self.state.get("adopted"):
@@ -872,7 +1082,7 @@ class Control:
                     "cu_left": round(left, 2),
                     "cu_left_after": round(left - need, 2),
                     "balance_real": bal.get("cu") is not None,
-                    "idle_stop_min": self.idle_stop_min,
+                    "idle_stop_min": eff_idle,
                     "max_session_h": self.max_session_h,
                     "existing_endpoint": ep,
                     "existing_hardware": (live_sess or {}).get("hardware"),
@@ -889,16 +1099,21 @@ class Control:
                 return {"ok": True, "code": "confirm_required", "warning": warn}
             # taken before the lock is released: a second confirmed select (another
             # tab, a double click) must find the stage busy, not start a second VM
+            led_changed = self._apply_idle_stop_min_locked(eff_idle)
             self.state.update(stage="requesting", confirm=None)
-        self.emit("ctrl", "info", "confirmed %s %s (%s · %s, %.2f CU/h, eta ~%d min%s)"
+        if led_changed:
+            self._save_ledger()
+        idle_lbl = "off" if eff_idle <= 0 else ("%d min" % eff_idle)
+        self.emit("ctrl", "info", "confirmed %s %s (%s · %s, %.2f CU/h, eta ~%d min, idle_stop=%s%s)"
                   % (("hotswap on " + ep) if hotswap else (("apply to " + ep) if ep else "start"),
                      recipe["id"], recipe["card"], recipe["model"],
-                     recipe["cu_per_hour"], recipe["eta_min"],
+                     recipe["cu_per_hour"], recipe["eta_min"], idle_lbl,
                      ", flush=1" if flush else ""))
         self.ack_alert()
         self._start_job(recipe, endpoint=ep, flush=bool(flush))
         return {"ok": True, "code": "started", "recipe": recipe["id"],
-                "endpoint": ep, "hotswap": hotswap, "flush": bool(flush)}
+                "endpoint": ep, "hotswap": hotswap, "flush": bool(flush),
+                "idle_stop_min": eff_idle}
 
     def cancel(self) -> dict:
         """Forget a pending confirmation. Nothing was started, so nothing is billed.
@@ -966,9 +1181,9 @@ class Control:
                 return {"ok": False, "code": "attached", "base": self.external}
             if colab is not None and colab["stage"] != "connected":
                 return {"ok": False, "code": "colab_setup", "stage": colab["stage"]}
-            if stage in ("requesting", "uploading", "bootstrapping", "stopping"):
+            if stage in ("requesting", "uploading", "stopping"):
                 return {"ok": False, "code": "busy", "stage": stage}
-            if stage == "loading" and why != "after_ready":
+            if stage in ("bootstrapping", "loading") and why != "after_ready":
                 return {"ok": False, "code": "busy", "stage": stage}
             self.coupling = True
             token = self.epoch
@@ -1090,6 +1305,8 @@ class Control:
             self.stage_started = time.time()
             self.stop_wanted = False
             self.started_here = True
+            self.reusing_vm = bool(endpoint)
+            self.saw_ready = False
             self.fake_vm_down = False
             self.last_activity = time.time()
             if endpoint and ENDPOINT_ID.match(endpoint):
@@ -1108,7 +1325,8 @@ class Control:
                               foot=_note("foot.billing", card=recipe["card"],
                                          cuph=recipe["cu_per_hour"]))
         if not keep_open:
-            self._open_session(recipe)
+            self._open_session(recipe, endpoint=endpoint)
+        self._set_applying(recipe["id"], endpoint, flush, "requesting", started_at=self.job_started)
         self._balance_soon()
         threading.Thread(target=self._beat, daemon=True).start()
         threading.Thread(target=self._run, args=(recipe, endpoint, flush), daemon=True).start()
@@ -1171,7 +1389,7 @@ class Control:
 
         if self.stop_wanted:
             return
-        if rc == 0 and self.state["stage"] == "ready":
+        if rc == 0 and (self.saw_ready or self.state["stage"] == "ready"):
             self._after_ready(recipe)
             return
         if rc == 0:
@@ -1191,17 +1409,38 @@ class Control:
         from the VM's files, the rest over the tunnel -- the same path as adoption."""
         if self.fake and not self.fake_vm:
             with self.lock:
+                self.state["stage"] = "ready"
+                self.state["progress"] = 100.0
                 self.state["endpoint"]["key"] = "sk-colabllm-rehearsal"
                 self.state["endpoint"]["key_pending"] = False
                 self.state["note"] = _note("ready")
+            self._clear_applying()
             return
         with self.lock:
             self.state["endpoint"]["key_pending"] = True
-        r = self.couple("after_ready")
+        r = {"ok": False, "code": "unreachable"}
+        for delay in (0, 3, 5, 8, 10, 12):
+            if delay:
+                if self.stop_wanted:
+                    return
+                time.sleep(delay)
+                if self.stop_wanted:
+                    return
+            r = self.couple("after_ready")
+            if r.get("code") == "coupled" or r.get("code") not in ("unreachable", "not_ready"):
+                break
+            self._log("[fe] waiting for tunnel DNS/edge to answer /health (%s) ..." % r.get("code"))
         with self.lock:
             self.state["endpoint"]["key_pending"] = False
+            still_loading = self.state["stage"] == "loading" and not self.stop_wanted
+            if r.get("code") != "coupled" and still_loading:
+                self.state["stage"] = "ready"
+                self.state["progress"] = 100.0
+                self.state["link"]["ok"] = False
+                self.state["note"] = _note("link.down", stage="ready")
         if r.get("code") != "coupled":
-            self._log("!! READY, but the rail could not couple (%s) -- chat will 503"
+            self._clear_applying()
+            self._log("!! READY, but the rail could not couple (%s) -- link loop will keep retrying"
                       % r.get("code"))
 
     def _run_down(self) -> None:
@@ -1229,6 +1468,7 @@ class Control:
         """Forget the box: whatever held it (a job, an adoption) no longer does."""
         self.epoch += 1
         self.started_here = False
+        self.reusing_vm = False
         self.charge_started = 0.0
         self.no_adopt_until = time.time() + NO_ADOPT_AFTER_STOP_S
         # known_endpoint stays: until Colab stops listing it, a `[?]` line with it is
@@ -1357,11 +1597,17 @@ class Control:
             status = self._download("/content/STATUS") or ""
             m = re.search(r"stage=(\S+)", status)
             found["stage"] = m.group(1) if m else (status.strip()[:60] or None)
+            found["status_raw"] = status.strip()[:240] or None
             m = re.search(r"url=(\S+)", status)
             if m:
                 found["url"] = m.group(1)
             if found.get("url") and not found.get("key"):
                 found["key"] = (self._download("/content/api-key.txt") or "").strip() or None
+            if not found.get("recipe"):
+                env_txt = self._download("/content/colabllm_env.sh", timeout=45) or ""
+                rm = re.search(r"""(?:^|\n)\s*(?:export\s+)?RECIPE=['"]?([A-Za-z0-9._/-]+)['"]?""", env_txt)
+                if rm:
+                    found["recipe"] = rm.group(1)
         return found
 
     def _vm_stage_now(self):
@@ -1400,7 +1646,7 @@ class Control:
                 return matched
         return runnable[0]
 
-    def _ensure_charge(self, ours: dict | None, server: dict | None, token=None):
+    def _ensure_charge(self, ours: dict | None, server: dict | None, token=None, hint: str | None = None):
         """A box we did not start has been billing since before we saw it: open
         its ledger entry from the VM's own uptime (at least the server's), not from
         the moment we noticed it -- but never from before the last entry closed,
@@ -1413,7 +1659,9 @@ class Control:
         age = min(machine.get("uptime_s") or (server or {}).get("uptime_s") or 0, 24 * 3600)
         source = ("vm_uptime" if machine.get("uptime_s")
                   else "server_uptime" if age else "adoption")
-        recipe = self._recipe_for(ours, server)
+        with self.lock:
+            open_hint = (self.ledger.get("open") or {}).get("recipe")
+        recipe = self._recipe_for(ours, server, hint=hint or (None if server else open_hint))
         with self.lock:
             if token is not None and token != self.epoch:
                 return None
@@ -1436,6 +1684,9 @@ class Control:
             if op:
                 self.stale = False             # it is this box: keep its entry going
                 op["seen"] = now
+                if hint and any(r["id"] == hint for r in RECIPES):
+                    op["recipe"] = recipe["id"]
+                    op["cu_per_hour"] = recipe["cu_per_hour"]
                 if op.get("adopted") and op.get("start_from") in ("adoption", "server_uptime") \
                         and age and start < op["start"] and source != op.get("start_from"):
                     op["start"], op["start_from"] = start, source      # learned its age
@@ -1523,9 +1774,58 @@ class Control:
                 # the VM told us, so the link loop recovers by itself once it
                 # resolves, instead of a READY rail that holds no key.
                 with self.lock:
-                    if self.state["stage"] == "ready" and (token is None or token == self.epoch):
+                    if self.state["stage"] in ("ready", "loading") and (token is None or token == self.epoch):
                         self.state["endpoint"].update(base=url + "/v1", key=key, key_pending=False)
-            self._note_vm(ours, vm_stage, reachable_url=None, token=token)
+            with self.lock:
+                cur_stage = self.state["stage"]
+                op = self.ledger.get("open") or {}
+                applying = dict(op.get("applying")) if isinstance(op.get("applying"), dict) else None
+                open_recipe = op.get("recipe")
+            now = time.time()
+            app_age = (now - float(applying.get("started_at") or 0)) if applying else None
+            app_ep = (applying or {}).get("endpoint")
+            app_ep_ok = (not app_ep) or (app_ep == ours.get("endpoint"))
+            if cur_stage in ("idle", "stopped", "failed"):
+                if vm_stage in VM_ACTIVE_STAGES or (
+                    vm_stage is None and applying and app_ep_ok
+                    and applying.get("phase") in ("bootstrapping", "loading")
+                    and app_age is not None and app_age < 120 * 60
+                ):
+                    hint = found.get("recipe") or (applying or {}).get("recipe") or open_recipe
+                    recipe = self._ensure_charge(ours, None, token, hint=hint)
+                    if recipe is None:
+                        return {"ok": False, "code": "superseded"}
+                    resumed = self._resume_apply(
+                        ours, recipe, vm_stage or (applying or {}).get("phase") or "probing",
+                        found=found, token=token, started_at=(applying or {}).get("started_at"),
+                    )
+                    if resumed:
+                        return {"ok": True, "code": "resumed", "stage": resumed, "recipe": recipe["id"]}
+                elif (
+                    vm_stage is None and not found.get("status_raw")
+                    and applying and app_ep_ok
+                    and applying.get("phase") in ("requesting", "uploading")
+                    and app_age is not None and app_age < 30 * 60
+                ):
+                    rid = applying.get("recipe")
+                    recipe = next((r for r in RECIPES if r["id"] == rid and r.get("runnable")), None)
+                    if recipe is not None:
+                        self._log("[fe] server restarted during %s of %s on %s -- resuming apply"
+                                  % (applying.get("phase"), recipe["id"], ours.get("endpoint") or self.session))
+                        ep_target = ours.get("endpoint") or app_ep
+                        flush_flag = bool(applying.get("flush"))
+                        def _restart_interrupted():
+                            with self.lock:
+                                if token is not None and token != self.epoch:
+                                    return
+                                if self.state["stage"] not in ("idle", "stopped", "failed"):
+                                    return
+                            self._start_job(recipe, endpoint=ep_target, flush=flush_flag)
+                        threading.Thread(target=_restart_interrupted, daemon=True).start()
+                        return {"ok": True, "code": "restarted_apply", "recipe": recipe["id"]}
+            if vm_stage in VM_FAIL_STAGES:
+                self._clear_applying()
+            self._note_vm(ours, vm_stage, reachable_url=None, token=token, hint=found.get("recipe"))
             return {"ok": False, "code": "unreachable" if url and key else "not_ready",
                     "stage": vm_stage}
         mcode, models, mms = _http_json(url + "/v1/models", key)
@@ -1540,14 +1840,15 @@ class Control:
             return {"ok": False, "code": "superseded"}
         return {"ok": True, "code": "coupled", "url": url}
 
-    def _note_vm(self, ours: dict, vm_stage, reachable_url, token=None) -> None:
+    def _note_vm(self, ours: dict, vm_stage, reachable_url, token=None, hint: str | None = None) -> None:
         """Our session is live but nothing answers: say what the VM is doing, and
         keep its cost on the rail -- it bills whether or not anything answers."""
-        if self._ensure_charge(ours, None, token) is None:
+        if self._ensure_charge(ours, None, token, hint=hint) is None:
             return                         # a stop or a new job got here first
         with self.lock:
-            self.state["vm"] = {"session": ours["name"], "hardware": ours["hardware"],
-                                "stage": vm_stage}
+            if self.state["stage"] not in ("bootstrapping", "loading"):
+                self.state["vm"] = {"session": ours["name"], "hardware": ours["hardware"],
+                                    "stage": vm_stage}
             if self.state["stage"] == "ready":
                 self.state["link"]["ok"] = False
                 self.state["note"] = _note("link.down", stage=vm_stage or "?")
@@ -1555,8 +1856,164 @@ class Control:
                 self.state["note"] = _note("vm.live", session=ours["name"],
                                            stage=vm_stage or "?")
 
+    def _recipe_wait_min(self, recipe: dict | None) -> float:
+        if not recipe:
+            return 75.0
+        env = recipe.get("env") or {}
+        if env.get("ENGINE") == "maya":
+            return 125.0
+        if str(env.get("STRATA_BUILD") or "") == "1" or (recipe.get("variant") or "GPU").upper() == "TPU":
+            return 85.0
+        return 75.0
+
+    def _resume_apply(self, ours: dict, recipe: dict, vm_stage: str, found: dict | None = None,
+                      token=None, started_at: float | None = None) -> str | None:
+        """Re-attach the rail to an in-progress bootstrap.sh / serve.sh already running on
+        the Colab VM (e.g. after a local server restart)."""
+        rail = VM_STAGES.get(vm_stage, "bootstrapping")
+        floor = STAGE_SPAN.get(rail, (14.0, 60.0))[0]
+        now = time.time()
+        with self.lock:
+            if token is not None and token != self.epoch:
+                return None
+            if self.state["stage"] not in ("idle", "stopped", "failed"):
+                return None
+            self.epoch += 1
+            watch_token = self.epoch
+            self.job_recipe = recipe
+            self.job_started = float(started_at) if started_at else now
+            self.stage_started = now
+            self.stop_wanted = False
+            self.reusing_vm = True
+            self.started_here = False
+            self.last_activity = now
+            self.stale = False
+            ep_url = (found or {}).get("url")
+            self.state.update(
+                stage=rail, progress=floor,
+                note=_note("vm", vm=vm_stage),
+                adopted=False, vm=None,
+                selected=recipe["id"], live_model=None, metrics=None,
+                confirm=None,
+                endpoint=dict(NO_ENDPOINT, base=(ep_url.rstrip("/") + "/v1") if ep_url else None),
+                link=dict(NO_LINK),
+                foot=_note("foot.billing", card=recipe["card"], cuph=recipe["cu_per_hour"]),
+            )
+        self._set_applying(recipe["id"], ours.get("endpoint"), False, rail, started_at=self.job_started)
+        self._log("[fe] resumed applying %s on %s (VM stage: %s -> %s)"
+                  % (recipe["id"], ours.get("endpoint") or self.session, vm_stage, rail))
+        threading.Thread(target=self._beat, daemon=True).start()
+        threading.Thread(target=self._resume_watch, args=(recipe, ours, watch_token), daemon=True).start()
+        return rail
+
+    def _resume_watch(self, recipe: dict, ours: dict, watch_token: int) -> None:
+        """Poll /content/STATUS via the Contents API until a resumed bootstrap/serve
+        reaches READY or fails, keeping the Colab kernel alive on long builds."""
+        wait_min = self._recipe_wait_min(recipe)
+        deadline = max(self.job_started + wait_min * 60.0, time.time() + 15.0 * 60.0)
+        last_vm_st = None
+        last_beat_at = time.time()
+        misses = 0
+
+        def _aborted() -> bool:
+            with self.lock:
+                return (self.stop_wanted or self.epoch != watch_token
+                        or self.state["stage"] not in ("bootstrapping", "loading"))
+
+        while time.time() < deadline:
+            if _aborted():
+                return
+            now = time.time()
+            # Keep the Colab kernel alive during long resumed builds (e.g. Strata/Maya > 20 min)
+            if not self.fake and now - last_beat_at >= HEARTBEAT_EVERY_S:
+                last_beat_at = now
+                threading.Thread(target=self._keep_alive, kwargs={"ping": True, "heartbeat": True},
+                                 daemon=True).start()
+            status_txt = None
+            if self.fake:
+                disc = self._discover()
+                if disc.get("stage"):
+                    status_txt = "stage=" + str(disc["stage"]) + ((" url=" + disc["url"]) if disc.get("url") else "")
+            else:
+                status_txt = self._download("/content/STATUS", timeout=45)
+            if _aborted():
+                return
+            if status_txt:
+                misses = 0
+                m = re.search(r"stage=(\S+)", status_txt)
+                u = re.search(r"\burl=(https?://\S+)", status_txt)
+                if u:
+                    with self.lock:
+                        if self.epoch == watch_token:
+                            self.state["endpoint"]["base"] = u.group(1).rstrip("/") + "/v1"
+                vm_st = m.group(1) if m else ""
+                if vm_st == "ready":
+                    self._set_stage("loading", _note("vm", vm="ready"))
+                    r = self.couple("after_ready")
+                    if r.get("code") == "coupled":
+                        self._clear_applying()
+                        return
+                    self.emit("ctrl", "debug", "resumed watch: stage=ready, waiting for tunnel (%s)" % r.get("code"))
+                elif vm_st in VM_FAIL_STAGES:
+                    log_file = "/content/tunnel.log" if vm_st == "ready_no_tunnel" else "/content/serve.log"
+                    if not self.fake:
+                        tail_txt = self._download(log_file, timeout=45) or ""
+                        for ln in tail_txt.splitlines()[-20:]:
+                            self._log("  " + ln)
+                    self._clear_applying()
+                    self._fail(_note("raw", text="VM reported stage=" + vm_st),
+                               "resumed apply failed (stage=%s)" % vm_st, vm_possible=False)
+                    return
+                elif vm_st in VM_STAGES:
+                    rail = VM_STAGES[vm_st]
+                    self._set_stage(rail, _note("vm", vm=vm_st))
+                    if vm_st != last_vm_st:
+                        last_vm_st = vm_st
+                        self._log("[up] stage: stage=%s" % vm_st)
+                elif not m:
+                    boot_txt = "" if self.fake else (self._download("/content/bootstrap.log", timeout=45) or "")
+                    if "BOOTSTRAP_FAILED" in boot_txt:
+                        for ln in boot_txt.splitlines()[-20:]:
+                            self._log("  " + ln)
+                        first = (status_txt.strip().splitlines() or ["bootstrap failed"])[0][:180]
+                        self._clear_applying()
+                        self._fail(_note("raw", text=first), "resumed bootstrap failed: " + first,
+                                   vm_possible=False)
+                        return
+            else:
+                misses += 1
+                if not self.fake:
+                    ep_txt = self._download("/content/endpoint.json", timeout=30)
+                    if ep_txt:
+                        try:
+                            ep_data = json.loads(ep_txt)
+                            if ep_data.get("url") and ep_data.get("key"):
+                                self._set_stage("loading", _note("vm", vm="ready"))
+                                r = self.couple("after_ready")
+                                if r.get("code") == "coupled":
+                                    self._clear_applying()
+                                    return
+                        except ValueError:
+                            pass
+                if misses >= 4:
+                    sessions = self._probe_sessions()
+                    if sessions is not None and not any(s.get("ours") for s in sessions):
+                        self._clear_applying()
+                        self._vm_gone(watch_token)
+                        return
+                    misses = 0
+            sleep_until = time.time() + RESUME_POLL_S
+            while time.time() < sleep_until:
+                if _aborted():
+                    return
+                time.sleep(min(1.0, max(0.05, sleep_until - time.time())))
+        if not _aborted():
+            self._clear_applying()
+            self._fail(_note("fail.exit", rc=7), "resumed apply timed out after %.0f min" % wait_min,
+                       vm_possible=False)
+
     def _take_charge(self, ours, url, key, ids, server, ms, why, token=None) -> bool:
-        recipe = self._ensure_charge(ours, server, token)
+        recipe = self._ensure_charge(ours, server, token, hint=(server or {}).get("recipe"))
         if recipe is None:
             return False                   # a stop or a new job got here first
         now = time.time()
@@ -1567,6 +2024,7 @@ class Control:
             prev_stage = self.state["stage"]
             adopted = not self.started_here
             moved = bool(old) and old != url + "/v1"
+            self.reusing_vm = False
             self.state.update(
                 stage="ready", progress=100.0, selected=recipe["id"],
                 live_model=(ids[0] if ids else recipe["model"]), adopted=adopted,
@@ -1586,6 +2044,7 @@ class Control:
             if why != "rediscover":
                 self.last_activity = max(self.last_activity, now)   # a fresh idle clock
             live_m = self.state["live_model"]
+        self._clear_applying()
         self._absorb_server(server, url)
         if why != "rediscover":
             self._balance_soon()
@@ -1923,6 +2382,7 @@ class Control:
 
     def _set_stage(self, stage: str, note=None) -> None:
         changed = None
+        save_led = False
         with self.lock:
             cur = self.state["stage"]
             # a late log line must not revive a job that is stopping or over
@@ -1941,6 +2401,16 @@ class Control:
             self.state["progress"] = max(self.state["progress"], floor)
             if note:
                 self.state["note"] = note
+            op = self.ledger.get("open")
+            if op is not None and isinstance(op.get("applying"), dict):
+                if stage == "ready":
+                    op.pop("applying", None)
+                    save_led = True
+                elif stage in ("uploading", "bootstrapping", "loading") and op["applying"].get("phase") != stage:
+                    op["applying"]["phase"] = stage
+                    save_led = True
+        if save_led:
+            self._save_ledger()
         if changed:
             self.emit("ctrl", "info", "stage: %s -> %s" % changed)
 
@@ -1967,6 +2437,7 @@ class Control:
             return self._set_stage("bootstrapping", _note("waiting"))
         if re.search(r"\] READY$", line):
             with self.lock:
+                self.saw_ready = True
                 self.state["progress"] = 99.0
                 # a fresh idle clock: the idle stop counts from the job's start until
                 # now, and a load slower than the idle window (a first pull, a slow
@@ -1976,7 +2447,8 @@ class Control:
                     # the rail shows this; it is the model the recipe asked for
                     self.state["live_model"] = self.job_recipe["model"]
                     self.state["selected"] = self.job_recipe["id"]
-            return self._set_stage("ready", _note("ready.fetching"))
+            # Stay in `loading` at 99% until _after_ready() confirms the tunnel answers 200.
+            return self._set_stage("loading", _note("ready.fetching"))
         m = re.search(r"stage:\s+stage=(\w+)", line)
         if m:
             # serve.sh writes the published address into STATUS -- the quick
@@ -2021,9 +2493,10 @@ class Control:
                 grown = floor + (ceil - floor) * min(
                     1.0, elapsed / STAGE_SECS.get(stage, 120.0))
                 self.state["progress"] = round(max(self.state["progress"], grown), 1)
-                overdue = time.time() - self.job_started > 75 * 60
+                max_s = self._recipe_wait_min(self.job_recipe) * 60.0
+                overdue = (not self.reusing_vm) and (time.time() - self.job_started > max_s)
             if overdue:
-                self._log("[fe] job ran past 75 min -- stopping")
+                self._log("[fe] job ran past %.0f min -- stopping" % (max_s / 60.0))
                 self.stop("job_timeout")
                 return
 
@@ -2058,7 +2531,7 @@ class Control:
                     self._save_ledger()
                 busy = self.coupling
             if stage == "ready" and op:
-                if idle is not None and idle > self.idle_stop_min * 60:
+                if idle is not None and self.idle_stop_min > 0 and idle > self.idle_stop_min * 60:
                     self._log("[fe] idle for %d min -- stopping the VM" % int(idle / 60))
                     self.stop("idle")
                 elif in_charge_h > self.max_session_h:
@@ -2645,6 +3118,10 @@ class Control:
         if mode == "waterfall":
             auto_cancel = True
 
+        idle_stop_min, idle_err = self._parse_idle_stop_min(body.get("idle_stop_min"))
+        if idle_err:
+            return {"ok": False, "code": idle_err}
+
         if not self.fake and not self.colab.ready():
             return {"ok": False, "code": "colab_setup", "stage": self.colab.snapshot().get("stage")}
 
@@ -2661,6 +3138,8 @@ class Control:
             mode=mode,
             auto_cancel_others=auto_cancel,
             targets=targets,
+            idle_stop_min=idle_stop_min,
+            max_session_h=self.max_session_h,
             min_cu_per_hour=round(min(cus), 2),
             max_cu_per_hour=round(max(cus), 2),
             total_cu_per_hour=round(sum(cus), 2),
@@ -2672,7 +3151,9 @@ class Control:
 
         now = time.time()
         started = []
+        led_changed = False
         with self.lock:
+            led_changed = self._apply_idle_stop_min_locked(idle_stop_min)
             self.vm_req_seq += 1
             group_id = "grp-%d-%s" % (self.vm_req_seq, secrets.token_hex(3))
             self.vm_req_groups[group_id] = {
@@ -2688,6 +3169,7 @@ class Control:
                     first,
                     id=req_id, group_id=group_id, mode="waterfall",
                     auto_cancel_others=True,
+                    idle_stop_min=idle_stop_min,
                     targets=list(targets), active_target_idx=0,
                     status="running", attempt=0, max_attempts=first["retries"],
                     delay_s=None, last_error=None, endpoint=None, granted_shape=None,
@@ -2703,6 +3185,7 @@ class Control:
                         spec,
                         id=req_id, group_id=group_id, mode=mode,
                         auto_cancel_others=auto_cancel,
+                        idle_stop_min=idle_stop_min,
                         targets=[spec], active_target_idx=0,
                         status="running", attempt=0, max_attempts=spec["retries"],
                         delay_s=None, last_error=None, endpoint=None, granted_shape=None,
@@ -2717,12 +3200,15 @@ class Control:
             self.state["vm_requests"] = running_list + done_list
             self._sync_vm_request_primary()
 
+        if led_changed:
+            self._save_ledger()
         label = " -> ".join("%s(%s)" % (t["accelerator"], t["shape"]) for t in targets)
         retries_lbl = "unlimited" if first["retries"] == 0 else str(first["retries"])
+        idle_lbl = "off" if idle_stop_min <= 0 else ("%d min" % idle_stop_min)
         self.emit("colab", "info",
-                  "custom VM strategy started [%s, auto_cancel=%s]: %s (retries=%s, backoff=%gs/%gs %s)"
+                  "custom VM strategy started [%s, auto_cancel=%s]: %s (retries=%s, backoff=%gs/%gs %s, idle_stop=%s)"
                   % (mode, auto_cancel, label, retries_lbl, first["backoff_s"],
-                     first["max_backoff_s"], first["backoff_mode"]))
+                     first["max_backoff_s"], first["backoff_mode"], idle_lbl))
         for entry, runner_targets in started:
             threading.Thread(
                 target=self._run_vm_request,
@@ -2734,6 +3220,7 @@ class Control:
             "code": "vm_request_started",
             "group_id": group_id,
             "mode": mode,
+            "idle_stop_min": idle_stop_min,
             "request": dict(started[0][0]),
             "requests": [dict(e) for e, _ in started],
         }
@@ -2764,6 +3251,23 @@ class Control:
         self.emit("colab", "info", "cancelled %d custom VM request(s): %s"
                   % (len(cancelled_ids), ", ".join(cancelled_ids)))
         return {"ok": True, "code": "vm_request_cancelled", "cancelled": cancelled_ids}
+
+    def dismiss_vm_request(self, req_id: str | None = None) -> dict:
+        dismissed_ids = []
+        with self.lock:
+            reqs = self.state.get("vm_requests") or []
+            kept = []
+            for r in reqs:
+                rid = r.get("id")
+                is_finished = r.get("status") != "running"
+                matches = not req_id or req_id == "all" or rid == req_id
+                if is_finished and matches:
+                    dismissed_ids.append(rid or str(r.get("finished_at") or ""))
+                else:
+                    kept.append(r)
+            self.state["vm_requests"] = kept
+            self._sync_vm_request_primary()
+        return {"ok": True, "code": "vm_request_dismissed", "dismissed": dismissed_ids}
 
     def _claim_group_win(self, req_id: str, group_id: str, acc: str, ep: str) -> tuple[bool, list]:
         """Claim a VM win for `req_id`. Returns (keep_vm, sibling_procs_to_terminate)."""

@@ -60,6 +60,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
 import threading
@@ -77,10 +78,11 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 try:
-    from control import Control as ProvisionControl, REGISTRY as RECIPE_REGISTRY
+    from control import Control as ProvisionControl, REGISTRY as RECIPE_REGISTRY, urlopen_with_doh
 except Exception as _exc:                        # pragma: no cover - import guard
     ProvisionControl = None
     RECIPE_REGISTRY = None
+    urlopen_with_doh = urllib.request.urlopen
     _CONTROL_IMPORT_ERROR = _exc
 
 import client_config
@@ -372,22 +374,39 @@ class Handler(BaseHTTPRequestHandler):
         meter = (Meter() if self.command == "POST"
                  and self.path.split("?")[0].endswith(("/chat/completions", "/responses")) else None)
         try:
-            with urllib.request.urlopen(req, timeout=ARGS.timeout) as resp:
+            try:
+                resp_cm = urlopen_with_doh(req, timeout=ARGS.timeout)
+            except urllib.error.URLError as first_err:
+                if not isinstance(getattr(first_err, "reason", None), socket.gaierror):
+                    raise
+                # Fresh *.trycloudflare.com DNS records can lag a couple seconds even on 1.1.1.1.
+                CONTROL.emit("proxy", "warn", "DNS miss on %s -- retrying in 2s" % self.path)
+                time.sleep(2.0)
+                resp_cm = urlopen_with_doh(req, timeout=ARGS.timeout)
+            with resp_cm as resp:
                 hdr_ms = (time.time() - t0) * 1000.0
                 ctype = resp.headers.get("Content-Type") or ""
                 is_sse = "text/event-stream" in ctype
                 CONTROL.emit("proxy", "debug", "<- %s %s %d (%s, hdr=%.0fms)"
                              % (self.command, self.path, resp.status, ctype.split(";")[0] or "-", hdr_ms))
                 self.send_response(resp.status)
+                has_cc = False
                 for k, v in resp.headers.items():
-                    if k.lower() in ("content-length", "transfer-encoding", "connection"):
+                    kl = k.lower()
+                    if kl in ("content-length", "transfer-encoding", "connection"):
                         continue
                     # api_server answers with `Access-Control-Allow-Origin: *`, which is
                     # right for a keyed endpoint and wrong here: this proxy adds the key
                     # itself, so passing it on would let any web page read /v1/* through us
-                    if k.lower().startswith("access-control-"):
+                    if kl.startswith("access-control-"):
                         continue
+                    if kl == "cache-control":
+                        has_cc = True
                     self.send_header(k, v)
+                if is_sse:
+                    if not has_cc:
+                        self.send_header("Cache-Control", "no-cache")
+                    self.send_header("X-Accel-Buffering", "no")
                 self.send_header("Connection", "close")
                 self.end_headers()
                 chunks = 0
@@ -431,7 +450,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             CONTROL.emit("proxy", "error", "upstream %s %s failed (%.2fs): %r"
                          % (self.command, self.path, time.time() - t0, e))
-            self._json(502, {"error": {"message": repr(e), "type": "upstream_error"}})
+            if isinstance(e, urllib.error.URLError) and isinstance(getattr(e, "reason", None), socket.gaierror):
+                msg = ("Tunnel hostname could not be resolved yet (Cloudflare quick-tunnel DNS "
+                       "may still be propagating) — wait a few seconds and retry.")
+            else:
+                msg = repr(e)
+            self._json(502, {"error": {"message": msg, "type": "upstream_error"}})
 
     # -- routes ------------------------------------------------------------
     def do_GET(self):
@@ -490,6 +514,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, [{"id": 0, "is_processing": busy}])
         if path == "/tools":
             return self._json(200, [])
+        if path == "/v1/stream":
+            # llama-server's background stream resume endpoint is not implemented by
+            # ColabLLM backends; answering 404 locally clears stale browser resume state
+            # immediately instead of returning 503 (retry loop) when idle or round-tripping.
+            return self._json(404, {"error": {"message": "stream resume not supported",
+                                              "type": "not_found"}})
         if path.startswith("/v1") or path.startswith("/models") or path == "/cors-proxy":
             return self._proxy()
         if path == "/healthz":
@@ -534,8 +564,10 @@ class Handler(BaseHTTPRequestHandler):
                 confirm=bool(body.get("confirm")),
                 endpoint=body.get("endpoint"),
                 flush=bool(body.get("flush")),
+                idle_stop_min=body.get("idle_stop_min"),
             )
-            status = {"unknown_recipe": 404, "bad_endpoint": 400, "busy": 409, "budget": 409,
+            status = {"unknown_recipe": 404, "bad_endpoint": 400, "bad_idle_stop": 400,
+                      "busy": 409, "budget": 409,
                       "placeholder": 409, "stop_first": 409, "stale_ledger": 409,
                       "colab_setup": 409, "colab_native": 409, "attached": 409}.get(res.get("code"), 200)
             return self._json(status, res)
@@ -556,7 +588,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 return self._json(400, {"error": {"message": "bad json"}})
             res = CONTROL.request_vm(body, confirm=bool(body.get("confirm")))
-            status = {"bad_accelerator": 400, "bad_retry_policy": 400,
+            status = {"bad_accelerator": 400, "bad_retry_policy": 400, "bad_idle_stop": 400,
                       "colab_setup": 409, "request_busy": 409,
                       "too_many_requests": 409}.get(res.get("code"), 200)
             return self._json(status, res)
@@ -567,6 +599,13 @@ class Handler(BaseHTTPRequestHandler):
                 body = {}
             req_id = body.get("id") if isinstance(body, dict) else None
             return self._json(200, CONTROL.cancel_vm_request(req_id=req_id))
+        if path == "/control/sessions/request/dismiss":
+            try:
+                body = json.loads(raw or b"{}") if raw else {}
+            except Exception:
+                body = {}
+            req_id = body.get("id") if isinstance(body, dict) else None
+            return self._json(200, CONTROL.dismiss_vm_request(req_id=req_id))
         if path == "/control/alert/ack":
             try:
                 body = json.loads(raw or b"{}") if raw else {}
@@ -663,6 +702,10 @@ class Handler(BaseHTTPRequestHandler):
             # WSL round trips take tens of seconds: answer now, let the rail watch
             threading.Thread(target=CONTROL.couple, args=("manual",), daemon=True).start()
             return self._json(200, {"ok": True, "code": "coupling"})
+        if path == "/v1/streams/lookup":
+            # Upstream llama.cpp WebUI probes this on every chat switch and tab focus;
+            # none of our backends maintain server-side stream registries.
+            return self._json(200, [])
         if path.startswith("/v1") or path.startswith("/models"):
             req_summary = ""
             if raw and (path.endswith("/chat/completions") or path.endswith("/responses")):

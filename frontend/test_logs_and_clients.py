@@ -732,11 +732,356 @@ class ServerRoutesSmokeTests(unittest.TestCase):
             self.assertNotIn("origin", hdrs)
             self.assertNotIn("referer", hdrs)
             self.assertFalse(any(k.startswith("sec-fetch-") for k in hdrs))
+
+            # /v1/streams/lookup answers 200 [] locally without proxying to backend
+            lreq = urllib.request.Request(
+                f"{base}/v1/streams/lookup",
+                data=b'{"conversation_ids":["conv-1"]}',
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(lreq, timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                self.assertEqual(json.loads(r.read().decode("utf-8")), [])
+
+            # /v1/stream answers 404 locally (never 503 retry loop)
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"{base}/v1/stream?conv_id=conv-1&from=0", timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
         finally:
             proc.terminate()
             proc.wait(timeout=3)
             stub.shutdown()
             stub.server_close()
+
+
+class VmRequestDismissTests(unittest.TestCase):
+    def test_dismiss_vm_request_removes_finished_and_keeps_running(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = control.Control(str(ROOT), fake=True, state_dir=tmp, persist_ledger=False)
+            c.state["vm_requests"] = [
+                {"id": "req-1", "status": "running", "accelerator": "A100"},
+                {"id": "req-2", "status": "cancelled", "accelerator": "G4", "finished_at": 100.0},
+                {"id": "req-3", "status": "succeeded", "accelerator": "A100", "finished_at": 101.0},
+            ]
+            c._sync_vm_request_primary()
+
+            # Dismissing a running request is a no-op
+            res_run = c.dismiss_vm_request("req-1")
+            self.assertEqual(res_run["dismissed"], [])
+            self.assertEqual([r["id"] for r in c.state["vm_requests"]], ["req-1", "req-2", "req-3"])
+
+            # Dismissing a finished request removes only that entry
+            res_one = c.dismiss_vm_request("req-2")
+            self.assertEqual(res_one["dismissed"], ["req-2"])
+            self.assertEqual([r["id"] for r in c.state["vm_requests"]], ["req-1", "req-3"])
+
+            # Dismissing all removes remaining finished entries but keeps running
+            res_all = c.dismiss_vm_request("all")
+            self.assertEqual(res_all["dismissed"], ["req-3"])
+            self.assertEqual([r["id"] for r in c.state["vm_requests"]], ["req-1"])
+            self.assertEqual(c.state["vm_request"]["id"], "req-1")
+
+            # Once no running requests remain, dismissing clears vm_request primary too
+            c.state["vm_requests"][0]["status"] = "failed"
+            c.dismiss_vm_request("req-1")
+            self.assertEqual(c.state["vm_requests"], [])
+            self.assertIsNone(c.state["vm_request"])
+
+
+class ResumeApplyOnRestartTests(unittest.TestCase):
+    def _make_offline_control(self, tmp: str):
+        orig_probe = control.Control._probe_cli
+        control.Control._probe_cli = lambda self: None
+        try:
+            c = control.Control(str(ROOT), fake=False, state_dir=tmp, persist_ledger=True)
+        finally:
+            control.Control._probe_cli = orig_probe
+        c.colab.settled = lambda timeout=15: {"stage": "connected"}
+        c.colab.ready = lambda: True
+        c._keep_alive = lambda *a, **kw: None
+        c._balance_soon = lambda: None
+        return c
+
+    def test_startup_couple_resumes_bootstrapping_and_reaches_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Seed ledger as if the previous server process was restarted mid-apply
+            led_path = Path(tmp) / "ledger.json"
+            led_path.write_text(json.dumps({
+                "closed_cu": 0.0,
+                "entries": [],
+                "open": {
+                    "start": time.time() - 300,
+                    "seen": time.time() - 5,
+                    "recipe": "a100-40g/qwen38-fn-strata",
+                    "cu_per_hour": 8.16,
+                    "endpoint": "gpu-a100-s-test123456",
+                },
+            }), encoding="utf-8")
+
+            old_poll = control.RESUME_POLL_S
+            control.RESUME_POLL_S = 0.05
+            try:
+                c = self._make_offline_control(tmp)
+                c._probe_sessions = lambda: [{
+                    "name": "colabllm",
+                    "endpoint": "gpu-a100-s-test123456",
+                    "hardware": "A100",
+                    "shape": "Standard",
+                    "ours": True,
+                }]
+                vm_files = {
+                    "/content/endpoint.json": None,
+                    "/content/STATUS": "stage=runtime",
+                    "/content/colabllm_env.sh": "export RECIPE=a100-40g/qwen38-fn-strata\n",
+                }
+                c._download = lambda remote, timeout=100.0: vm_files.get(remote)
+
+                res = c.couple("startup")
+                self.assertTrue(res["ok"])
+                self.assertEqual(res["code"], "resumed")
+                self.assertEqual(res["stage"], "bootstrapping")
+                self.assertEqual(res["recipe"], "a100-40g/qwen38-fn-strata")
+                self.assertEqual(c.state["stage"], "bootstrapping")
+                self.assertEqual(c.state["selected"], "a100-40g/qwen38-fn-strata")
+
+                # Advance VM stage to loading
+                vm_files["/content/STATUS"] = "stage=loading"
+                for _ in range(40):
+                    if c.state["stage"] == "loading":
+                        break
+                    time.sleep(0.05)
+                self.assertEqual(c.state["stage"], "loading")
+
+                # Advance VM stage to ready with a healthy stub endpoint
+                old_http = control._http_json
+                def fake_http(url, key=None, timeout=10.0):
+                    if url.endswith("/health"):
+                        return 200, {"status": "ok"}, 5.0
+                    if url.endswith("/v1/models"):
+                        return 200, {"data": [{"id": "qwen3.8-flash-next-iq3_s"}]}, 5.0
+                    if url.endswith("/v1/status"):
+                        return 200, {"recipe": "a100-40g/qwen38-fn-strata"}, 5.0
+                    return 404, None, 5.0
+                control._http_json = fake_http
+                try:
+                    vm_files["/content/endpoint.json"] = json.dumps({
+                        "url": "https://resume-test.trycloudflare.com",
+                        "key": "sk-colabllm-testkey123456",
+                        "recipe": "a100-40g/qwen38-fn-strata",
+                    })
+                    vm_files["/content/STATUS"] = "stage=ready url=https://resume-test.trycloudflare.com"
+                    for _ in range(60):
+                        if c.state["stage"] == "ready":
+                            break
+                        time.sleep(0.05)
+                    self.assertEqual(c.state["stage"], "ready")
+                    self.assertEqual(c.state["selected"], "a100-40g/qwen38-fn-strata")
+                    self.assertIsNone((c.ledger.get("open") or {}).get("applying"))
+                finally:
+                    control._http_json = old_http
+            finally:
+                control.RESUME_POLL_S = old_poll
+
+    def test_startup_couple_restarts_interrupted_upload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            led_path = Path(tmp) / "ledger.json"
+            led_path.write_text(json.dumps({
+                "closed_cu": 0.0,
+                "entries": [],
+                "open": {
+                    "start": time.time() - 60,
+                    "seen": time.time() - 5,
+                    "recipe": "a100-40g/qwen38-fn-strata",
+                    "cu_per_hour": 8.16,
+                    "endpoint": "gpu-a100-s-test999999",
+                    "applying": {
+                        "recipe": "a100-40g/qwen38-fn-strata",
+                        "endpoint": "gpu-a100-s-test999999",
+                        "flush": True,
+                        "phase": "uploading",
+                        "started_at": time.time() - 30,
+                    },
+                },
+            }), encoding="utf-8")
+
+            c = self._make_offline_control(tmp)
+            c._probe_sessions = lambda: [{
+                "name": "colabllm",
+                "endpoint": "gpu-a100-s-test999999",
+                "hardware": "A100",
+                "shape": "Standard",
+                "ours": True,
+            }]
+            c._download = lambda remote, timeout=100.0: None
+            launched = []
+            c._start_job = lambda recipe, endpoint=None, flush=False: launched.append((recipe["id"], endpoint, flush))
+
+            res = c.couple("startup")
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["code"], "restarted_apply")
+            for _ in range(30):
+                if launched:
+                    break
+                time.sleep(0.05)
+            self.assertEqual(launched, [("a100-40g/qwen38-fn-strata", "gpu-a100-s-test999999", True)])
+
+
+class TunnelDnsFallbackTests(unittest.TestCase):
+    def test_urlopen_with_doh_falls_back_on_trycloudflare_gaierror(self):
+        orig_urlopen = control.urllib.request.urlopen
+        orig_doh = control._doh_resolve_trycloudflare
+        orig_opener = control.urllib.request.build_opener
+        opened = []
+
+        def fake_urlopen(req, timeout=10.0):
+            raise control.urllib.error.URLError(socket.gaierror(8, "nodename nor servname"))
+
+        class DummyOpener:
+            def open(self, req, timeout=10.0):
+                opened.append((req.full_url, timeout))
+                return "ok-via-doh"
+
+        control.urllib.request.urlopen = fake_urlopen
+        control._doh_resolve_trycloudflare = lambda host, timeout=4.0: "104.16.231.132"
+        control.urllib.request.build_opener = lambda *handlers: DummyOpener()
+        try:
+            req = control.urllib.request.Request("https://abc-def.trycloudflare.com/health")
+            self.assertEqual(control.urlopen_with_doh(req, timeout=7.0), "ok-via-doh")
+            self.assertEqual(opened, [("https://abc-def.trycloudflare.com/health", 7.0)])
+
+            # Non-trycloudflare hosts must NOT use the DoH fallback
+            req2 = control.urllib.request.Request("https://example.invalid/health")
+            with self.assertRaises(control.urllib.error.URLError):
+                control.urlopen_with_doh(req2, timeout=7.0)
+        finally:
+            control.urllib.request.urlopen = orig_urlopen
+            control._doh_resolve_trycloudflare = orig_doh
+            control.urllib.request.build_opener = orig_opener
+
+    def test_after_ready_waits_for_tunnel_before_marking_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            orig_probe = control.Control._probe_cli
+            orig_sleep = control.time.sleep
+            control.Control._probe_cli = lambda self: None
+            control.time.sleep = lambda s: None
+            try:
+                c = control.Control(str(ROOT), fake=False, state_dir=tmp, persist_ledger=False)
+                c.job_recipe = control.RECIPES[0]
+                c.state["stage"] = "loading"
+                c._absorb("[up 10:10:51] READY")
+                # Must stay in loading at 99% until couple("after_ready") verifies the tunnel
+                self.assertEqual(c.state["stage"], "loading")
+                self.assertEqual(c.state["progress"], 99.0)
+                self.assertTrue(c.saw_ready)
+
+                attempts = []
+                def fake_couple(why="manual"):
+                    attempts.append(why)
+                    if len(attempts) < 3:
+                        return {"ok": False, "code": "unreachable"}
+                    c.state["stage"] = "ready"
+                    c.state["progress"] = 100.0
+                    return {"ok": True, "code": "coupled"}
+                c.couple = fake_couple
+                c._after_ready(control.RECIPES[0])
+                self.assertEqual(attempts, ["after_ready", "after_ready", "after_ready"])
+                self.assertEqual(c.state["stage"], "ready")
+            finally:
+                control.Control._probe_cli = orig_probe
+                control.time.sleep = orig_sleep
+
+
+class IdleStopSettingTests(unittest.TestCase):
+    def _make_ctrl(self, tmp, persist_ledger=False):
+        orig_probe = control.Control._probe_cli
+        control.Control._probe_cli = lambda self: None
+        try:
+            c = control.Control(str(ROOT), fake=True, state_dir=tmp,
+                                persist_ledger=persist_ledger, idle_stop_min=20)
+        finally:
+            control.Control._probe_cli = orig_probe
+        return c
+
+    def test_request_vm_sets_idle_stop_min_and_validates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self._make_ctrl(tmp)
+            c._run_vm_request = lambda *a, **kw: None
+            # Preview includes chosen idle_stop_min without mutating live setting yet
+            prev = c.request_vm({"accelerator": "G4", "shape": "st", "idle_stop_min": 90}, confirm=False)
+            self.assertTrue(prev["ok"])
+            self.assertEqual(prev["code"], "confirm_required")
+            self.assertEqual(prev["warning"]["idle_stop_min"], 90)
+            self.assertEqual(c.idle_stop_min, 20)
+
+            # Confirm applies idle_stop_min immediately and records it on the request
+            go = c.request_vm({"accelerator": "G4", "shape": "st", "idle_stop_min": 90}, confirm=True)
+            self.assertTrue(go["ok"])
+            self.assertEqual(go["idle_stop_min"], 90)
+            self.assertEqual(c.idle_stop_min, 90)
+            self.assertEqual(c.state["idle_stop_min"], 90)
+            self.assertEqual(go["request"]["idle_stop_min"], 90)
+
+            # Setting 0 disables idle auto-stop while keeping keepalive holding active
+            off = c.request_vm({"accelerator": "A100", "shape": "hm", "idle_stop_min": 0}, confirm=True)
+            self.assertTrue(off["ok"])
+            self.assertEqual(c.idle_stop_min, 0)
+            self.assertEqual(c.state["idle_stop_min"], 0)
+            now = time.time()
+            c.last_activity = now - 7200
+            self.assertIsNone(c._idle_now(now))
+            self.assertTrue(c._in_use(now))
+
+            # Invalid values are rejected with bad_idle_stop
+            for bad in (-1, 9999, "abc", True, 12.5):
+                r = c.request_vm({"accelerator": "G4", "idle_stop_min": bad}, confirm=False)
+                self.assertFalse(r["ok"], f"expected failure for {bad!r}")
+                self.assertEqual(r["code"], "bad_idle_stop")
+
+    def test_select_sets_and_carries_over_idle_stop_min(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self._make_ctrl(tmp)
+            c.colab.settled = lambda timeout=15: {"stage": "connected"}
+            started = []
+            c._start_job = lambda recipe, endpoint=None, flush=False: started.append((recipe["id"], c.idle_stop_min))
+            runnable = next(r for r in control.RECIPES if r["runnable"])
+
+            # Invalid value rejected
+            bad = c.select(runnable["id"], confirm=False, idle_stop_min=-5)
+            self.assertFalse(bad["ok"])
+            self.assertEqual(bad["code"], "bad_idle_stop")
+
+            # Preview with explicit idle_stop_min=75
+            prev = c.select(runnable["id"], confirm=False, idle_stop_min=75)
+            self.assertTrue(prev["ok"])
+            self.assertEqual(prev["code"], "confirm_required")
+            self.assertEqual(prev["warning"]["idle_stop_min"], 75)
+            self.assertEqual(c.idle_stop_min, 20)
+
+            # Confirm without repeating idle_stop_min carries over 75 from pending confirmation
+            go = c.select(runnable["id"], confirm=True)
+            self.assertTrue(go["ok"])
+            self.assertEqual(go["idle_stop_min"], 75)
+            self.assertEqual(c.idle_stop_min, 75)
+            self.assertEqual(started, [(runnable["id"], 75)])
+
+    def test_open_ledger_restores_idle_stop_min_across_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_path = Path(tmp) / "ledger.json"
+            ledger_path.write_text(json.dumps({
+                "closed_cu": 0.0,
+                "sessions": [],
+                "open": {
+                    "start": time.time() - 60,
+                    "seen": time.time(),
+                    "recipe": control.RECIPES[0]["id"],
+                    "cu_per_hour": 5.0,
+                    "idle_stop_min": 120,
+                },
+            }), encoding="utf-8")
+            c = self._make_ctrl(tmp, persist_ledger=True)
+            self.assertEqual(c.idle_stop_min, 120)
+            self.assertEqual(c.state["idle_stop_min"], 120)
 
 
 if __name__ == "__main__":

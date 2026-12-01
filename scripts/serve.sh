@@ -113,6 +113,19 @@ else
   done
 fi
 
+if [[ -n "$URL" ]]; then
+  say "waiting for tunnel DNS/edge to answer /health ($URL) ..."
+  for _ in $(seq 1 15); do
+    tcode=$(curl -fsS -o /dev/null -w '%{http_code}' -m 5 "$URL/health" 2>/dev/null || true)
+    if [[ "$tcode" == "200" ]]; then
+      say "tunnel /health answered 200"
+      break
+    fi
+    pgrep -f '/content/cloudflared' >/dev/null 2>&1 || break
+    sleep 3
+  done
+fi
+
 # Everything the frontend needs to couple, in one file: it is fetched with a single
 # `colab download` (the contents API -- `colab exec` goes through the kernel and can
 # hang). Written before STATUS says ready, so a reader never sees a stale URL.
