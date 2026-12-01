@@ -936,6 +936,122 @@
         "tool_call_parser": "hermes",
         "reasoning_parser": "qwen3"
       }
+    },
+    {
+      "id": "deepseek-v41-flash-coder",
+      "name": "DeepSeek-V4.1-Flash Coder",
+      "short": "GSQ Coder 1b · DSpark",
+      "params": "763B MoE (192/384 pruned, 6 active + 196B Engram)",
+      "quant": "GSQ-RCO Coder IQ2_XXS (1.05 bpw eff. / 2.06 bpw kept) + IQ4_NL Engram + DSpark Q8_0",
+      "engine": "llamacpp",
+      "repo": "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF",
+      "branch": "main",
+      "revision": "54229d38d588a66d1c6cff08af7b281b9326c656",
+      "dir": "/content/models/ds41-flash-coder",
+      "served_id": "deepseek-v4.1-flash-coder",
+      "bytes": 191667980608,
+      "native_ctx": 1048576,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 32,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index (~32 on upstream DeepSeek-V4.1-Flash-1017); Coder expert-pruned quant retains 94.8% SWE-bench Verified (77.0 vs 81.2) and 98.7% LiveCodeBench v6 (88.6 vs 89.7) while trading off non-code general knowledge"
+        }
+      },
+      "llamacpp": {
+        "tag": "b12897",
+        "bin_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12897/llama-b12897-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "bin_sha256": "86c4b2bfc32d5295113a175c6c97efd37cb023b8d230078acba9ea432fffc8d8",
+        "cudart_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12897/cudart-llama-b12897-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "cudart_sha256": "6666db1dc87af8059c86c6f9855d207d7182f7d410eec255bfd7507c02d17893",
+        "quant": "IQ2_XXS",
+        "shard_subdir": "IQ2_XXS",
+        "shard_prefix": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-IQ2_XXS",
+        "shard_count": 6,
+        "engram_file": "DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+        "engram_shard": "00006",
+        "mmproj_file": "mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf",
+        "min_disk_gib": 182,
+        "min_vram_gib": 88,
+        "context": 131072,
+        "slots": 2,
+        "max_predict": 16384,
+        "ubatch": 2048,
+        "kv_k": "q8_0",
+        "kv_v": "q8_0",
+        "moe_cache_mib": 0,
+        "threads": "auto",
+        "reasoning_effort": "50",
+        "dspark": true,
+        "dspark_repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+        "dspark_revision": "dfcee0ec8d6b874c6663eca0fc55d90ab32534c8",
+        "dspark_file": "dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+        "dspark_sha256": "6ba6ac1b331c540691a209e7fc97dec2a24e295acb1e755c84c7d24a4373927a",
+        "dspark_n_max": 3
+      }
+    },
+    {
+      "id": "deepseek-v41-flash-iq1m",
+      "name": "DeepSeek-V4.1-Flash",
+      "short": "GSQ IQ1_M · DSpark",
+      "params": "763B MoE (384 experts, 6 active + 196B Engram)",
+      "quant": "GSQ-RCO IQ1_M (1.75 bpw, unpruned) + IQ4_NL Engram + DSpark Q8_0",
+      "engine": "llamacpp",
+      "repo": "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF",
+      "branch": "main",
+      "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd",
+      "dir": "/content/models/ds41-flash-iq1m",
+      "served_id": "deepseek-v4.1-flash-iq1m",
+      "bytes": 239293399392,
+      "native_ctx": 1048576,
+      "vision": false,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 32,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index (~32 on upstream DeepSeek-V4.1-Flash-1017); ISTA-DASLab GSQ-RCO IQ1_M retains 98.7% base task average (AIME25 100.0, GPQA-D 88.38, LiveCodeBench v6 88.57)"
+        }
+      },
+      "llamacpp": {
+        "tag": "b12897",
+        "bin_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12897/llama-b12897-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "bin_sha256": "86c4b2bfc32d5295113a175c6c97efd37cb023b8d230078acba9ea432fffc8d8",
+        "cudart_url": "https://github.com/ggml-org/llama.cpp/releases/download/b12897/cudart-llama-b12897-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "cudart_sha256": "6666db1dc87af8059c86c6f9855d207d7182f7d410eec255bfd7507c02d17893",
+        "quant": "IQ1_M",
+        "shard_subdir": "",
+        "shard_prefix": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M",
+        "shard_count": 6,
+        "engram_file": "DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+        "engram_shard": "00006",
+        "mmproj_file": "mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf",
+        "shm_shards": "00002,00003",
+        "min_disk_gib": 155,
+        "min_vram_gib": 88,
+        "min_shm_gib": 75,
+        "context": 65536,
+        "slots": 2,
+        "max_predict": 16384,
+        "ubatch": 2048,
+        "kv_k": "q8_0",
+        "kv_v": "q8_0",
+        "moe_cache_mib": 70000,
+        "threads": "auto",
+        "reasoning_effort": "50",
+        "dspark": true,
+        "dspark_repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+        "dspark_revision": "dfcee0ec8d6b874c6663eca0fc55d90ab32534c8",
+        "dspark_file": "dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+        "dspark_sha256": "6ba6ac1b331c540691a209e7fc97dec2a24e295acb1e755c84c7d24a4373927a",
+        "dspark_n_max": 2
+      }
     }
   ],
   "recipes": [
@@ -1522,6 +1638,67 @@
         "vision": {"v": false, "measured": true, "src": "GLM-5.3-Flash on Project Maya is text-only"},
         "responses_api": {"v": true, "measured": true, "src": "Project Maya v1.1.86 serve/server.py exposes /v1/chat/completions, /v1/responses, and /v1/messages"},
         "eta_min": {"v": 19, "unit": "min", "measured": false, "src": "alesha-pro cold start ~18-20 min (sm_120 build ~87s + 153.8 GiB download + ~10s zero-copy pack + ~7.5 min cold load)"}
+      }
+    },
+    {
+      "id": "g4/deepseek-v41-flash-coder",
+      "gpu": "g4",
+      "model": "deepseek-v41-flash-coder",
+      "status": "unmeasured",
+      "eta_min": 13,
+      "env": {
+        "LLAMACPP_CONTEXT": 131072,
+        "LLAMACPP_KV_K": "q8_0",
+        "LLAMACPP_KV_V": "q8_0",
+        "LLAMACPP_DSPARK": 1,
+        "LLAMACPP_VISION": 1,
+        "LLAMACPP_REASONING_EFFORT": "50"
+      },
+      "why": {
+        "en": "DeepSeek-V4.1-Flash-1017 GSQ-RCO Coder (763B -> 192/384 pruned experts) on G4 via prebuilt llama.cpp b12897. All 67.2 GiB of transformer weights fit 100% in RTX PRO 6000 95.6 GiB VRAM alongside DSpark Q8_0 drafter, vision mmproj, and 131K unified 2-slot KV cache (86.6 GiB VRAM); the 103 GiB Engram table warms into host RAM via O_DIRECT in ~9.7 min, delivering 96-106 tok/s sustained (138 tok/s peak) decode and 844 tok/s prefill on live Colab G4.",
+        "zh": "通过预编译 llama.cpp b12897 在 G4 上运行 DeepSeek-V4.1-Flash-1017 GSQ-RCO Coder（剪枝至 192/384 专家）。67.2 GiB 骨干权重、DSpark 加速、视觉模块及 131K 双槽 KV 全部常驻 95.6 GiB 显存（实测 86.6 GiB），103 GiB Engram 通过 O_DIRECT 后台预热进主机内存（约 9.7 分钟），Colab G4 实测持续生成 96-106 tok/s（峰值 138 tok/s），预填充 844 tok/s。"
+      },
+      "facts": {
+        "weights": {"v": 178.5, "unit": "GiB", "measured": true, "src": "191,667,980,608 B total on /content: 67.17 GiB backbone + 103.00 GiB IQ4_NL Engram + 0.91 GiB vision mmproj (ISTA-DASLab@54229d38) + 7.43 GiB DSpark Q8_0 (unsloth@dfcee0ec)"},
+        "engine_version": {"v": "b12897", "measured": true, "src": "ggml-org/llama.cpp b12897 prebuilt Ubuntu x64 CUDA 12.8 binary (SHA-256 verified, zero compile)"},
+        "prefill_tps": {"v": 844.4, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-01, llama.cpp b12897, warm 103 GiB Engram RAM cache): task 1270 596 tokens in 705.8 ms (844.4 tok/s); cold Engram before RAM warm-up ~11-45 tok/s"},
+        "decode_tps": {"v": 104.8, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-01, llama.cpp b12897, -np 2 --kv-unified 131K q8_0, DSpark Q8_0 n_max=3, warm O_DIRECT Engram RAM cache): 96.1-106.3 tok/s sustained across 2,675-5,192 tok turns (task 2468: 104.8 tok/s over 5,192 tok; task 5118: 106.3 tok/s; task 2233: 138.0 tok/s peak, 65-88% draft accept); cold Engram before warm-up ~30-33 tok/s"},
+        "vram_mib": {"v": 86647, "measured": true, "src": "measured via nvidia-smi / status_proxy on live Colab G4 (2026-12-01): 86,647 / 97,887 MiB (67.2 GiB backbone + 7.4 GiB DSpark + 0.9 GiB mmproj + 131K q8_0 2-slot unified KV)"},
+        "context": {"v": 131072, "measured": true, "src": "131K verified live (-np 2 --kv-unified, q8_0 KV cache) on Colab G4; override via LLAMACPP_CONTEXT"},
+        "vision": {"v": true, "measured": false, "src": "mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf loaded live (capabilities: completion, multimodal); image prompt not yet smoke-tested"},
+        "responses_api": {"v": true, "measured": false, "src": "llama-server b12897 exposes /v1/chat/completions (verified live), /v1/responses, tool calling (--jinja), and reasoning effort"},
+        "eta_min": {"v": 13, "unit": "min", "measured": true, "src": "measured on live Colab G4 (2026-12-01): 618s HF Xet download (178.5 GiB) + ~170s cold load = ~13.1 min to ready (plus 580s background O_DIRECT Engram RAM warm)"}
+      }
+    },
+    {
+      "id": "g4/deepseek-v41-flash-iq1m",
+      "gpu": "g4",
+      "model": "deepseek-v41-flash-iq1m",
+      "status": "unmeasured",
+      "eta_min": 13,
+      "env": {
+        "LLAMACPP_CONTEXT": 65536,
+        "LLAMACPP_KV_K": "q8_0",
+        "LLAMACPP_KV_V": "q8_0",
+        "LLAMACPP_MOE_CACHE_MIB": 70000,
+        "LLAMACPP_DSPARK": 1,
+        "LLAMACPP_VISION": 0,
+        "LLAMACPP_REASONING_EFFORT": "50"
+      },
+      "why": {
+        "en": "Full unpruned 763B DeepSeek-V4.1-Flash-1017 GSQ-RCO IQ1_M (all 384 experts, 98.7% base recovery) on G4 via llama.cpp b12897. Splits shards 2-3 (72.7 GiB) into /dev/shm tmpfs so /content disk uses only 150.2 GiB, keeps experts in 176.9 GiB RAM with a 70 GiB VRAM hot-expert cache (--moe-cache-mib) + DSpark Q8_0 (90.7 GiB VRAM). Measured live on Colab G4: 38.9-45.8 tok/s decode (86.1 tok/s 3s peak, 82.5% draft accept) and 944 tok/s prefill.",
+        "zh": "完整未剪枝 763B DeepSeek-V4.1-Flash-1017 GSQ-RCO IQ1_M（保留全部 384 专家，98.7% 基准恢复率）。通过 /dev/shm 拆分 2 个分片（72.7 GiB）使 /content 仅占 150.2 GiB，结合 70 GiB 显存热专家缓存（--moe-cache-mib）与 DSpark 加速（实测显存 90.7 GiB）。Colab G4 实测生成 38.9-45.8 tok/s（3 秒峰值 86.1 tok/s），预填充 944 tok/s。"
+      },
+      "facts": {
+        "weights": {"v": 150.2, "unit": "GiB", "measured": true, "src": "150.18 GiB on /content disk (shards 1,4,5 + 103.00 GiB Engram + 7.43 GiB DSpark Q8_0) + 72.68 GiB shards 2-3 in /dev/shm tmpfs = 222.86 GiB total (ISTA-DASLab@65d53bc8 + unsloth@dfcee0ec)"},
+        "engine_version": {"v": "b12897", "measured": true, "src": "ggml-org/llama.cpp b12897 prebuilt Ubuntu x64 CUDA 12.8 binary with --moe-cache-mib and draft-dspark"},
+        "prefill_tps": {"v": 944.0, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-01, llama.cpp b12897, -ub 2048 -fa on): task 1623 1,922 prompt tokens in 2,036 ms (944.0 tok/s)"},
+        "decode_tps": {"v": 45.8, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-01, llama.cpp b12897, --moe-cache-mib 70000 + DSpark Q8_0): 38.9 tok/s (task 815, 1,910 tok, 68.6% draft accept) -> 45.8 tok/s warmed MoE cache (task 1623, 1,359 tok, 82.5% draft accept, 86.1 tok/s 3s peak); Engram stays lazy disk mmap because /dev/shm shards reserve RAM"},
+        "vram_mib": {"v": 90749, "measured": true, "src": "measured via nvidia-smi / status_proxy on live Colab G4 (2026-12-01): 90,287 idle / 90,749 active of 97,887 MiB (dense/attn + 70 GiB --moe-cache-mib + 7.4 GiB DSpark + 64K 2-slot unified KV)"},
+        "context": {"v": 65536, "measured": true, "src": "64K verified live (-np 2 --kv-unified, q8_0 KV cache) on Colab G4; override via LLAMACPP_CONTEXT"},
+        "vision": {"v": false, "measured": false, "src": "vision off by default on IQ1_M to preserve disk/VRAM headroom (set LLAMACPP_VISION=1 to include 0.91 GiB mmproj)"},
+        "responses_api": {"v": true, "measured": false, "src": "llama-server b12897 exposes /v1/chat/completions (verified live), /v1/responses, tool calling (--jinja), and reasoning effort"},
+        "eta_min": {"v": 13, "unit": "min", "measured": true, "src": "measured on live Colab G4 (2026-12-01): 536s HF Xet download (222.9 GiB split across /dev/shm + /content) + 170s cold load + tunnel ready = 12.5 min total"}
       }
     },
     {

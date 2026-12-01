@@ -64,16 +64,54 @@ PY
 command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=name,driver_version,compute_cap --format=csv,noheader | sed 's/^/  /' || true
 
 # ---------------------------------------------------- optional model cache flush
+stop_active_servers() {
+  local pats=(
+    'api_serve[r].py'
+    'serve/serve[r].py --engine strata'
+    'vllm serv[e]'
+    'project-may[a]'
+    'llama-serve[r]'
+    'status_prox[y].py'
+    'cloudflare[d]'
+    'llamacpp_war[m]_bg'
+    'dd if=/content/model[s]/'
+  )
+  local pids=() pat p i
+  for pat in "${pats[@]}"; do
+    while IFS= read -r p; do
+      [ -n "$p" ] && [ "$p" != "$$" ] && pids+=("$p")
+    done < <(pgrep -f "$pat" 2>/dev/null || true)
+  done
+  [ "${#pids[@]}" -eq 0 ] && return 0
+
+  _any_alive() {
+    local x s
+    for x in "${pids[@]}"; do
+      kill -0 "$x" 2>/dev/null || continue
+      s=$(ps -o stat= -p "$x" 2>/dev/null | tr -d ' ')
+      [[ -n "$s" && "$s" != Z* ]] && return 0
+    done
+    return 1
+  }
+
+  for p in "${pids[@]}"; do kill -TERM "$p" 2>/dev/null || true; done
+  for i in $(seq 1 "${STOP_TERM_WAIT:-8}"); do
+    _any_alive || return 0
+    sleep 1
+  done
+  say "server process(es) did not exit after SIGTERM; escalating to SIGKILL"
+  for p in "${pids[@]}"; do kill -KILL "$p" 2>/dev/null || true; done
+  for i in $(seq 1 "${STOP_KILL_WAIT:-15}"); do
+    _any_alive || return 0
+    sleep 1
+  done
+}
+
 if [ "${FLUSH_MODELS:-0}" = "1" ]; then
   say "FLUSH_MODELS=1: stopping active servers and clearing cached model weights"
   status "stage=flushing"
-  pkill -f 'api_serve[r].py' 2>/dev/null || true
-  pkill -f 'serve/serve[r].py --engine strata' 2>/dev/null || true
-  pkill -f 'vllm serv[e]' 2>/dev/null || true
-  pkill -f 'project-may[a]' 2>/dev/null || true
-  pkill -f 'cloudflare[d]' 2>/dev/null || true
-  sleep 2
-  rm -rf /content/exl3 /content/models /content/strata-data /content/Maya-data/models "${HF_HOME:-$HOME/.cache/huggingface}/hub"
+  stop_active_servers
+  rm -rf /content/exl3 /content/models /content/strata-data /content/Maya-data/models /dev/shm/colabllm-gguf "${HF_HOME:-$HOME/.cache/huggingface}/hub"
   df -h /content | tail -n 1 | sed 's/^/  disk after flush: /' || true
 fi
 
@@ -89,6 +127,9 @@ elif [ "${ENGINE:-exl3}" = "strata" ]; then
 elif [ "${ENGINE:-exl3}" = "vllm" ]; then
   . /content/vllm.sh
   vllm_install || fail "vLLM install (see the lines above)"
+elif [ "${ENGINE:-exl3}" = "llamacpp" ]; then
+  . /content/llamacpp.sh
+  llamacpp_install || fail "llama.cpp install (see the lines above)"
 else
 # ------------------------------------ ExLlamaV3: the runtime, then the weights
 
@@ -163,7 +204,15 @@ fixed="RECIPE ENGINE VARIANT MODEL_ID MODEL_DIR MODEL_REPO MODEL_REVISION CACHE_
        MAYA_DFLASH_REPO MAYA_DFLASH_REVISION MAYA_DFLASH_FILE MAYA_DFLASH_SHA256
        VLLM_PKG VLLM_DEVICE VLLM_DTYPE VLLM_TP_SIZE VLLM_ATTENTION_BACKEND VLLM_MAX_LEN VLLM_GPU_UTIL
        VLLM_KV_DTYPE VLLM_MAX_SEQS VLLM_MAX_BATCHED_TOKENS VLLM_PREFIX_CACHE VLLM_TOOL_PARSER
-       VLLM_REASONING_PARSER VLLM_TRUST_REMOTE_CODE VLLM_EXTRA_ARGS"
+       VLLM_REASONING_PARSER VLLM_TRUST_REMOTE_CODE VLLM_EXTRA_ARGS
+       LLAMACPP_DIR LLAMACPP_TAG LLAMACPP_BIN_URL LLAMACPP_BIN_SHA256 LLAMACPP_CUDART_URL LLAMACPP_CUDART_SHA256
+       LLAMACPP_QUANT LLAMACPP_SHARD_SUBDIR LLAMACPP_SHARD_PREFIX LLAMACPP_SHARD_COUNT
+       LLAMACPP_ENGRAM_FILE LLAMACPP_ENGRAM_SHARD LLAMACPP_MMPROJ_FILE LLAMACPP_SHM_SHARDS
+       LLAMACPP_MIN_DISK_GIB LLAMACPP_MIN_VRAM_GIB LLAMACPP_MIN_SHM_GIB
+       LLAMACPP_CONTEXT LLAMACPP_SLOTS LLAMACPP_MAX_PREDICT LLAMACPP_UBATCH LLAMACPP_KV_K LLAMACPP_KV_V
+       LLAMACPP_MOE_CACHE_MIB LLAMACPP_THREADS LLAMACPP_REASONING_EFFORT LLAMACPP_VISION
+       LLAMACPP_DSPARK LLAMACPP_DSPARK_REPO LLAMACPP_DSPARK_REVISION LLAMACPP_DSPARK_FILE
+       LLAMACPP_DSPARK_SHA256 LLAMACPP_DSPARK_N_MAX LLAMACPP_EXTRA_ARGS"
 {
   for k in $fixed; do printf '%s=%q\n' "$k" "${!k-}"; done
   # and whatever else the recipe carries (EXL3_VISION_PINNED, ...), as up.sh wrote it

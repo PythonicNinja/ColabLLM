@@ -37,8 +37,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGISTRY = os.environ.get("RECIPES_FILE") or os.path.join(HERE, os.pardir, "recipes.json")
 STATUSES = ("verified", "unmeasured", "placeholder")
-# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, or vLLM
-ENGINES = ("exl3", "strata", "maya", "vllm")
+# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, vLLM, or llama.cpp
+ENGINES = ("exl3", "strata", "maya", "vllm", "llamacpp")
 DEFAULT = "a100-40g/qwen38-27b"
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # What the VM keeps besides the recipe's own keys, when the caller sets them: they are
@@ -166,6 +166,51 @@ def validate(reg: dict) -> list:
                     out.append("model %s: vllm.max_model_len must be an integer >= 4096" % m.get("id"))
                 if "gpu_memory_utilization" in v and (isinstance(v["gpu_memory_utilization"], bool) or not isinstance(v["gpu_memory_utilization"], (int, float)) or not (0.2 <= float(v["gpu_memory_utilization"]) <= 0.98)):
                     out.append("model %s: vllm.gpu_memory_utilization must be between 0.2 and 0.98" % m.get("id"))
+        if m.get("engine") == "llamacpp":
+            if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
+                out.append("model %s: llamacpp model revision must be a pinned 40-character commit" % m.get("id"))
+            lc = m.get("llamacpp") or {}
+            if not isinstance(lc, dict):
+                out.append("model %s: llamacpp config must be a JSON object" % m.get("id"))
+            else:
+                for key, pat in (
+                    ("tag", r"b[0-9]+$"),
+                    ("bin_url", r"https://\S+\.tar\.gz$"),
+                    ("bin_sha256", r"[0-9a-f]{64}$"),
+                    ("cudart_url", r"https://\S+\.tar\.gz$"),
+                    ("cudart_sha256", r"[0-9a-f]{64}$"),
+                    ("quant", r"[A-Za-z0-9_.-]+$"),
+                    ("shard_prefix", r"[A-Za-z0-9_.-]+$"),
+                ):
+                    if not re.fullmatch(pat, str(lc.get(key, ""))):
+                        out.append("model %s: llamacpp.%s missing or malformed" % (m.get("id"), key))
+                for key in ("shard_count", "min_disk_gib", "min_vram_gib"):
+                    val = lc.get(key)
+                    if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+                        out.append("model %s: llamacpp.%s must be a positive integer" % (m.get("id"), key))
+                native_ctx = m.get("native_ctx")
+                ctx = lc.get("context")
+                if (isinstance(native_ctx, bool) or not isinstance(native_ctx, int) or native_ctx <= 0
+                        or isinstance(ctx, bool) or not isinstance(ctx, int)
+                        or ctx < 4096 or ctx > native_ctx):
+                    out.append("model %s: llamacpp.context must be an integer from 4096 through native_ctx" % m.get("id"))
+                if "moe_cache_mib" in lc:
+                    mc = lc["moe_cache_mib"]
+                    if isinstance(mc, bool) or not isinstance(mc, int) or mc < 0:
+                        out.append("model %s: llamacpp.moe_cache_mib must be a non-negative integer" % m.get("id"))
+                if "min_shm_gib" in lc:
+                    ms = lc["min_shm_gib"]
+                    if isinstance(ms, bool) or not isinstance(ms, int) or ms < 0:
+                        out.append("model %s: llamacpp.min_shm_gib must be a non-negative integer" % m.get("id"))
+                if lc.get("dspark_repo") or lc.get("dspark_file"):
+                    for key, pat in (
+                        ("dspark_repo", r"[\w.-]+/[\w.-]+$"),
+                        ("dspark_revision", r"[0-9a-f]{40}$"),
+                        ("dspark_file", r"[\w./-]+\.gguf$"),
+                        ("dspark_sha256", r"[0-9a-f]{64}$"),
+                    ):
+                        if not re.fullmatch(pat, str(lc.get(key, ""))):
+                            out.append("model %s: llamacpp.%s missing or malformed" % (m.get("id"), key))
         # bootstrap.sh keeps one pack per directory (its .colabllm-revision marker)
         if m.get("dir") in dirs:
             out.append("models %s and %s share %s" % (dirs[m["dir"]], m.get("id"), m["dir"]))
@@ -292,6 +337,47 @@ def launch_env(reg: dict, rid: str) -> dict:
             env["VLLM_TRUST_REMOTE_CODE"] = 1
         if v.get("extra_args"):
             env["VLLM_EXTRA_ARGS"] = v["extra_args"]
+    elif m.get("engine") == "llamacpp":
+        lc = m.get("llamacpp") or {}
+        env.update({
+            "LLAMACPP_TAG": lc["tag"],
+            "LLAMACPP_BIN_URL": lc["bin_url"],
+            "LLAMACPP_BIN_SHA256": lc["bin_sha256"],
+            "LLAMACPP_CUDART_URL": lc["cudart_url"],
+            "LLAMACPP_CUDART_SHA256": lc["cudart_sha256"],
+            "LLAMACPP_QUANT": lc["quant"],
+            "LLAMACPP_SHARD_SUBDIR": lc.get("shard_subdir", ""),
+            "LLAMACPP_SHARD_PREFIX": lc["shard_prefix"],
+            "LLAMACPP_SHARD_COUNT": lc["shard_count"],
+            "LLAMACPP_ENGRAM_FILE": lc.get("engram_file", ""),
+            "LLAMACPP_ENGRAM_SHARD": lc.get("engram_shard", ""),
+            "LLAMACPP_MMPROJ_FILE": lc.get("mmproj_file", ""),
+            "LLAMACPP_SHM_SHARDS": lc.get("shm_shards", ""),
+            "LLAMACPP_MIN_DISK_GIB": lc["min_disk_gib"],
+            "LLAMACPP_MIN_VRAM_GIB": lc["min_vram_gib"],
+            "LLAMACPP_MIN_SHM_GIB": lc.get("min_shm_gib", 0),
+            "LLAMACPP_CONTEXT": lc["context"],
+            "LLAMACPP_SLOTS": lc.get("slots", 2),
+            "LLAMACPP_MAX_PREDICT": lc.get("max_predict", 16384),
+            "LLAMACPP_UBATCH": lc.get("ubatch", 2048),
+            "LLAMACPP_KV_K": lc.get("kv_k", "q8_0"),
+            "LLAMACPP_KV_V": lc.get("kv_v", "q8_0"),
+            "LLAMACPP_MOE_CACHE_MIB": lc.get("moe_cache_mib", 0),
+            "LLAMACPP_THREADS": lc.get("threads", "auto"),
+            "LLAMACPP_REASONING_EFFORT": lc.get("reasoning_effort", "50"),
+            "LLAMACPP_VISION": 1 if m.get("vision") else 0,
+            "LLAMACPP_DSPARK": 1 if lc.get("dspark") else 0,
+        })
+        if lc.get("dspark_repo"):
+            env.update({
+                "LLAMACPP_DSPARK_REPO": lc["dspark_repo"],
+                "LLAMACPP_DSPARK_REVISION": lc["dspark_revision"],
+                "LLAMACPP_DSPARK_FILE": lc["dspark_file"],
+                "LLAMACPP_DSPARK_SHA256": lc["dspark_sha256"],
+                "LLAMACPP_DSPARK_N_MAX": lc.get("dspark_n_max", 3),
+            })
+        if lc.get("extra_args"):
+            env["LLAMACPP_EXTRA_ARGS"] = lc["extra_args"]
     env.update(r.get("env") or {})
     return {k: _scalar(v) for k, v in env.items()}
 

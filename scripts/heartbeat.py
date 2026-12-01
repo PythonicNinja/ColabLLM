@@ -67,11 +67,17 @@ def _colabllm_heartbeat():
     up = read("/proc/uptime").split()
     beat["uptime_s"] = int(float(up[0])) if up else None
 
-    rows = sh("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total,"
+    rows = sh("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,"
               "temperature.gpu,power.draw --format=csv,noheader,nounits || true").splitlines()
     parts = [p.strip() for p in rows[0].split(",")] if rows else []
-    beat["gpu"] = (dict(zip(("util_pct", "mem_used_mib", "mem_total_mib", "temp_c", "power_w"),
-                            map(num, parts))) if len(parts) == 5 else None)
+    if len(parts) == 6:
+        beat["gpu"] = dict(
+            name=parts[0],
+            **dict(zip(("util_pct", "mem_used_mib", "mem_total_mib", "temp_c", "power_w"),
+                       map(num, parts[1:]))),
+        )
+    else:
+        beat["gpu"] = None
 
     mem = {}
     for line in read("/proc/meminfo").splitlines():
@@ -81,13 +87,16 @@ def _colabllm_heartbeat():
     beat["ram"] = ({"used_gib": round((mem["MemTotal"] - (mem.get("MemAvailable") or 0)) / 2 ** 20, 1),
                     "total_gib": round(mem["MemTotal"] / 2 ** 20, 1)} if mem.get("MemTotal") else None)
     try:
-        beat["disk_free_gib"] = round(shutil.disk_usage("/content").free / 2 ** 30, 1)
+        du = shutil.disk_usage("/content")
+        beat["disk_free_gib"] = round(du.free / 2 ** 30, 1)
+        beat["disk_total_gib"] = round(du.total / 2 ** 30, 1)
     except OSError:
         beat["disk_free_gib"] = None
+        beat["disk_total_gib"] = None
 
     # the model server, from inside the VM: no tunnel in the way
-    # ours (api_server.py), Strata/Maya, or vLLM (GPU/TPU)
-    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata|vllm serve'"))}
+    # ours (api_server.py), Strata/Maya, vLLM (GPU/TPU), or llama.cpp
+    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata|vllm serve|llama-server'"))}
     code, _, ms = http("http://127.0.0.1:%d/health" % port)
     server.update(health=code, ms=ms)
     key = read("/content/api-key.txt")

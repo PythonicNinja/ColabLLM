@@ -30,7 +30,7 @@ dev_mock: ## Run in rehearsal mode (no Colab VM rented, 0 CU billed)
 
 check: ## Validate recipes.json and VM shell scripts
 	@PY=$$(test -x "$(VENV_PY)" && echo "$(VENV_PY)" || echo "python3"); \
-	$$PY scripts/recipe.py check && bash -n scripts/vllm.sh scripts/bootstrap.sh scripts/serve.sh
+	$$PY scripts/recipe.py check && bash -n scripts/vllm.sh scripts/bootstrap.sh scripts/serve.sh scripts/llamacpp.sh
 
 test: ## Run offline unit test suites (scripts + frontend)
 	@PY=$$(test -x "$(VENV_PY)" && echo "$(VENV_PY)" || echo "python3"); \

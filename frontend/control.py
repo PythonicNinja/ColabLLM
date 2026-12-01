@@ -624,6 +624,9 @@ class Control:
         self.sessions_failed = False
         self.absent_since = None        # first listing without our box, since the last with it
         self.downing = False            # `down` is running: nothing new may start meanwhile
+        self.restarting_server = False  # `restart_server` is bouncing serve.sh on live VM
+        self.active_tasks: dict[str, dict] = {}
+        self.task_seq = 0
         # Bumped by every stop, job start and let-go: a coupling that began before one
         # of those must not write its (now stale) findings over what happened since.
         self.epoch = 0
@@ -930,6 +933,8 @@ class Control:
             st["ledger_open"] = op is not None
             st["coupling"] = self.coupling
             st["downing"] = self.downing
+            st["restarting_server"] = self.restarting_server
+            st["active_tasks_count"] = len(self.active_tasks)
             bal = self.state.get("balance") or {}
             # Colab's own rate when this box is the account's only assignment; the
             # recipe's figure otherwise (Colab's rate is for the whole account)
@@ -1204,6 +1209,282 @@ class Control:
                     self.state["note"] = before
 
     # ---- helpers the HTTP layer needs ------------------------------------ #
+
+    @staticmethod
+    def _machine_from_heartbeat(data: dict) -> dict | None:
+        """Convert scripts/heartbeat.py JSON into the state['machine'] schema used by the UI."""
+        if not isinstance(data, dict):
+            return None
+        raw_g = data.get("gpu")
+        raw_ram = data.get("ram")
+        disk_free = data.get("disk_free_gib")
+        disk_total = data.get("disk_total_gib")
+        if not raw_g and not raw_ram and disk_free is None:
+            return None
+        gpu = None
+        if isinstance(raw_g, dict):
+            gpu = {
+                "name": raw_g.get("name") or "GPU",
+                "used_mib": raw_g.get("mem_used_mib"),
+                "total_mib": raw_g.get("mem_total_mib"),
+                "util_pct": raw_g.get("util_pct"),
+                "temp_c": raw_g.get("temp_c"),
+                "power_w": raw_g.get("power_w"),
+            }
+        ram = dict(raw_ram) if isinstance(raw_ram, dict) else None
+        disk = ({"free_gib": disk_free, "total_gib": disk_total}
+                if disk_free is not None else None)
+        return {"gpu": gpu, "ram": ram, "disk": disk, "local": False, "source": "heartbeat"}
+
+    # ---- live inference tasks, llama-server slots, and server restart ---- #
+
+    def register_task(self, method: str, path: str, model: str = "", stream: bool = False,
+                      msgs: int = 0, tools: int = 0) -> str:
+        with self.lock:
+            self.task_seq += 1
+            tid = "task-%d" % self.task_seq
+            self.active_tasks[tid] = {
+                "id": tid,
+                "method": method,
+                "path": path.split("?")[0],
+                "model": model or (self.state.get("live_model") or ""),
+                "stream": bool(stream),
+                "msgs": int(msgs or 0),
+                "tools": int(tools or 0),
+                "started_at": time.time(),
+                "chunks": 0,
+                "bytes_out": 0,
+                "phase": "waiting",
+                "killing": False,
+                "_abort": None,
+            }
+            return tid
+
+    def attach_task_abort(self, task_id: str, abort_fn) -> None:
+        fire = False
+        with self.lock:
+            t = self.active_tasks.get(task_id)
+            if t is None:
+                return
+            t["_abort"] = abort_fn
+            if t.get("killing"):
+                fire = True
+        if fire and callable(abort_fn):
+            try:
+                abort_fn()
+            except Exception:
+                pass
+
+    def update_task(self, task_id: str, chunks: int | None = None,
+                    bytes_out: int | None = None, phase: str | None = None) -> None:
+        with self.lock:
+            t = self.active_tasks.get(task_id)
+            if t is None:
+                return
+            if chunks is not None:
+                t["chunks"] = chunks
+            if bytes_out is not None:
+                t["bytes_out"] = bytes_out
+            if phase is not None:
+                t["phase"] = phase
+
+    def is_task_killing(self, task_id: str) -> bool:
+        with self.lock:
+            t = self.active_tasks.get(task_id)
+            return bool(t and t.get("killing"))
+
+    def finish_task(self, task_id: str) -> None:
+        with self.lock:
+            self.active_tasks.pop(task_id, None)
+
+    def kill_task(self, task_id: str) -> dict:
+        tid = str(task_id or "").strip()
+        abort_fn = None
+        with self.lock:
+            t = self.active_tasks.get(tid)
+            if t is None:
+                return {"ok": False, "code": "unknown_task", "id": tid}
+            t["killing"] = True
+            t["phase"] = "killing"
+            abort_fn = t.get("_abort")
+        if callable(abort_fn):
+            try:
+                abort_fn()
+            except Exception:
+                pass
+        self.emit("proxy", "warn", "killed active task %s" % tid)
+        return {"ok": True, "code": "task_killed", "id": tid}
+
+    def _live_root(self) -> tuple[str | None, str | None]:
+        """Return (root_url_without_v1, api_key) when stage is ready/attached, else (None, None)."""
+        with self.lock:
+            stage = self.state["stage"]
+            ep = self.state["endpoint"]
+            raw = ep.get("base") or ep.get("url") or (self.external if stage == "attached" else "") or ""
+            key = ep.get("key")
+        if stage not in ("ready", "attached") or not raw:
+            return None, None
+        return _root_of(raw), key
+
+    def fetch_slots(self, timeout: float = 4.0) -> tuple[list[dict], bool]:
+        """Query llama-server GET /slots when a live endpoint answers it; returns (slots, supported)."""
+        root, key = self._live_root()
+        if not root:
+            return [], False
+        code, body, _ = _http_json(root + "/slots", key, timeout=timeout)
+        if code != 200 or not isinstance(body, list):
+            return [], False
+        out = []
+        for s in body:
+            if not isinstance(s, dict):
+                continue
+            nt_list = s.get("next_token")
+            nt = nt_list[0] if isinstance(nt_list, list) and nt_list and isinstance(nt_list[0], dict) else {}
+            out.append({
+                "id": s.get("id"),
+                "id_task": s.get("id_task"),
+                "is_processing": bool(s.get("is_processing")),
+                "n_ctx": s.get("n_ctx"),
+                "n_prompt_tokens": s.get("n_prompt_tokens"),
+                "n_prompt_tokens_processed": s.get("n_prompt_tokens_processed"),
+                "n_decoded": nt.get("n_decoded"),
+                "n_remain": nt.get("n_remain"),
+                "speculative": bool(s.get("speculative")),
+            })
+        return out, True
+
+    def get_tasks(self, include_slots: bool = True) -> dict:
+        now = time.time()
+        with self.lock:
+            tasks = []
+            for t in self.active_tasks.values():
+                item = {k: v for k, v in t.items() if not k.startswith("_")}
+                item["elapsed_s"] = round(max(0.0, now - float(t.get("started_at") or now)), 1)
+                tasks.append(item)
+            restarting = self.restarting_server
+        tasks.sort(key=lambda x: x.get("started_at", 0))
+        slots, slots_ok = self.fetch_slots() if include_slots else ([], False)
+        return {
+            "ok": True,
+            "tasks": tasks,
+            "slots": slots,
+            "slots_supported": slots_ok,
+            "restarting_server": restarting,
+        }
+
+    def erase_slot(self, slot_id) -> dict:
+        if isinstance(slot_id, bool):
+            return {"ok": False, "code": "bad_slot"}
+        try:
+            sid = int(slot_id)
+        except Exception:
+            return {"ok": False, "code": "bad_slot"}
+        if sid < 0 or sid > 64:
+            return {"ok": False, "code": "bad_slot"}
+        root, key = self._live_root()
+        if not root:
+            return {"ok": False, "code": "not_ready"}
+        req = urllib.request.Request(
+            f"{root}/slots/{sid}?action=erase", data=b"{}", method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        if key:
+            req.add_header("Authorization", "Bearer " + key)
+        try:
+            with urlopen_with_doh(req, timeout=8.0) as r:
+                raw = r.read().decode("utf-8", "replace")
+                try:
+                    detail = json.loads(raw)
+                except ValueError:
+                    detail = raw[:200]
+                self.emit("ctrl", "info", "erased KV cache on slot %d" % sid)
+                return {"ok": True, "code": "slot_erased", "slot": sid, "detail": detail}
+        except urllib.error.HTTPError as e:
+            return {"ok": False, "code": "slot_erase_failed", "status": e.code}
+        except Exception as e:
+            return {"ok": False, "code": "slot_erase_failed", "error": repr(e)}
+
+    def abort_vm_tasks(self, vm_req_id: str | None = None) -> dict:
+        """Ask VM-side status_proxy.py to close stuck loopback socket(s) to the model server."""
+        root, key = self._live_root()
+        if not root:
+            return {"ok": False, "code": "not_ready"}
+        payload = {"id": vm_req_id} if vm_req_id else {"all": True}
+        req = urllib.request.Request(
+            f"{root}/v1/colabllm/abort",
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        if key:
+            req.add_header("Authorization", "Bearer " + key)
+        try:
+            with urlopen_with_doh(req, timeout=8.0) as r:
+                body = json.loads(r.read().decode("utf-8", "replace") or "{}")
+            cnt = int(body.get("count") or 0)
+            self.emit("ctrl", "warn", "aborted %d VM-side backend request(s)" % cnt)
+            return {"ok": True, "code": "vm_tasks_aborted", "count": cnt, "aborted": body.get("aborted") or []}
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 405):
+                return {"ok": False, "code": "abort_unsupported"}
+            return {"ok": False, "code": "abort_failed", "status": e.code}
+        except Exception as e:
+            return {"ok": False, "code": "abort_failed", "error": repr(e)}
+
+    def restart_server(self) -> dict:
+        """Restart the model server (serve.sh) on the live VM without re-downloading weights."""
+        with self.lock:
+            if self.state["stage"] != "ready":
+                return {"ok": False, "code": "not_ready"}
+            if self.external:
+                return {"ok": False, "code": "attached"}
+            if self.restarting_server or self.coupling or self.downing:
+                return {"ok": False, "code": "busy"}
+            self.restarting_server = True
+            self.state["note"] = _note("stage.loading")
+            aborts = [t.get("_abort") for t in self.active_tasks.values() if callable(t.get("_abort"))]
+            for t in self.active_tasks.values():
+                t["killing"] = True
+                t["phase"] = "killing"
+        for fn in aborts:
+            try:
+                fn()
+            except Exception:
+                pass
+        self.emit("ctrl", "warn", "restarting model server on live VM (serve.sh, keeping cached weights)")
+        threading.Thread(target=self._run_restart_server, daemon=True).start()
+        return {"ok": True, "code": "server_restarting"}
+
+    def _run_restart_server(self) -> None:
+        try:
+            if self.fake:
+                time.sleep(0.5)
+                return
+            cmd = (
+                "import subprocess; "
+                "print(subprocess.run(\"nohup bash /content/serve.sh > /content/restart_serve.log 2>&1 & "
+                "echo RESTARTING\", shell=True, capture_output=True, text=True).stdout)"
+            )
+            rc, out = self._wsl_run([self.colab.cli_exe or "colab", "exec", "-s", self.session,
+                                     "--timeout", "60", cmd], timeout=75)
+            if rc != 0:
+                rc, out = self._wsl_run([self.colab.python or sys.executable,
+                                         os.path.join(self.root, "scripts", "colab_cmd.py"),
+                                         "exec", "-s", self.session, "--timeout", "60", cmd], timeout=75)
+            self._log("[fe] restart_server launch rc=%s: %s" % (rc, (out or "").strip()[:160]))
+            for _ in range(36):
+                time.sleep(5.0)
+                with self.lock:
+                    if self.stop_wanted or self.downing:
+                        return
+                res = self.couple("restart_server")
+                if res.get("ok"):
+                    return
+        except Exception as exc:
+            self._log("!! restart_server failed: %r" % exc)
+        finally:
+            with self.lock:
+                self.restarting_server = False
 
     def backend_base(self):
         with self.lock:
@@ -1862,6 +2143,8 @@ class Control:
         env = recipe.get("env") or {}
         if env.get("ENGINE") == "maya":
             return 125.0
+        if env.get("ENGINE") == "llamacpp":
+            return 95.0
         if str(env.get("STRATA_BUILD") or "") == "1" or (recipe.get("variant") or "GPU").upper() == "TPU":
             return 85.0
         return 75.0
@@ -2168,19 +2451,35 @@ class Control:
             if keyless == 1 or (keyless and keyless % 6 == 0):
                 self._log("[fe] %s answers, but the rail holds no key -- asking the VM" % root)
                 threading.Thread(target=self.couple, args=("rediscover",), daemon=True).start()
-            if now - mem["last_status"] >= STATUS_EVERY_S:
+            with self.lock:
+                _eng = ((self.state.get("machine") or {}).get("engram")) or {}
+                _engram_warming = _eng.get("state") == "warming"
+            _status_every = 6.0 if _engram_warming else STATUS_EVERY_S
+            if now - mem["last_status"] >= _status_every:
                 mem["last_status"] = now
                 scode, server, sms = _http_json(root + "/v1/status", key, timeout=15)
                 if scode == 200 and isinstance(server, dict):
                     self._absorb_server(server, root)
                     g = ((server.get("machine") or {}).get("gpu")) or {}
+                    eng = ((server.get("machine") or {}).get("engram")) or {}
                     act = server.get("activity") or {}
+                    eng_s = (", engram=%s(%s%%)" % (eng.get("state"), eng.get("pct"))) if eng else ""
                     self.emit("link", "debug",
-                              "GET %s/v1/status -> 200 (%.0fms, vram=%s/%s MiB, util=%s%%, in_flight=%s)"
+                              "GET %s/v1/status -> 200 (%.0fms, vram=%s/%s MiB, util=%s%%, in_flight=%s%s)"
                               % (root, sms or 0, g.get("used_mib", "?"), g.get("total_mib", "?"),
-                                 g.get("util_pct", "?"), act.get("in_flight", "?")))
+                                 g.get("util_pct", "?"), act.get("in_flight", "?"), eng_s))
                 elif scode in (404, 405):
                     self._absorb_server(None, root)   # not ours: local probe if loopback
+                    # Engines without /v1/status (llama.cpp, vLLM) get machine stats via heartbeat.py
+                    with self.lock:
+                        need_hb = (stage == "ready" and not self.external
+                                   and self.state.get("machine") is None
+                                   and not self.keepalive_busy
+                                   and time.time() - (self.state["heartbeat"].get("tried_at") or 0) >= 30)
+                    if need_hb:
+                        threading.Thread(target=self._keep_alive,
+                                         kwargs={"ping": True, "heartbeat": True},
+                                         daemon=True).start()
                 else:
                     self.emit("link", "warn", "GET %s/v1/status -> %s" % (root, scode or "no-answer"))
             return
@@ -2619,6 +2918,11 @@ class Control:
                     if beat and current:
                         if data is not None:
                             hb.update(at=now, ok=True, err=None, data=data)
+                            if self.state.get("machine_source") != "server":
+                                hb_mach = self._machine_from_heartbeat(data)
+                                if hb_mach:
+                                    self.state.update(machine=hb_mach, machine_at=now,
+                                                      machine_source="heartbeat")
                         else:
                             hb.update(ok=False, err=beat_err)
                 elif current:

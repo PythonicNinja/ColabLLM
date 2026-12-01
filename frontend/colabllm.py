@@ -338,7 +338,44 @@ class Handler(BaseHTTPRequestHandler):
             return 403, "cross-site POST refused"
         return None
 
-    def _proxy(self, body=None, req_summary: str = ""):
+    @staticmethod
+    def _abort_http_response(resp) -> None:
+        """Force-close an in-flight urllib/http.client upstream socket so the backend cancels."""
+        try:
+            fp = getattr(resp, "fp", None)
+            raw = getattr(fp, "raw", None)
+            sock = getattr(raw, "_sock", None) or getattr(fp, "_sock", None)
+            if sock is not None:
+                try:
+                    sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+        except Exception:
+            pass
+        try:
+            resp.close()
+        except Exception:
+            pass
+
+    @staticmethod
+    def _friendly_http_error(code: int, detail: str) -> str:
+        low = (detail or "").lstrip().lower()
+        is_html = low.startswith(("<!doctype html", "<html", "<!--"))
+        if code == 524:
+            return ("Upstream timed out (Cloudflare HTTP 524 — >100s without first token). "
+                    "The model slot may be busy with another request; check Active Tasks in the rail.")
+        if is_html:
+            if code in (502, 503, 504, 520, 521, 522, 523, 525, 526):
+                return ("Cloudflare tunnel returned HTTP %d (upstream temporarily unavailable or busy). "
+                        "Check Active Tasks or tunnel status in the rail and retry." % code)
+            return "Upstream returned HTTP %d (HTML error page)." % code
+        return detail or ("HTTP %d" % code)
+
+    def _proxy(self, body=None, req_summary: str = "", task_meta: dict | None = None):
         # Live tunnel if the box is up (the key is injected here and never
         # reaches the browser); in a rehearsal, --backend (a local stub) instead.
         live = CONTROL.backend_base()
@@ -371,8 +408,20 @@ class Handler(BaseHTTPRequestHandler):
             req.add_header(k, v)
         if live and CONTROL.api_key():
             req.add_header("Authorization", "Bearer " + CONTROL.api_key())
-        meter = (Meter() if self.command == "POST"
-                 and self.path.split("?")[0].endswith(("/chat/completions", "/responses")) else None)
+        is_gen = (self.command == "POST"
+                  and self.path.split("?")[0].endswith(("/chat/completions", "/responses")))
+        meter = Meter() if is_gen else None
+        task_id = None
+        if is_gen:
+            tm = task_meta or {}
+            task_id = CONTROL.register_task(
+                self.command, self.path,
+                model=str(tm.get("model") or ""),
+                stream=bool(tm.get("stream")),
+                msgs=int(tm.get("msgs") or 0),
+                tools=int(tm.get("tools") or 0),
+            )
+        headers_sent = False
         try:
             try:
                 resp_cm = urlopen_with_doh(req, timeout=ARGS.timeout)
@@ -384,6 +433,9 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(2.0)
                 resp_cm = urlopen_with_doh(req, timeout=ARGS.timeout)
             with resp_cm as resp:
+                if task_id:
+                    CONTROL.attach_task_abort(task_id, lambda r=resp: self._abort_http_response(r))
+                    CONTROL.update_task(task_id, phase="streaming")
                 hdr_ms = (time.time() - t0) * 1000.0
                 ctype = resp.headers.get("Content-Type") or ""
                 is_sse = "text/event-stream" in ctype
@@ -409,12 +461,16 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("X-Accel-Buffering", "no")
                 self.send_header("Connection", "close")
                 self.end_headers()
+                headers_sent = True
                 chunks = 0
                 nbytes = 0
+                last_tick = time.time()
                 if is_sse:
                     # Line by line: every SSE line goes out the moment it arrives,
                     # and the meter reads the same bytes on the way past.
                     while True:
+                        if task_id and CONTROL.is_task_killing(task_id):
+                            break
                         line = resp.readline()
                         if not line:
                             break
@@ -423,12 +479,17 @@ class Handler(BaseHTTPRequestHandler):
                         nbytes += len(line)
                         if line.startswith(b"data: "):
                             chunks += 1
+                        if task_id and (chunks % 8 == 0 or time.time() - last_tick >= 0.5):
+                            last_tick = time.time()
+                            CONTROL.update_task(task_id, chunks=chunks, bytes_out=nbytes)
                         if meter:
                             meter.feed(line)
                 else:
                     data = resp.read()
                     nbytes = len(data)
                     self.wfile.write(data)
+                    if task_id:
+                        CONTROL.update_task(task_id, chunks=1, bytes_out=nbytes)
                     if meter:
                         meter.whole(data)
                 dt = time.time() - t0
@@ -441,21 +502,37 @@ class Handler(BaseHTTPRequestHandler):
         except urllib.error.HTTPError as e:
             detail = ""
             try:
-                detail = e.read().decode("utf-8", "replace").strip().replace("\n", " ")[:180]
+                detail = e.read().decode("utf-8", "replace").strip().replace("\n", " ")[:240]
             except Exception:
                 pass
+            friendly = self._friendly_http_error(e.code, detail)
             CONTROL.emit("proxy", "error", "upstream %s %s -> HTTP %d (%.2fs): %s"
-                         % (self.command, self.path, e.code, time.time() - t0, detail or str(e)))
-            self._json(e.code, {"error": {"message": detail or str(e), "type": "upstream_error"}})
+                         % (self.command, self.path, e.code, time.time() - t0, friendly))
+            if not headers_sent:
+                self._json(e.code, {"error": {"message": friendly, "type": "upstream_error"}})
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            CONTROL.emit("proxy", "info", "client disconnected during %s %s (%.2fs)"
+                         % (self.command, self.path, time.time() - t0))
         except Exception as e:
-            CONTROL.emit("proxy", "error", "upstream %s %s failed (%.2fs): %r"
-                         % (self.command, self.path, time.time() - t0, e))
-            if isinstance(e, urllib.error.URLError) and isinstance(getattr(e, "reason", None), socket.gaierror):
-                msg = ("Tunnel hostname could not be resolved yet (Cloudflare quick-tunnel DNS "
-                       "may still be propagating) — wait a few seconds and retry.")
+            if task_id and CONTROL.is_task_killing(task_id):
+                CONTROL.emit("proxy", "warn", "task %s aborted by user (%.2fs)"
+                             % (task_id, time.time() - t0))
+                if not headers_sent:
+                    self._json(499, {"error": {"message": "Request cancelled from ColabLLM UI.",
+                                               "type": "task_killed"}})
             else:
-                msg = repr(e)
-            self._json(502, {"error": {"message": msg, "type": "upstream_error"}})
+                CONTROL.emit("proxy", "error", "upstream %s %s failed (%.2fs): %r"
+                             % (self.command, self.path, time.time() - t0, e))
+                if isinstance(e, urllib.error.URLError) and isinstance(getattr(e, "reason", None), socket.gaierror):
+                    msg = ("Tunnel hostname could not be resolved yet (Cloudflare quick-tunnel DNS "
+                           "may still be propagating) — wait a few seconds and retry.")
+                else:
+                    msg = repr(e)
+                if not headers_sent:
+                    self._json(502, {"error": {"message": msg, "type": "upstream_error"}})
+        finally:
+            if task_id:
+                CONTROL.finish_task(task_id)
 
     # -- routes ------------------------------------------------------------
     def do_GET(self):
@@ -468,6 +545,10 @@ class Handler(BaseHTTPRequestHandler):
                                               "type": "cross_site_refused"}})
         if path == "/control/status":
             return self._json(200, CONTROL.status())
+        if path == "/control/tasks":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            inc_slots = (q.get("slots") or ["1"])[0] != "0"
+            return self._json(200, CONTROL.get_tasks(include_slots=inc_slots))
         if path == "/control/logs":
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             try:
@@ -702,12 +783,40 @@ class Handler(BaseHTTPRequestHandler):
             # WSL round trips take tens of seconds: answer now, let the rail watch
             threading.Thread(target=CONTROL.couple, args=("manual",), daemon=True).start()
             return self._json(200, {"ok": True, "code": "coupling"})
+        if path == "/control/tasks/kill":
+            try:
+                body = json.loads(raw or b"{}")
+            except Exception:
+                return self._json(400, {"error": {"message": "bad json"}})
+            res = CONTROL.kill_task(body.get("id"))
+            return self._json(200 if res.get("ok") else 404, res)
+        if path == "/control/tasks/abort-vm":
+            try:
+                body = json.loads(raw or b"{}") if raw else {}
+            except Exception:
+                body = {}
+            res = CONTROL.abort_vm_tasks(vm_req_id=body.get("id") if isinstance(body, dict) else None)
+            status = {"not_ready": 409, "abort_unsupported": 501, "abort_failed": 502}.get(res.get("code"), 200)
+            return self._json(status, res)
+        if path == "/control/slots/erase":
+            try:
+                body = json.loads(raw or b"{}")
+            except Exception:
+                return self._json(400, {"error": {"message": "bad json"}})
+            res = CONTROL.erase_slot(body.get("slot"))
+            status = {"bad_slot": 400, "not_ready": 409, "slot_erase_failed": 502}.get(res.get("code"), 200)
+            return self._json(status, res)
+        if path == "/control/server/restart":
+            res = CONTROL.restart_server()
+            status = {"not_ready": 409, "attached": 409, "busy": 409}.get(res.get("code"), 200)
+            return self._json(status, res)
         if path == "/v1/streams/lookup":
             # Upstream llama.cpp WebUI probes this on every chat switch and tab focus;
             # none of our backends maintain server-side stream registries.
             return self._json(200, [])
         if path.startswith("/v1") or path.startswith("/models"):
             req_summary = ""
+            task_meta = {}
             if raw and (path.endswith("/chat/completions") or path.endswith("/responses")):
                 try:
                     payload = json.loads(raw)
@@ -723,16 +832,26 @@ class Handler(BaseHTTPRequestHandler):
                     if orig_model and orig_model != payload.get("model"):
                         parts.append("from=%r" % orig_model)
                     parts.append("stream=%s" % bool(payload.get("stream")))
+                    msg_n = 0
                     if isinstance(payload.get("messages"), list):
-                        parts.append("msgs=%d" % len(payload["messages"]))
+                        msg_n = len(payload["messages"])
+                        parts.append("msgs=%d" % msg_n)
                     elif isinstance(payload.get("input"), list):
-                        parts.append("items=%d" % len(payload["input"]))
-                    if isinstance(payload.get("tools"), list) and payload["tools"]:
-                        parts.append("tools=%d" % len(payload["tools"]))
+                        msg_n = len(payload["input"])
+                        parts.append("items=%d" % msg_n)
+                    tool_n = len(payload["tools"]) if isinstance(payload.get("tools"), list) else 0
+                    if tool_n:
+                        parts.append("tools=%d" % tool_n)
                     req_summary = " ".join(parts)
+                    task_meta = {
+                        "model": payload.get("model") or "",
+                        "stream": bool(payload.get("stream")),
+                        "msgs": msg_n,
+                        "tools": tool_n,
+                    }
                 except Exception as e:
                     CONTROL.emit("proxy", "warn", "request inspect/rewrite skipped: %r" % e)
-            return self._proxy(raw, req_summary=req_summary)
+            return self._proxy(raw, req_summary=req_summary, task_meta=task_meta)
         return self._json(404, {"error": {"message": "no such route", "path": path}})
 
 

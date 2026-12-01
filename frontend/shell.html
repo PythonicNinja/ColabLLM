@@ -499,6 +499,7 @@ try {
   }
   section { padding: 18px 20px 20px; border-bottom: 1px solid var(--line); }
   section:last-child { border-bottom: 0; }
+  #s-status > div:empty { display: none; }
   #toast {
     position: sticky; top: 0; z-index: 3; margin: 0; padding: 11px 20px;
     background: var(--inv-bg); color: var(--inv-fg); font-size: 12.5px;
@@ -543,7 +544,99 @@ try {
   .res + .res { margin-top: 10px; }
   .res .ico { color: var(--muted); }
   .res .bar { height: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+  .res .bar.bar-dual { display: flex; align-items: stretch; }
+  .res .bar.bar-dual i { flex: 0 0 auto; }
+  .res .bar.bar-dual i.cache {
+    background: color-mix(in srgb, var(--fg) 26%, transparent);
+    transition: width .6s ease;
+  }
   .res b { min-width: 96px; text-align: right; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---- Engram RAM cache instrument card -------------------------------- */
+  .engram-card {
+    --eng-accent: var(--muted);
+    --eng-bg: color-mix(in srgb, var(--soft) 80%, transparent);
+    --eng-border: var(--line);
+    margin-top: 12px; padding: 10px 11px; border-radius: 10px;
+    border: 1px solid var(--eng-border); background: var(--eng-bg);
+    transition: border-color .25s ease, background-color .25s ease;
+  }
+  .engram-card[data-state="warm"] {
+    --eng-accent: #15803d;
+    --eng-bg: color-mix(in srgb, #16a34a 7%, var(--soft));
+    --eng-border: color-mix(in srgb, #16a34a 26%, var(--line));
+  }
+  .engram-card[data-state="warming"] {
+    --eng-accent: #0369a1;
+    --eng-bg: color-mix(in srgb, #0ea5e9 7%, var(--soft));
+    --eng-border: color-mix(in srgb, #0ea5e9 28%, var(--line));
+  }
+  .engram-card[data-state="skipped"] {
+    --eng-accent: #b45309;
+    --eng-bg: color-mix(in srgb, #f59e0b 7%, var(--soft));
+    --eng-border: color-mix(in srgb, #f59e0b 26%, var(--line));
+  }
+  :root[data-scheme="dark"] .engram-card[data-state="warm"] { --eng-accent: #4ade80; }
+  :root[data-scheme="dark"] .engram-card[data-state="warming"] { --eng-accent: #38bdf8; }
+  :root[data-scheme="dark"] .engram-card[data-state="skipped"] { --eng-accent: #fbbf24; }
+  .eng-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .eng-title {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--fg); min-width: 0;
+  }
+  .eng-dot {
+    width: 7px; height: 7px; border-radius: 999px; flex: none;
+    background: var(--eng-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--eng-accent) 22%, transparent);
+  }
+  @keyframes eng-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .45; transform: scale(.86); }
+  }
+  .engram-card[data-state="warming"] .eng-dot {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: eng-pulse 1.8s ease-in-out infinite;
+    }
+  }
+  .eng-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+    letter-spacing: 0; white-space: nowrap;
+    color: var(--eng-accent);
+    background: color-mix(in srgb, var(--eng-accent) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--eng-accent) 28%, transparent);
+  }
+  /* Native <progress> styled per modern-web-guidance: appearance:none, separate -webkit-/-moz- rules */
+  progress.eng-prog {
+    appearance: none; -webkit-appearance: none;
+    display: block; width: 100%; height: 6px;
+    border: 0 solid; border-radius: 999px; overflow: clip;
+    background: var(--soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  progress.eng-prog::-webkit-progress-bar { background: transparent; }
+  progress.eng-prog::-webkit-progress-value {
+    background: var(--eng-accent);
+    border-radius: 999px;
+    transition: inline-size .45s ease;
+  }
+  progress.eng-prog::-moz-progress-bar {
+    background: var(--eng-accent);
+    border-radius: 999px;
+    transition: inline-size .45s ease;
+  }
+  .eng-meta {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin-top: 7px; font-size: 11px; line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .eng-size { color: var(--fg); font-weight: 600; white-space: nowrap; }
+  .eng-detail { color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .figure { display: inline-flex; align-items: baseline; gap: 8px; }
   .figure b { font-size: 30px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .figure span { color: var(--muted); font-size: 12px; }
@@ -1111,6 +1204,41 @@ try {
     border-radius: 7px; background: var(--raise); color: var(--fg); font: inherit;
     font-size: 12px; font-variant-numeric: tabular-nums;
   }
+  .tasks-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .task-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--raise); font-size: 11.5px;
+  }
+  .task-row.busy {
+    border-color: color-mix(in srgb, #f59e0b 48%, var(--line-strong));
+    background: color-mix(in srgb, #f59e0b 7%, var(--raise));
+  }
+  .task-row.orphan {
+    border-color: color-mix(in srgb, #ef4444 48%, var(--line-strong));
+    background: color-mix(in srgb, #ef4444 8%, var(--raise));
+  }
+  .task-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .task-top { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--fg); min-width: 0; }
+  .task-top > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-meta {
+    color: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .task-btn {
+    flex: none; height: 24px; padding: 0 8px; border-radius: 7px;
+    border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg);
+    font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    transition: border-color .12s, background-color .12s, color .12s;
+  }
+  .task-btn svg { width: 12px; height: 12px; }
+  .task-btn:hover:not(:disabled) { border-color: var(--fg); }
+  .task-btn.danger { border-color: rgba(239, 68, 68, .45); color: #ef4444; }
+  :root[data-scheme="light"] .task-btn.danger { color: #dc2626; }
+  .task-btn.danger:hover:not(:disabled) { background: rgba(239, 68, 68, .12); border-color: #ef4444; }
+  .task-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .task-head-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
   .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .figs div { padding: 8px 10px; border-radius: 9px; background: var(--soft); min-width: 0; }
   .figs b { display: block; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -1845,7 +1973,14 @@ try {
   <aside id="rail">
     <p id="toast" role="status" aria-live="polite" hidden></p>
     <section class="fold" id="f-colab"></section>
-    <section id="s-status"></section>
+    <section id="s-status">
+      <div id="s-status-head"></div>
+      <div id="s-live-vms"></div>
+      <div id="s-tasks"></div>
+      <div id="s-machine"></div>
+      <div id="s-money"></div>
+      <div id="s-status-acts"></div>
+    </section>
     <section class="fold" id="f-gpus"></section>
     <section class="fold" id="f-clients"></section>
     <section class="fold" id="f-speed"></section>
@@ -2079,11 +2214,26 @@ const I18N = {
     'attached.body': 'We did not start it, so it is never billed or auto-stopped. Restart the frontend without --external-endpoint to request your own card.',
     'btn.couple': 'Reconnect', 'btn.adopt': 'Take over the running VM',
     'btn.go': 'Start — billing begins', 'btn.cancel': 'Cancel',
-    'sec.machine': 'Machine', 'machine.server': 'server', 'machine.local': 'this computer',
+    'sec.machine': 'Machine', 'machine.server': 'server', 'machine.local': 'this computer', 'machine.heartbeat': 'heartbeat',
     'tip.msrc.server': 'Reported by the model server through the tunnel · probed {ago} ago',
+    'tip.msrc.heartbeat': 'Reported by the VM kernel heartbeat · probed {ago} ago',
+    'sec.tasks': 'Tasks & slots', 'tasks.idle': 'No active inference tasks.',
+    'tasks.kill': 'Kill', 'tasks.abort': 'Abort', 'tasks.erase': 'Erase KV', 'tasks.restart': 'Restart server',
+    'tasks.orphan': 'Orphaned VM slot (client disconnected) — abort slot or restart server.',
+    'code.task_killed': 'Task aborted.', 'code.vm_tasks_aborted': 'VM slot aborted.', 'code.slot_erased': 'Slot KV cache erased.',
+    'code.server_restarting': 'Restarting model server on the VM (keeping cached weights)…',
     'tip.msrc.local': 'This PC (the endpoint runs here) · probed {ago} ago',
     'tip.vram': 'GPU memory: used / total', 'tip.ram': 'Host RAM: used / total', 'tip.disk': 'Disk: free / total',
+    'tip.ram.cache': 'Host RAM: {used} GB active + {cache} GB page cache / {total} GB',
     'res.used': '{used} / {total} GB', 'res.free': '{free} / {total} GB free',
+    'engram.title': 'Engram RAM',
+    'engram.badge.warm': 'Done · Hot in RAM', 'engram.badge.warming': 'Warming · {pct}%',
+    'engram.badge.skipped': 'Skipped · Disk mmap', 'engram.badge.cold': 'Cold · Disk mmap',
+    'engram.detail.warm': 'Zero disk I/O · peak speed', 'engram.detail.warm_time': 'Zero disk I/O · {dur}',
+    'engram.detail.warming': 'Pre-warming RAM cache…', 'engram.detail.skipped': 'Lazy mmap (RAM tight)',
+    'engram.detail.skipped_ram': 'Need {need} GB · {avail} GB avail', 'engram.detail.cold': 'On-demand disk mmap',
+    'engram.announce.warm': 'Engram RAM cache warming complete.',
+    'tip.engram': 'Engram table ({file}) · {state} ({method})',
     'tip.util': 'GPU utilisation · {name}', 'tip.temp': 'GPU temperature', 'tip.power': 'GPU power draw',
     'tip.vision.on': 'Vision on: image input is accepted',
     'tip.vision.off': 'Vision off: image input is refused',
@@ -2560,11 +2710,26 @@ const I18N = {
     'attached.body': '这个端点不是我们启动的，所以既不计费，也不会被自动停机。要申请自己的卡，就不带 --external-endpoint 重启前端。',
     'btn.couple': '重新连接', 'btn.adopt': '接管正在计费的 VM',
     'btn.go': '开始（现在开始计费）', 'btn.cancel': '取消',
-    'sec.machine': '机器', 'machine.server': '服务端', 'machine.local': '本机',
+    'sec.machine': '机器', 'machine.server': '服务端', 'machine.local': '本机', 'machine.heartbeat': '心跳',
     'tip.msrc.server': '模型服务端经隧道上报 · {ago}前探测',
+    'tip.msrc.heartbeat': 'VM 内核心跳上报 · {ago}前探测',
+    'sec.tasks': '任务与槽位', 'tasks.idle': '当前无运行中的推理任务。',
+    'tasks.kill': '终止', 'tasks.abort': '中断', 'tasks.erase': '清空 KV', 'tasks.restart': '重启服务',
+    'tasks.orphan': '孤立槽位仍在生成（客户端已断开）— 可中断槽位或重启服务。',
+    'code.task_killed': '已终止任务。', 'code.vm_tasks_aborted': '已中断 VM 槽位任务。', 'code.slot_erased': '已清空槽位 KV 缓存。',
+    'code.server_restarting': '正在重启 VM 上的模型服务（保留已下载权重）…',
     'tip.msrc.local': '本机（端点就在这台电脑上）· {ago}前探测',
     'tip.vram': '显存：已用 / 总量', 'tip.ram': '内存：已用 / 总量', 'tip.disk': '磁盘：剩余 / 总量',
+    'tip.ram.cache': '主机内存：活跃 {used} GB + 页缓存 {cache} GB / {total} GB',
     'res.used': '{used} / {total} GB', 'res.free': '剩 {free} / {total} GB',
+    'engram.title': 'Engram 内存',
+    'engram.badge.warm': '已完成 · 常驻内存', 'engram.badge.warming': '预热中 · {pct}%',
+    'engram.badge.skipped': '已跳过 · 磁盘映射', 'engram.badge.cold': '未预热 · 磁盘映射',
+    'engram.detail.warm': '零磁盘 I/O · 满速', 'engram.detail.warm_time': '零磁盘 I/O · {dur}',
+    'engram.detail.warming': '正在预热内存缓存…', 'engram.detail.skipped': '内存紧张，使用按需映射',
+    'engram.detail.skipped_ram': '需 {need} GB · 可用 {avail} GB', 'engram.detail.cold': '按需磁盘 mmap',
+    'engram.announce.warm': 'Engram 内存缓存预热已完成。',
+    'tip.engram': 'Engram 表 ({file}) · {state} ({method})',
     'tip.util': 'GPU 利用率 · {name}', 'tip.temp': 'GPU 温度', 'tip.power': 'GPU 功耗',
     'tip.vision.on': '视觉已开：接受图片输入',
     'tip.vision.off': '视觉已关：拒绝图片输入',
@@ -3040,11 +3205,26 @@ const I18N = {
     'attached.body': 'このエンドポイントは私たちが起動したものではないため、課金も自動停止もしません。自分のカードを使うには --external-endpoint を付けずにフロントエンドを再起動してください。',
     'btn.couple': '再接続', 'btn.adopt': '課金中の VM を引き継ぐ',
     'btn.go': '開始（課金開始）', 'btn.cancel': 'キャンセル',
-    'sec.machine': 'マシン', 'machine.server': 'サーバー', 'machine.local': 'このPC',
+    'sec.machine': 'マシン', 'machine.server': 'サーバー', 'machine.local': 'このPC', 'machine.heartbeat': 'ハートビート',
     'tip.msrc.server': 'モデルサーバーがトンネル経由で報告 · {ago}前に確認',
+    'tip.msrc.heartbeat': 'VMカーネルのハートビートで報告 · {ago}前に確認',
+    'sec.tasks': 'タスクとスロット', 'tasks.idle': '実行中の推論タスクはありません。',
+    'tasks.kill': '停止', 'tasks.abort': '中断', 'tasks.erase': 'KV消去', 'tasks.restart': 'サーバー再起動',
+    'tasks.orphan': '孤立したVMスロットが処理中（切断済み）— 中断またはサーバー再起動で解除できます。',
+    'code.task_killed': 'タスクを停止しました。', 'code.vm_tasks_aborted': 'VMスロットを中断しました。', 'code.slot_erased': 'スロットのKVキャッシュを消去しました。',
+    'code.server_restarting': 'VM上のモデルサーバーを再起動しています（重みは保持）…',
     'tip.msrc.local': 'このPC（エンドポイントはここで動作）· {ago}前に確認',
     'tip.vram': 'VRAM：使用 / 合計', 'tip.ram': 'メモリ：使用 / 合計', 'tip.disk': 'ディスク：空き / 合計',
+    'tip.ram.cache': 'ホスト RAM：使用 {used} GB + キャッシュ {cache} GB / {total} GB',
     'res.used': '{used} / {total} GB', 'res.free': '空き {free} / {total} GB',
+    'engram.title': 'Engram RAM',
+    'engram.badge.warm': '完了 · RAM常駐', 'engram.badge.warming': '読込中 · {pct}%',
+    'engram.badge.skipped': 'スキップ · ディスク', 'engram.badge.cold': '未読込 · ディスク',
+    'engram.detail.warm': 'ディスクI/Oなし · 最速', 'engram.detail.warm_time': 'ディスクI/Oなし · {dur}',
+    'engram.detail.warming': 'RAMキャッシュをウォーム中…', 'engram.detail.skipped': 'RAM不足のため遅延mmap',
+    'engram.detail.skipped_ram': '必要 {need} GB · 空き {avail} GB', 'engram.detail.cold': 'オンデマンド mmap',
+    'engram.announce.warm': 'Engram RAMキャッシュの読み込みが完了しました。',
+    'tip.engram': 'Engram テーブル ({file}) · {state} ({method})',
     'tip.util': 'GPU 使用率 · {name}', 'tip.temp': 'GPU 温度', 'tip.power': 'GPU 消費電力',
     'tip.vision.on': 'ビジョン有効：画像入力を受け付けます',
     'tip.vision.off': 'ビジョン無効：画像入力は拒否されます',
@@ -3520,11 +3700,26 @@ const I18N = {
     'attached.body': 'Nie uruchamialiśmy tej instancji, więc nie jest rozliczana ani automatycznie zatrzymywana. Uruchom interfejs ponownie bez --external-endpoint, aby przydzielić własną kartę.',
     'btn.couple': 'Połącz ponownie', 'btn.adopt': 'Przejmij działającą VM',
     'btn.go': 'Start — rozpocznij naliczanie', 'btn.cancel': 'Anuluj',
-    'sec.machine': 'Maszyna', 'machine.server': 'serwer', 'machine.local': 'ten komputer',
+    'sec.machine': 'Maszyna', 'machine.server': 'serwer', 'machine.local': 'ten komputer', 'machine.heartbeat': 'heartbeat',
     'tip.msrc.server': 'Raportowane przez serwer modelu przez tunel · odczyt {ago} temu',
+    'tip.msrc.heartbeat': 'Raportowane przez heartbeat jądra VM · odczyt {ago} temu',
+    'sec.tasks': 'Zadania i sloty', 'tasks.idle': 'Brak aktywnych zadań inferencji.',
+    'tasks.kill': 'Zabij', 'tasks.abort': 'Przerwij', 'tasks.erase': 'Wyczyść KV', 'tasks.restart': 'Restart serwera',
+    'tasks.orphan': 'Osierocony slot VM (klient rozłączony) — przerwij slot lub zrestartuj serwer.',
+    'code.task_killed': 'Zadanie zatrzymane.', 'code.vm_tasks_aborted': 'Slot VM przerwany.', 'code.slot_erased': 'Pamięć KV slotu wyczyszczona.',
+    'code.server_restarting': 'Restartowanie serwera modelu na VM (wagi zachowane)…',
     'tip.msrc.local': 'Ten komputer (endpoint działa lokalnie) · odczyt {ago} temu',
     'tip.vram': 'Pamięć GPU: użyta / całkowita', 'tip.ram': 'RAM hosta: użyty / całkowity', 'tip.disk': 'Dysk: wolne / całkowite',
+    'tip.ram.cache': 'RAM hosta: {used} GB aktywne + {cache} GB cache / {total} GB',
     'res.used': '{used} / {total} GB', 'res.free': '{free} / {total} GB wolne',
+    'engram.title': 'Engram RAM',
+    'engram.badge.warm': 'Gotowe · W RAM', 'engram.badge.warming': 'Ładowanie · {pct}%',
+    'engram.badge.skipped': 'Pominięto · Dysk', 'engram.badge.cold': 'Zimne · Dysk mmap',
+    'engram.detail.warm': 'Zero I/O dysku · maks.', 'engram.detail.warm_time': 'Zero I/O dysku · {dur}',
+    'engram.detail.warming': 'Rozgrzewanie cache RAM…', 'engram.detail.skipped': 'Za mało RAM, leniwy mmap',
+    'engram.detail.skipped_ram': 'Wymaga {need} GB · {avail} GB wolne', 'engram.detail.cold': 'Dyskowy mmap na żądanie',
+    'engram.announce.warm': 'Rozgrzewanie pamięci Engram RAM zakończone.',
+    'tip.engram': 'Tabela Engram ({file}) · {state} ({method})',
     'tip.util': 'Obciążenie GPU · {name}', 'tip.temp': 'Temperatura GPU', 'tip.power': 'Pobór mocy GPU',
     'tip.vision.on': 'Wizja włączona: obrazy są obsługiwane',
     'tip.vision.off': 'Wizja wyłączona: obrazy są odrzucane',
@@ -4001,11 +4196,26 @@ const I18N = {
     'attached.body': 'Nous n’avons pas démarré cette instance : elle n’est jamais facturée ni arrêtée automatiquement. Relancez sans --external-endpoint pour demander votre propre carte.',
     'btn.couple': 'Reconnecter', 'btn.adopt': 'Reprendre la VM active',
     'btn.go': 'Démarrer — facturation active', 'btn.cancel': 'Annuler',
-    'sec.machine': 'Machine', 'machine.server': 'serveur', 'machine.local': 'cet ordinateur',
+    'sec.machine': 'Machine', 'machine.server': 'serveur', 'machine.local': 'cet ordinateur', 'machine.heartbeat': 'heartbeat',
     'tip.msrc.server': 'Rapporté par le serveur de modèle via le tunnel · sondé il y a {ago}',
+    'tip.msrc.heartbeat': 'Rapporté par le heartbeat du noyau VM · sondé il y a {ago}',
+    'sec.tasks': 'Tâches et slots', 'tasks.idle': 'Aucune tâche d’inférence active.',
+    'tasks.kill': 'Tuer', 'tasks.abort': 'Interrompre', 'tasks.erase': 'Vider KV', 'tasks.restart': 'Redémarrer serveur',
+    'tasks.orphan': 'Slot VM orphelin (client déconnecté) — interrompez le slot ou redémarrez le serveur.',
+    'code.task_killed': 'Tâche interrompue.', 'code.vm_tasks_aborted': 'Slot VM interrompu.', 'code.slot_erased': 'Cache KV du slot vidé.',
+    'code.server_restarting': 'Redémarrage du serveur de modèle sur la VM (poids conservés)…',
     'tip.msrc.local': 'Ce PC (le serveur tourne ici) · sondé il y a {ago}',
     'tip.vram': 'Mémoire GPU : utilisée / totale', 'tip.ram': 'RAM hôte : utilisée / totale', 'tip.disk': 'Disque : libre / total',
+    'tip.ram.cache': 'RAM hôte : {used} Go actifs + {cache} Go cache / {total} Go',
     'res.used': '{used} / {total} Go', 'res.free': '{free} / {total} Go libre',
+    'engram.title': 'RAM Engram',
+    'engram.badge.warm': 'Prêt · En RAM', 'engram.badge.warming': 'Précharge · {pct}%',
+    'engram.badge.skipped': 'Ignoré · Disque', 'engram.badge.cold': 'Froid · mmap disque',
+    'engram.detail.warm': 'Zéro I/O disque · max', 'engram.detail.warm_time': 'Zéro I/O disque · {dur}',
+    'engram.detail.warming': 'Préchauffage du cache RAM…', 'engram.detail.skipped': 'RAM limitée, mmap disque',
+    'engram.detail.skipped_ram': 'Requis {need} Go · {avail} Go libres', 'engram.detail.cold': 'mmap disque à la demande',
+    'engram.announce.warm': 'Préchauffage du cache RAM Engram terminé.',
+    'tip.engram': 'Table Engram ({file}) · {state} ({method})',
     'tip.util': 'Utilisation GPU · {name}', 'tip.temp': 'Température GPU', 'tip.power': 'Puissance GPU',
     'tip.vision.on': 'Vision activée : les images sont acceptées',
     'tip.vision.off': 'Vision désactivée : les images sont refusées',
@@ -4482,11 +4692,26 @@ const I18N = {
     'attached.body': 'Vi startet den ikke, så den faktureres eller autostoppes aldri. Start grensesnittet uten --external-endpoint for å be om ditt eget kort.',
     'btn.couple': 'Koble til igjen', 'btn.adopt': 'Overta kjørende VM',
     'btn.go': 'Start — fakturering starter', 'btn.cancel': 'Avbryt',
-    'sec.machine': 'Maskin', 'machine.server': 'server', 'machine.local': 'denne maskinen',
+    'sec.machine': 'Maskin', 'machine.server': 'server', 'machine.local': 'denne maskinen', 'machine.heartbeat': 'heartbeat',
     'tip.msrc.server': 'Rapportert av modellserveren gjennom tunnelen · sjekket for {ago} siden',
+    'tip.msrc.heartbeat': 'Rapportert av VM-kjernens heartbeat · sjekket for {ago} siden',
+    'sec.tasks': 'Oppgaver og spor', 'tasks.idle': 'Ingen aktive inferensoppgaver.',
+    'tasks.kill': 'Avbryt', 'tasks.abort': 'Stopp', 'tasks.erase': 'Tøm KV', 'tasks.restart': 'Start server på nytt',
+    'tasks.orphan': 'Foreldreløst VM-spor (klient frakoblet) — stopp sporet eller start server på nytt.',
+    'code.task_killed': 'Oppgave avbrutt.', 'code.vm_tasks_aborted': 'VM-spor stoppet.', 'code.slot_erased': 'Sporets KV-buffer tømt.',
+    'code.server_restarting': 'Starter modellserveren på nytt på VM-en (beholder vekter)…',
     'tip.msrc.local': 'Denne PC-en (endepunktet kjører her) · sjekket for {ago} siden',
     'tip.vram': 'GPU-minne: brukt / totalt', 'tip.ram': 'Verts-RAM: brukt / totalt', 'tip.disk': 'Disk: ledig / totalt',
+    'tip.ram.cache': 'Verts-RAM: {used} GB aktiv + {cache} GB buffer / {total} GB',
     'res.used': '{used} / {total} GB', 'res.free': '{free} / {total} GB ledig',
+    'engram.title': 'Engram RAM',
+    'engram.badge.warm': 'Ferdig · I RAM', 'engram.badge.warming': 'Varmer · {pct}%',
+    'engram.badge.skipped': 'Hoppet over · Disk', 'engram.badge.cold': 'Kald · Disk-mmap',
+    'engram.detail.warm': 'Ingen disk-I/O · toppfart', 'engram.detail.warm_time': 'Ingen disk-I/O · {dur}',
+    'engram.detail.warming': 'Varmer RAM-buffer…', 'engram.detail.skipped': 'Lite RAM, lat disk-mmap',
+    'engram.detail.skipped_ram': 'Trenger {need} GB · {avail} GB ledig', 'engram.detail.cold': 'Disk-mmap ved behov',
+    'engram.announce.warm': 'Oppvarming av Engram RAM-buffer er fullført.',
+    'tip.engram': 'Engram-tabell ({file}) · {state} ({method})',
     'tip.util': 'GPU-bruk · {name}', 'tip.temp': 'GPU-temperatur', 'tip.power': 'GPU-effekt',
     'tip.vision.on': 'Syn på: bildeinndata godtas',
     'tip.vision.off': 'Syn av: bildeinndata avvises',
@@ -4963,11 +5188,26 @@ const I18N = {
     'attached.body': 'No iniciamos esta instancia, así que nunca se factura ni se detiene automáticamente. Reinicia sin --external-endpoint para pedir tu propia tarjeta.',
     'btn.couple': 'Reconectar', 'btn.adopt': 'Adoptar VM activa',
     'btn.go': 'Iniciar — comienza facturación', 'btn.cancel': 'Cancelar',
-    'sec.machine': 'Máquina', 'machine.server': 'servidor', 'machine.local': 'este equipo',
+    'sec.machine': 'Máquina', 'machine.server': 'servidor', 'machine.local': 'este equipo', 'machine.heartbeat': 'heartbeat',
     'tip.msrc.server': 'Reportado por el servidor del modelo vía túnel · consultado hace {ago}',
+    'tip.msrc.heartbeat': 'Reportado por el heartbeat del kernel de la VM · consultado hace {ago}',
+    'sec.tasks': 'Tareas y slots', 'tasks.idle': 'No hay tareas de inferencia activas.',
+    'tasks.kill': 'Matar', 'tasks.abort': 'Abortar', 'tasks.erase': 'Borrar KV', 'tasks.restart': 'Reiniciar servidor',
+    'tasks.orphan': 'Slot huérfano en la VM (cliente desconectado) — aborta el slot o reinicia el servidor.',
+    'code.task_killed': 'Tarea cancelada.', 'code.vm_tasks_aborted': 'Slot de VM abortado.', 'code.slot_erased': 'Caché KV del slot borrada.',
+    'code.server_restarting': 'Reiniciando el servidor del modelo en la VM (conservando pesos)…',
     'tip.msrc.local': 'Este PC (el endpoint corre aquí) · consultado hace {ago}',
     'tip.vram': 'Memoria GPU: usada / total', 'tip.ram': 'RAM del host: usada / total', 'tip.disk': 'Disco: libre / total',
+    'tip.ram.cache': 'RAM host: {used} GB activa + {cache} GB caché / {total} GB',
     'res.used': '{used} / {total} GB', 'res.free': '{free} / {total} GB libres',
+    'engram.title': 'Engram RAM',
+    'engram.badge.warm': 'Listo · En RAM', 'engram.badge.warming': 'Cargando · {pct}%',
+    'engram.badge.skipped': 'Omitido · Disco', 'engram.badge.cold': 'Frío · mmap disco',
+    'engram.detail.warm': 'Cero I/O disco · máx.', 'engram.detail.warm_time': 'Cero I/O disco · {dur}',
+    'engram.detail.warming': 'Precalentando caché RAM…', 'engram.detail.skipped': 'RAM justa, mmap en disco',
+    'engram.detail.skipped_ram': 'Req. {need} GB · {avail} GB disp.', 'engram.detail.cold': 'mmap en disco bajo demanda',
+    'engram.announce.warm': 'Carga en caché RAM de Engram completada.',
+    'tip.engram': 'Tabla Engram ({file}) · {state} ({method})',
     'tip.util': 'Uso de GPU · {name}', 'tip.temp': 'Temperatura GPU', 'tip.power': 'Consumo GPU',
     'tip.vision.on': 'Visión activa: acepta imágenes',
     'tip.vision.off': 'Visión inactiva: rechaza imágenes',
@@ -5444,11 +5684,26 @@ const I18N = {
     'attached.body': 'Wir haben diese Instanz nicht gestartet, daher wird sie weder abgerechnet noch automatisch gestoppt. Starte ohne --external-endpoint für eine eigene Karte.',
     'btn.couple': 'Neu verbinden', 'btn.adopt': 'Laufende VM übernehmen',
     'btn.go': 'Start — Abrechnung beginnt', 'btn.cancel': 'Abbrechen',
-    'sec.machine': 'Maschine', 'machine.server': 'Server', 'machine.local': 'dieser Rechner',
+    'sec.machine': 'Maschine', 'machine.server': 'Server', 'machine.local': 'dieser Rechner', 'machine.heartbeat': 'Heartbeat',
     'tip.msrc.server': 'Vom Modellserver über den Tunnel gemeldet · vor {ago} geprüft',
+    'tip.msrc.heartbeat': 'Vom VM-Kernel-Heartbeat gemeldet · vor {ago} geprüft',
+    'sec.tasks': 'Aufgaben & Slots', 'tasks.idle': 'Keine aktiven Inferenz-Aufgaben.',
+    'tasks.kill': 'Beenden', 'tasks.abort': 'Abbrechen', 'tasks.erase': 'KV leeren', 'tasks.restart': 'Server neu starten',
+    'tasks.orphan': 'Verwaister VM-Slot (Client getrennt) — Slot abbrechen oder Server neu starten.',
+    'code.task_killed': 'Aufgabe beendet.', 'code.vm_tasks_aborted': 'VM-Slot abgebrochen.', 'code.slot_erased': 'Slot-KV-Cache geleert.',
+    'code.server_restarting': 'Modellserver auf der VM wird neu gestartet (Gewichte bleiben erhalten)…',
     'tip.msrc.local': 'Dieser PC (Endpunkt läuft lokal) · vor {ago} geprüft',
     'tip.vram': 'GPU-Speicher: belegt / gesamt', 'tip.ram': 'Host-RAM: belegt / gesamt', 'tip.disk': 'Speicher: frei / gesamt',
+    'tip.ram.cache': 'Host-RAM: {used} GB aktiv + {cache} GB Cache / {total} GB',
     'res.used': '{used} / {total} GB', 'res.free': '{free} / {total} GB frei',
+    'engram.title': 'Engram-RAM',
+    'engram.badge.warm': 'Fertig · Im RAM', 'engram.badge.warming': 'Lädt · {pct}%',
+    'engram.badge.skipped': 'Übersprungen · Disk', 'engram.badge.cold': 'Kalt · Disk-mmap',
+    'engram.detail.warm': 'Kein Disk-I/O · Max.', 'engram.detail.warm_time': 'Kein Disk-I/O · {dur}',
+    'engram.detail.warming': 'RAM-Cache wird vorgewärmt…', 'engram.detail.skipped': 'Wenig RAM, Disk-mmap',
+    'engram.detail.skipped_ram': 'Bedarf {need} GB · {avail} GB frei', 'engram.detail.cold': 'Disk-mmap bei Bedarf',
+    'engram.announce.warm': 'Engram-RAM-Cache vollständig geladen.',
+    'tip.engram': 'Engram-Tabelle ({file}) · {state} ({method})',
     'tip.util': 'GPU-Auslastung · {name}', 'tip.temp': 'GPU-Temperatur', 'tip.power': 'GPU-Leistung',
     'tip.vision.on': 'Vision ein: Bildeingaben werden akzeptiert',
     'tip.vision.off': 'Vision aus: Bildeingaben werden abgelehnt',
@@ -5960,6 +6215,7 @@ let down = null;        // why the control plane could not be read, when it coul
 let pending = false;    // a POST is in flight: every action waits for it (Start bills)
 let gone = false;       // the app was quit from this page: nothing is left to ask
 const drawn = {};       // section id -> markup it holds; unchanged sections are left alone,
+let lastEngramState = null;
                         // so buttons keep focus and <details> stay open between polls
 const openDetails = new Set();
 // The viewer's own open/closed choices. Colab and GPUs are where a first launch starts,
@@ -6029,6 +6285,8 @@ let vmReqConfirm = null;
 let toastTimer = null;
 let clientsState = null;
 let lastClientsModel = undefined;
+let tasksSnap = { tasks: [], slots: [], slots_supported: false, restarting_server: false, fetchedAt: 0 };
+let tasksFetching = false;
 const LOG_CATS = ['all', 'proxy', 'ctrl', 'vm', 'colab', 'link', 'money', 'cfg', 'http'];
 const VM_LOG_TABS = [
   ['vm:bootstrap', 'VM bootstrap.log'],
@@ -6172,11 +6430,19 @@ function chip(icon, key, cls) {
     + (cls && cls.includes('only') ? '' : '<b data-v="' + key + '"></b>') + '</span>';
 }
 
-function put(id, html) {
+let deferredRender = false;
+let deferredRenderTimer = null;
+function put(id, html, force = false) {
   if (drawn[id] === html) return;
   const el = $(id);
-  const ae = document.activeElement;
-  if (ae && ae.dataset && ae.dataset.cfIdle && el && el.contains(ae)) return;
+  if (!el) return;
+  if (!force) {
+    const ae = document.activeElement;
+    if (ae && el.contains(ae) && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+      deferredRender = true;
+      return;
+    }
+  }
   el.innerHTML = html;
   drawn[id] = html;
 }
@@ -6590,16 +6856,109 @@ function sessionChips() {
 }
 
 function res(key, icon) {
+  if (key === 'ram') {
+    return '<div class="res" data-t="' + key + '" tabindex="0">' + ico(icon)
+      + '<div class="bar bar-dual"><i data-w="ram"></i><i class="cache" data-w="ram_cache"></i></div><b data-v="ram"></b></div>';
+  }
   return '<div class="res" data-t="' + key + '" tabindex="0">' + ico(icon)
     + '<div class="bar"><i data-w="' + key + '"></i></div><b data-v="' + key + '"></b></div>';
 }
 
+function tasksHTML() {
+  const tasks = Array.isArray(tasksSnap.tasks) ? tasksSnap.tasks : [];
+  const slots = Array.isArray(tasksSnap.slots) ? tasksSnap.slots : [];
+  const busySlots = slots.filter((x) => x.is_processing);
+  const restarting = Boolean(st && st.restarting_server) || Boolean(tasksSnap.restarting_server);
+  const hasOrphan = busySlots.length > 0 && tasks.length === 0;
+  const totalBusy = Math.max(tasks.length, busySlots.length);
+  const badgeText = restarting ? 'restarting…'
+    : (tasksSnap.slots_supported ? (busySlots.length + '/' + slots.length + ' busy')
+      : (totalBusy ? (totalBusy + ' active') : 'idle'));
+  let h = '<div class="blk"><div class="sub">' + ico('pulse') + '<span>' + esc(t('sec.tasks')) + '</span>'
+    + '<span class="tag">' + esc(badgeText) + '</span>'
+    + '<span class="task-head-acts">'
+    + (st && st.stage === 'ready'
+      ? '<button type="button" class="task-btn' + (hasOrphan ? ' danger' : '') + '" data-act="restart-server" title="' + esc(t('tasks.restart')) + '"'
+        + (restarting || pending ? ' disabled' : '') + '>' + ico('refresh') + 'Restart</button>'
+      : '')
+    + '<button type="button" class="task-btn" data-act="refresh-tasks" aria-label="Refresh tasks"'
+    + (tasksFetching ? ' disabled' : '') + '>' + ico('refresh') + '</button>'
+    + '</span></div>';
+
+  if (!tasks.length && !slots.length) {
+    h += '<p class="fine">' + esc(t('tasks.idle')) + '</p></div>';
+    return h;
+  }
+
+  h += '<div class="tasks-list">';
+  for (const tk of tasks) {
+    const el = clock(tk.elapsed_s || 0);
+    const meta = [
+      tk.path || '/v1/chat/completions',
+      el,
+      tk.chunks ? (tk.chunks + ' chunks') : (tk.phase || 'waiting'),
+      tk.msgs ? (tk.msgs + ' msgs') : '',
+    ].filter(Boolean).join(' · ');
+    h += '<div class="task-row busy"><div class="task-main">'
+      + '<div class="task-top"><span>' + esc(tk.model || tk.id) + '</span></div>'
+      + '<div class="task-meta">' + esc(meta) + '</div></div>'
+      + '<button type="button" class="task-btn danger" data-act="kill-task" data-id="' + esc(tk.id) + '"'
+      + (tk.killing ? ' disabled' : '') + '>' + ico('x') + esc(t('tasks.kill')) + '</button></div>';
+  }
+  for (const sl of slots) {
+    const busy = Boolean(sl.is_processing);
+    const orphan = busy && tasks.length === 0;
+    const dec = sl.n_decoded != null ? num(sl.n_decoded, 0) : null;
+    const pr = sl.n_prompt_tokens != null ? num(sl.n_prompt_tokens, 0) : null;
+    const ctx = sl.n_ctx ? ktok(sl.n_ctx) : '';
+    const bits = [
+      busy ? 'processing' : 'idle',
+      sl.id_task != null ? ('task #' + sl.id_task) : '',
+      dec != null ? (dec + ' gen') : '',
+      pr != null ? (pr + ' prompt') : '',
+      ctx ? ('ctx ' + ctx) : '',
+    ].filter(Boolean).join(' · ');
+    h += '<div class="task-row' + (orphan ? ' orphan' : (busy ? ' busy' : '')) + '"><div class="task-main">'
+      + '<div class="task-top"><span>Slot #' + esc(sl.id) + (sl.speculative ? ' · spec' : '') + '</span></div>'
+      + '<div class="task-meta">' + esc(bits) + '</div>'
+      + (orphan ? '<div class="task-meta" style="color:var(--fg)">' + esc(t('tasks.orphan')) + '</div>' : '')
+      + '</div>';
+    if (!busy) {
+      h += '<button type="button" class="task-btn" data-act="erase-slot" data-slot="' + esc(sl.id) + '"'
+        + (pending ? ' disabled' : '') + '>' + ico('trash') + esc(t('tasks.erase')) + '</button>';
+    } else if (orphan && st && st.stage === 'ready') {
+      h += '<button type="button" class="task-btn danger" data-act="abort-vm-tasks"'
+        + (pending ? ' disabled' : '') + '>' + ico('x') + esc(t('tasks.abort')) + '</button>';
+    }
+    h += '</div>';
+  }
+  return h + '</div></div>';
+}
+
+function engramHTML(eng) {
+  if (!eng || !eng.total_gib) return '';
+  const stName = eng.state || 'cold';
+  return '<div class="engram-card" data-state="' + esc(stName) + '" data-t="engram" tabindex="0">'
+    + '<div class="eng-top">'
+    + '<span class="eng-title"><i class="eng-dot" aria-hidden="true"></i><span>' + esc(t('engram.title')) + '</span></span>'
+    + '<span class="eng-pill" data-v="engram_badge"></span>'
+    + '</div>'
+    + '<progress class="eng-prog" max="100" value="0" data-prog="engram" aria-label="' + esc(t('engram.title')) + '"></progress>'
+    + '<div class="eng-meta">'
+    + '<span class="eng-size" data-v="engram_size"></span>'
+    + '<span class="eng-detail" data-v="engram_detail"></span>'
+    + '</div>'
+    + '<span class="sr-only" role="status" aria-live="polite" data-v="engram_live"></span>'
+    + '</div>';
+}
+
 function machineHTML() {
   const m = st.machine, sv = st.server || {}, g = (m && m.gpu) || {};
+  const msrcKey = m ? (m.local ? 'machine.local' : (m.source === 'heartbeat' ? 'machine.heartbeat' : 'machine.server')) : 'machine.server';
   let h = '<div class="blk"><div class="sub">' + ico('server') + '<span>' + esc(t('sec.machine')) + '</span>'
-    + (m ? '<span class="tag" data-t="msrc" tabindex="0">' + esc(t(m.local ? 'machine.local' : 'machine.server')) + '</span>' : '')
+    + (m ? '<span class="tag" data-t="msrc" tabindex="0">' + esc(t(msrcKey)) + '</span>' : '')
     + '</div>';
-  if (m) h += res('vram', 'cpu') + res('ram', 'memory') + res('disk', 'disk');
+  if (m) h += res('vram', 'cpu') + res('ram', 'memory') + res('disk', 'disk') + engramHTML(m.engram);
   else h += '<p class="fine">' + esc(t('machine.none')) + '</p>';
   const chips = [];
   if (g.util_pct != null) chips.push(chip('gauge', 'util'));
@@ -6883,7 +7242,7 @@ function liveComputeHTML() {
   return h + '</div>';
 }
 
-function statusHTML() {
+function statusHeadHTML() {
   const s = st.stage, moving = BUSY.includes(s) && s !== 'stopping', live = s === 'ready' || s === 'attached';
   const rec = currentRecipe();
   let h = '<div class="state"><b>' + esc(t('stage.' + s, null, s)) + '</b>'
@@ -6907,16 +7266,27 @@ function statusHTML() {
   }
   if (s === 'attached') h += '<p class="fine">' + esc(t('attached.body')) + '</p>';
   if (st.confirm) h += confirmHTML(st.confirm);
-  h += liveComputeHTML();
-  if (s === 'ready' || st.machine) h += machineHTML();
-  h += moneyHTML();
-  const acts = [], ep = st.endpoint || {};
+  return h;
+}
+
+function statusActsHTML() {
+  const s = st.stage, acts = [], ep = st.endpoint || {};
   // a tunnel that stopped answering, or a ready box whose key never arrived
   if (s === 'ready' && ((st.link && st.link.ok === false) || (!ep.key && !ep.key_pending))) {
     acts.push(btn('couple', t('btn.couple'), 'primary', 'refresh'));
   }
   if (['idle', 'stopped', 'failed'].includes(s) && oursLive(st) && !st.coupling) acts.push(btn('couple', t('btn.adopt'), '', 'login'));
-  return h + acts.join('');
+  return acts.join('');
+}
+
+function renderStatus() {
+  const s = st.stage;
+  put('s-status-head', statusHeadHTML());
+  put('s-live-vms', liveComputeHTML());
+  put('s-tasks', (s === 'ready' || s === 'attached') ? tasksHTML() : '');
+  put('s-machine', (s === 'ready' || st.machine) ? machineHTML() : '');
+  put('s-money', moneyHTML());
+  put('s-status-acts', statusActsHTML());
 }
 
 // ---- GPUs --------------------------------------------------------------------- //
@@ -7672,16 +8042,61 @@ function bindValues() {
   tips.apitest = t('tip.btn.api_test');
   tips.adopted = t('tip.adopted');
 
-  tips.msrc = t(mc.local ? 'tip.msrc.local' : 'tip.msrc.server', { ago: probed });
+  tips.msrc = t(mc.local ? 'tip.msrc.local' : (mc.source === 'heartbeat' ? 'tip.msrc.heartbeat' : 'tip.msrc.server'), { ago: probed });
   v.vram = g.total_mib ? t('res.used', { used: num(g.used_mib / 1024, 1), total: num(g.total_mib / 1024, 1) }) : '—';
   v.ram = ram.total_gib ? t('res.used', { used: num(ram.used_gib, 1), total: num(ram.total_gib, 1) }) : '—';
   v.disk = disk.total_gib ? t('res.free', { free: num(disk.free_gib, 0), total: num(disk.total_gib, 0) }) : '—';
   w.vram = g.total_mib ? (100 * (g.used_mib || 0)) / g.total_mib : 0;
-  w.ram = ram.total_gib ? (100 * (ram.used_gib || 0)) / ram.total_gib : 0;
+  w.ram = ram.total_gib ? Math.min(100, (100 * (ram.used_gib || 0)) / ram.total_gib) : 0;
+  w.ram_cache = (ram.total_gib && ram.cached_gib > 0)
+    ? Math.max(0, Math.min(100 - w.ram, (100 * ram.cached_gib) / ram.total_gib)) : 0;
   w.disk = disk.total_gib ? 100 * (1 - (disk.free_gib || 0) / disk.total_gib) : 0;
   tips.vram = t('tip.vram') + ' · ' + tips.msrc;
-  tips.ram = t('tip.ram') + ' · ' + tips.msrc;
+  tips.ram = (ram.total_gib && ram.cached_gib > 0.5)
+    ? (t('tip.ram.cache', { used: num(ram.used_gib, 1), cache: num(ram.cached_gib, 1), total: num(ram.total_gib, 1) }) + ' · ' + tips.msrc)
+    : (t('tip.ram') + ' · ' + tips.msrc);
   tips.disk = t('tip.disk') + ' · ' + tips.msrc;
+  const eng = mc.engram;
+  let engPct = 0;
+  if (eng && eng.total_gib) {
+    const est = eng.state || 'cold';
+    engPct = Math.max(0, Math.min(100, Number(eng.pct) || 0));
+    const warmedS = num(eng.warmed_gib || 0, 1);
+    const totalS = num(eng.total_gib, 1);
+    v.engram_size = t('res.used', { used: warmedS, total: totalS });
+    if (est === 'warm') {
+      v.engram_badge = t('engram.badge.warm');
+      v.engram_detail = eng.elapsed_s != null
+        ? t('engram.detail.warm_time', { dur: dur(eng.elapsed_s) })
+        : t('engram.detail.warm');
+      v.engram_live = lastEngramState === 'warming' ? t('engram.announce.warm') : '';
+    } else if (est === 'warming') {
+      v.engram_badge = t('engram.badge.warming', { pct: num(engPct, 0) });
+      const parts = [];
+      if (eng.rate_mbs) parts.push(num(eng.rate_mbs, 0) + ' MB/s');
+      if (eng.eta_s != null && eng.eta_s > 0) parts.push('~' + dur(eng.eta_s));
+      v.engram_detail = parts.length ? parts.join(' · ') : t('engram.detail.warming');
+      v.engram_live = '';
+    } else if (est === 'skipped') {
+      v.engram_badge = t('engram.badge.skipped');
+      v.engram_detail = (eng.need_gib && eng.avail_gib != null)
+        ? t('engram.detail.skipped_ram', { need: eng.need_gib, avail: eng.avail_gib })
+        : t('engram.detail.skipped');
+      v.engram_live = '';
+    } else {
+      v.engram_badge = t('engram.badge.cold');
+      v.engram_detail = t('engram.detail.cold');
+      v.engram_live = '';
+    }
+    lastEngramState = est;
+    tips.engram = t('tip.engram', {
+      file: eng.file || 'Engram',
+      method: eng.method || 'mmap',
+      state: v.engram_badge,
+    }) + ' · ' + tips.msrc;
+  } else {
+    lastEngramState = null;
+  }
   v.util = g.util_pct != null ? num(g.util_pct, 0) + '%' : '—';
   v.temp = g.temp_c != null ? num(g.temp_c, 0) + '°C' : '—';
   v.power = g.power_w != null ? num(g.power_w, 0) + ' W' : '—';
@@ -7777,6 +8192,9 @@ function bindValues() {
     const pct = Math.round((w[el.dataset.w] || 0) * 10) / 10 + '%';   // reads back identically
     if (el.style.width !== pct) el.style.width = pct;
   }
+  for (const el of rail.querySelectorAll('progress[data-prog="engram"]')) {
+    if (el.value !== engPct) el.value = engPct;
+  }
   for (const el of rail.querySelectorAll('[data-v]')) {
     const val = v[el.dataset.v] ?? '';
     if (el.textContent === val) continue;
@@ -7806,7 +8224,7 @@ function render() {
   if (!st) return;
   renderStageHero();
   put('f-colab', foldHTML('colab', 'compass', t('sec.colab'), colabHTML, colabStep() < 3));
-  put('s-status', statusHTML());
+  renderStatus();
   const gpuSearchFocused = document.activeElement && document.activeElement.id === 'gpu-search';
   if (gpuSearchFocused) {
     const cardsEl = $('gpu-cards');
@@ -7911,6 +8329,9 @@ function recipeEditableKeys(r) {
   const eng = env.ENGINE || 'exl3';
   if (eng === 'vllm') {
     return ['VLLM_DEVICE', 'VLLM_DTYPE', 'VLLM_TP_SIZE', 'VLLM_MAX_LEN', 'VLLM_GPU_UTIL', 'VLLM_KV_DTYPE', 'VLLM_MAX_SEQS', 'VLLM_TOOL_PARSER', 'VLLM_REASONING_PARSER'];
+  }
+  if (eng === 'llamacpp') {
+    return ['LLAMACPP_CONTEXT', 'LLAMACPP_SLOTS', 'LLAMACPP_MAX_PREDICT', 'LLAMACPP_MOE_CACHE_MIB', 'LLAMACPP_DSPARK', 'LLAMACPP_KV_K', 'LLAMACPP_KV_V', 'LLAMACPP_REASONING_EFFORT', 'LLAMACPP_VISION', 'LLAMACPP_THREADS'];
   }
   if (eng === 'strata') return ['STRATA_CONTEXT', 'STRATA_KV', 'STRATA_VISION'];
   if (eng === 'maya') {
@@ -9126,6 +9547,34 @@ async function refreshClients() {
   } catch (e) { /* ignore */ }
 }
 
+async function refreshTasks(force = false) {
+  if (!st || (st.stage !== 'ready' && st.stage !== 'attached')) {
+    if (tasksSnap.tasks.length || tasksSnap.slots.length) {
+      tasksSnap = { tasks: [], slots: [], slots_supported: false, restarting_server: false, fetchedAt: 0 };
+      render();
+    }
+    return;
+  }
+  const now = Date.now();
+  if (!force && (tasksFetching || now - (tasksSnap.fetchedAt || 0) < 2800)) return;
+  tasksFetching = true;
+  try {
+    const r = await fetch('/control/tasks', { cache: 'no-store' });
+    const j = await r.json();
+    if (j && j.ok) {
+      tasksSnap = {
+        tasks: Array.isArray(j.tasks) ? j.tasks : [],
+        slots: Array.isArray(j.slots) ? j.slots : [],
+        slots_supported: Boolean(j.slots_supported),
+        restarting_server: Boolean(j.restarting_server),
+        fetchedAt: Date.now(),
+      };
+      render();
+    }
+  } catch (e) { /* ignore transient poll errors */ }
+  finally { tasksFetching = false; }
+}
+
 async function refresh() {
   if (gone) return;
   try {
@@ -9145,7 +9594,10 @@ async function refresh() {
     down = String(e);
   }
   render();
-  if (!down && st) checkVmReqAcquisitions();
+  if (!down && st) {
+    checkVmReqAcquisitions();
+    refreshTasks(false);
+  }
 }
 
 async function post(path, body) {
@@ -9887,6 +10339,25 @@ document.addEventListener('click', async (e) => {
   } else if (act === 'cancel') { confirmFlushKey = null; say(await post('/control/cancel', {})); }
   else if (act === 'stop') say(await post('/control/stop', {}));
   else if (act === 'couple') say(await post('/control/couple', {}));
+  else if (act === 'refresh-tasks') { await refreshTasks(true); }
+  else if (act === 'kill-task') {
+    const res = await post('/control/tasks/kill', { id: b.dataset.id });
+    say(res);
+    await refreshTasks(true);
+  } else if (act === 'abort-vm-tasks') {
+    const res = await post('/control/tasks/abort-vm', {});
+    say(res);
+    await refreshTasks(true);
+  } else if (act === 'erase-slot') {
+    const res = await post('/control/slots/erase', { slot: Number(b.dataset.slot) });
+    say(res);
+    await refreshTasks(true);
+  } else if (act === 'restart-server') {
+    const res = await post('/control/server/restart', {});
+    say(res);
+    await refresh();
+    await refreshTasks(true);
+  }
 });
 
 async function refreshLiveVms() {
@@ -10598,14 +11069,28 @@ document.addEventListener('change', (e) => {
   if (ls) {
     liveChoice[ls.dataset.liveEp] = ls.value;
     saveJSON('colabllm.liveChoice', liveChoice);
-    render();
+    const card = ls.closest('.live-vm');
+    const applyBtn = card && card.querySelector('button[data-act="apply-live"]');
+    if (applyBtn) applyBtn.dataset.r = ls.value;
+    drawn['s-live-vms'] = null;
     return;
   }
   const s = e.target.closest && e.target.closest('select[data-gpu]');
   if (!s) return;
   choice[s.dataset.gpu] = s.value;
   saveJSON('colabllm.choice', choice);
-  render();
+  put('f-gpus', foldHTML('gpus', 'cpu', t('sec.gpus'), gpusHTML), true);
+  bindValues();
+});
+
+$('rail').addEventListener('focusout', () => {
+  if (!deferredRender) return;
+  clearTimeout(deferredRenderTimer);
+  deferredRenderTimer = setTimeout(() => {
+    if (!deferredRender) return;
+    deferredRender = false;
+    render();
+  }, 200);
 });
 
 document.addEventListener('toggle', (e) => {
@@ -11164,7 +11649,14 @@ function bridgeIframeTheme(resolvedId, previewOnly) {
       + ' .colabllm-mmd-expand { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: currentColor; opacity: .72; cursor: pointer; transition: opacity .14s, background-color .14s; } .colabllm-mmd-expand:hover { opacity: 1; background: rgba(127,127,127,.18); }'
       + ' .colabllm-gh-link { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9999px; color: var(--foreground, currentColor); background: transparent; text-decoration: none; transition: background-color .14s, color .14s; outline: none; }'
       + ' .colabllm-gh-link:hover { background: var(--accent, rgba(127,127,127,.16)); color: var(--accent-foreground, currentColor); }'
-      + ' .colabllm-gh-link:focus-visible { box-shadow: 0 0 0 3px var(--ring, rgba(127,127,127,.45)); }';
+      + ' .colabllm-gh-link:focus-visible { box-shadow: 0 0 0 3px var(--ring, rgba(127,127,127,.45)); }'
+      + ' .colabllm-table-wrap { margin: 1rem 0; overflow-x: auto; max-inline-size: 100%; border-radius: 10px; border: 1px solid var(--border, rgba(127,127,127,.28)); container-type: inline-size; }'
+      + ' .colabllm-table-wrap:focus-visible { outline: 2px solid var(--ring, rgba(127,127,127,.5)); outline-offset: 2px; }'
+      + ' .colabllm-table-wrap table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0 !important; font-size: .92em; line-height: 1.5; }'
+      + ' .colabllm-table-wrap thead th { position: sticky; inset-block-start: 0; z-index: 1; text-align: left; font-weight: 600; padding: .65rem .85rem; background: var(--card, rgba(127,127,127,.08)); border-bottom: 1px solid var(--border, rgba(127,127,127,.28)); }'
+      + ' .colabllm-table-wrap td { padding: .6rem .85rem; border-bottom: 1px solid var(--border, rgba(127,127,127,.18)); vertical-align: top; }'
+      + ' .colabllm-table-wrap th + th, .colabllm-table-wrap td + td { border-left: 1px solid var(--border, rgba(127,127,127,.18)); }'
+      + ' .colabllm-table-wrap tbody tr:last-child td { border-bottom: 0; }';
     stEl.textContent = (resolvedId === 'light' || resolvedId === 'dark'
       ? ''
       : ':root, .dark { --background: ' + meta.page + ' !important; --card: ' + meta.card
@@ -11412,6 +11904,199 @@ function decorateIframeMermaid(doc) {
   }
 }
 
+function _splitPipeLineNodes(nodes) {
+  // Split a logical line's DOM nodes into table cells on unescaped '|' in top-level Text nodes only
+  // (never splitting pipes inside <code>, <a>, etc., and never parsing HTML strings).
+  const cells = [[]];
+  for (const node of nodes) {
+    if (node.nodeType === 3) {
+      const txt = node.nodeValue || '';
+      let buf = '';
+      for (let i = 0; i < txt.length; i++) {
+        if (txt[i] === '\\' && txt[i + 1] === '|') {
+          buf += '|';
+          i++;
+        } else if (txt[i] === '|') {
+          if (buf) cells[cells.length - 1].push(node.ownerDocument.createTextNode(buf));
+          buf = '';
+          cells.push([]);
+        } else {
+          buf += txt[i];
+        }
+      }
+      if (buf) cells[cells.length - 1].push(node.ownerDocument.createTextNode(buf));
+    } else {
+      cells[cells.length - 1].push(node);
+    }
+  }
+  const cellText = (arr) => arr.map((n) => n.textContent || '').join('').trim();
+  if (cells.length > 1 && cellText(cells[0]) === '') cells.shift();
+  if (cells.length > 1 && cellText(cells[cells.length - 1]) === '') cells.pop();
+  return cells;
+}
+
+function _appendTrimmedCell(target, nodes) {
+  // Trim leading/trailing whitespace on boundary text nodes without touching inner inline markup.
+  const out = nodes.slice();
+  while (out.length && out[0].nodeType === 3) {
+    const s = out[0].nodeValue.replace(/^\s+/, '');
+    if (s) { out[0].nodeValue = s; break; }
+    out.shift();
+  }
+  while (out.length && out[out.length - 1].nodeType === 3) {
+    const s = out[out.length - 1].nodeValue.replace(/\s+$/, '');
+    if (s) { out[out.length - 1].nodeValue = s; break; }
+    out.pop();
+  }
+  for (const n of out) target.appendChild(n);
+}
+
+function _parseBrokenTableParagraph(p, doc) {
+  const rawText = p.textContent || '';
+  if (!rawText.includes('|') || !rawText.includes('-')) return null;
+  // Split childNodes into logical lines across <br> and newline characters in Text nodes
+  const lines = [[]];
+  let afterBr = false;
+  for (const child of Array.from(p.childNodes)) {
+    if (child.nodeType === 1 && child.tagName === 'BR') {
+      lines.push([]);
+      afterBr = true;
+    } else if (child.nodeType === 3) {
+      let val = child.nodeValue || '';
+      if (afterBr) val = val.replace(/^\r?\n/, '');
+      afterBr = false;
+      const parts = val.split(/\r?\n/);
+      for (let i = 0; i < parts.length; i++) {
+        if (i > 0) lines.push([]);
+        if (parts[i]) lines[lines.length - 1].push(doc.createTextNode(parts[i]));
+      }
+    } else {
+      afterBr = false;
+      lines[lines.length - 1].push(child.cloneNode(true));
+    }
+  }
+  const lineStr = (arr) => arr.map((n) => n.textContent || '').join('').trim();
+  while (lines.length && !lineStr(lines[0])) lines.shift();
+  while (lines.length && !lineStr(lines[lines.length - 1])) lines.pop();
+  if (lines.length < 3) return null;
+
+  const sepRe = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$/;
+  let sepIdx = -1;
+  for (let i = 1; i < lines.length - 1; i++) {
+    if (sepRe.test(lineStr(lines[i])) && lineStr(lines[i - 1]).includes('|')) {
+      sepIdx = i;
+      break;
+    }
+  }
+  if (sepIdx < 1) return null;
+
+  const headerCells = _splitPipeLineNodes(lines[sepIdx - 1]);
+  if (headerCells.length < 2) return null;
+
+  const sepRaw = lineStr(lines[sepIdx]).replace(/^\|/, '').replace(/\|$/, '').split('|').map((s) => s.trim());
+  const aligns = sepRaw.map((s) => (s.startsWith(':') && s.endsWith(':') ? 'center' : s.endsWith(':') ? 'right' : 'left'));
+
+  let endIdx = sepIdx + 1;
+  const bodyRows = [];
+  while (endIdx < lines.length && lineStr(lines[endIdx]).includes('|')) {
+    const rowCells = _splitPipeLineNodes(lines[endIdx]);
+    if (rowCells.length < 2) break;
+    bodyRows.push(rowCells);
+    endIdx++;
+  }
+  if (!bodyRows.length) return null;
+
+  let colCount = headerCells.length;
+  for (const r of bodyRows) if (r.length > colCount) colCount = r.length;
+
+  return {
+    before: lines.slice(0, sepIdx - 1),
+    header: headerCells,
+    body: bodyRows,
+    after: lines.slice(endIdx),
+    aligns,
+    colCount,
+  };
+}
+
+function repairIframeBrokenTables(doc) {
+  if (!doc || !doc.body) return;
+  // Clean up any repaired wrapper whose original Svelte-managed <p> was unmounted
+  for (const old of doc.querySelectorAll('.colabllm-table-repaired')) {
+    const prev = old.previousElementSibling;
+    if (!prev || prev.dataset.colabllmBrokenTable !== '1') old.remove();
+  }
+  for (const p of doc.querySelectorAll('p')) {
+    if (p.closest('table, pre, code, textarea, .colabllm-table-repaired')) continue;
+    const sig = p.textContent || '';
+    if (p.dataset.colabllmBrokenTable === '1' && p.dataset.colabllmTableSig === sig) continue;
+    const parsed = _parseBrokenTableParagraph(p, doc);
+    const next = p.nextElementSibling;
+    const existing = next && next.classList && next.classList.contains('colabllm-table-repaired') ? next : null;
+    if (!parsed) {
+      if (p.dataset.colabllmBrokenTable === '1') {
+        delete p.dataset.colabllmBrokenTable;
+        delete p.dataset.colabllmTableSig;
+        p.style.display = '';
+        if (existing) existing.remove();
+      }
+      continue;
+    }
+    const holder = doc.createElement('div');
+    holder.className = 'colabllm-table-repaired';
+    const appendPlainLines = (lineArr) => {
+      if (!lineArr.length) return;
+      const para = doc.createElement('p');
+      lineArr.forEach((ln, idx) => {
+        if (idx > 0) para.appendChild(doc.createElement('br'));
+        for (const n of ln) para.appendChild(n);
+      });
+      holder.appendChild(para);
+    };
+    appendPlainLines(parsed.before);
+
+    const wrap = doc.createElement('div');
+    wrap.className = 'colabllm-table-wrap';
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', 'Table');
+    const tbl = doc.createElement('table');
+    const thead = doc.createElement('thead');
+    const htr = doc.createElement('tr');
+    for (let c = 0; c < parsed.colCount; c++) {
+      const th = doc.createElement('th');
+      th.scope = 'col';
+      if (parsed.aligns[c] && parsed.aligns[c] !== 'left') th.style.textAlign = parsed.aligns[c];
+      if (parsed.header[c]) _appendTrimmedCell(th, parsed.header[c]);
+      htr.appendChild(th);
+    }
+    thead.appendChild(htr);
+    tbl.appendChild(thead);
+
+    const tbody = doc.createElement('tbody');
+    for (const row of parsed.body) {
+      const tr = doc.createElement('tr');
+      for (let c = 0; c < parsed.colCount; c++) {
+        const td = doc.createElement('td');
+        if (parsed.aligns[c] && parsed.aligns[c] !== 'left') td.style.textAlign = parsed.aligns[c];
+        if (row[c]) _appendTrimmedCell(td, row[c]);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    holder.appendChild(wrap);
+    appendPlainLines(parsed.after);
+
+    p.dataset.colabllmBrokenTable = '1';
+    p.dataset.colabllmTableSig = sig;
+    p.style.display = 'none';
+    if (existing) existing.replaceWith(holder);
+    else p.after(holder);
+  }
+}
+
 function bridgeIframeMermaid() {
   try {
     const frame = $('ui');
@@ -11419,6 +12104,7 @@ function bridgeIframeMermaid() {
     const doc = frame && frame.contentDocument;
     if (!iw || !doc || !doc.body || doc.URL === 'about:blank') return;
     decorateIframeMermaid(doc);
+    repairIframeBrokenTables(doc);
     if (doc.__colabllmMermaidBound) return;
     doc.__colabllmMermaidBound = true;
     let raf = 0;
@@ -11427,9 +12113,10 @@ function bridgeIframeMermaid() {
       raf = iw.requestAnimationFrame(() => {
         raf = 0;
         decorateIframeMermaid(doc);
+        repairIframeBrokenTables(doc);
       });
     });
-    mo.observe(doc.body, { childList: true, subtree: true });
+    mo.observe(doc.body, { childList: true, subtree: true, characterData: true });
   } catch (e) { /* iframe not ready or cross-origin */ }
 }
 

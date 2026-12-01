@@ -1084,5 +1084,107 @@ class IdleStopSettingTests(unittest.TestCase):
             self.assertEqual(c.state["idle_stop_min"], 120)
 
 
+class TasksSlotsAndTelemetryTests(unittest.TestCase):
+    def _make_ctrl(self, tmp):
+        orig_probe = control.Control._probe_cli
+        control.Control._probe_cli = lambda self: None
+        try:
+            c = control.Control(str(ROOT), fake=True, state_dir=tmp, persist_ledger=False)
+        finally:
+            control.Control._probe_cli = orig_probe
+        return c
+
+    def test_active_task_register_list_and_kill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self._make_ctrl(tmp)
+            tid = c.register_task("POST", "/v1/chat/completions", model="deepseek-v4.1-flash-coder",
+                                  stream=True, msgs=3, tools=1)
+            aborted = []
+            c.attach_task_abort(tid, lambda: aborted.append(tid))
+            c.update_task(tid, chunks=12, bytes_out=2048, phase="streaming")
+
+            snap = c.get_tasks(include_slots=False)
+            self.assertTrue(snap["ok"])
+            self.assertEqual(len(snap["tasks"]), 1)
+            self.assertEqual(snap["tasks"][0]["id"], tid)
+            self.assertEqual(snap["tasks"][0]["chunks"], 12)
+            self.assertEqual(snap["tasks"][0]["phase"], "streaming")
+
+            res = c.kill_task(tid)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["code"], "task_killed")
+            self.assertEqual(aborted, [tid])
+            self.assertTrue(c.is_task_killing(tid))
+
+            c.finish_task(tid)
+            self.assertEqual(c.get_tasks(include_slots=False)["tasks"], [])
+            miss = c.kill_task("task-9999")
+            self.assertFalse(miss["ok"])
+            self.assertEqual(miss["code"], "unknown_task")
+
+    def test_fetch_slots_and_heartbeat_machine_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self._make_ctrl(tmp)
+            c.state["stage"] = "ready"
+            c.state["endpoint"] = {"base": "https://demo.trycloudflare.com/v1", "key": "sk-test"}
+
+            seen_urls = []
+            orig_http = control._http_json
+            try:
+                def _fake_slots(url, key=None, timeout=10):
+                    seen_urls.append(url)
+                    return (
+                        200,
+                        [{
+                            "id": 0, "id_task": 3135, "is_processing": True, "n_ctx": 131072,
+                            "n_prompt_tokens": 6630, "n_prompt_tokens_processed": 6630,
+                            "speculative": True,
+                            "next_token": [{"n_decoded": 454, "n_remain": 15930}],
+                        }],
+                        12.0,
+                    )
+                control._http_json = _fake_slots
+                slots, ok = c.fetch_slots()
+                self.assertEqual(seen_urls, ["https://demo.trycloudflare.com/slots"])
+                self.assertTrue(ok)
+                self.assertEqual(len(slots), 1)
+                self.assertEqual(slots[0]["id_task"], 3135)
+                self.assertTrue(slots[0]["is_processing"])
+                self.assertEqual(slots[0]["n_decoded"], 454)
+
+                # Non-llama.cpp backend returns 404 -> graceful fallback
+                control._http_json = lambda url, key=None, timeout=10: (404, None, 5.0)
+                slots2, ok2 = c.fetch_slots()
+                self.assertFalse(ok2)
+                self.assertEqual(slots2, [])
+            finally:
+                control._http_json = orig_http
+
+            # Heartbeat -> state["machine"] conversion
+            mach = c._machine_from_heartbeat({
+                "gpu": {"name": "RTX PRO 6000", "mem_used_mib": 85901.0, "mem_total_mib": 97887.0,
+                        "util_pct": 92.0, "temp_c": 58.0, "power_w": 310.0},
+                "ram": {"used_gib": 42.1, "total_gib": 176.9},
+                "disk_free_gib": 49.6,
+                "disk_total_gib": 235.7,
+            })
+            self.assertEqual(mach["gpu"]["used_mib"], 85901.0)
+            self.assertEqual(mach["gpu"]["total_mib"], 97887.0)
+            self.assertEqual(mach["disk"]["free_gib"], 49.6)
+            self.assertEqual(mach["disk"]["total_gib"], 235.7)
+            self.assertEqual(mach["source"], "heartbeat")
+
+    def test_friendly_cloudflare_html_error_rewrite(self):
+        import colabllm
+        msg524 = colabllm.Handler._friendly_http_error(524, "<!DOCTYPE html><html>Cloudflare 524</html>")
+        self.assertIn("524", msg524)
+        self.assertNotIn("<!DOCTYPE", msg524)
+        msg502 = colabllm.Handler._friendly_http_error(502, "<!DOCTYPE html><html>Bad gateway</html>")
+        self.assertIn("502", msg502)
+        self.assertNotIn("<html>", msg502)
+        plain = colabllm.Handler._friendly_http_error(400, '{"error":"invalid model"}')
+        self.assertEqual(plain, '{"error":"invalid model"}')
+
+
 if __name__ == "__main__":
     unittest.main()
