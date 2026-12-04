@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-11-29",
+  "updated": "2026-12-04",
   "about": "Which GPU runs which model, and how. scripts/recipe.py turns a recipe id into the environment scripts/up.sh launches with; the frontend lists what is here. Every number carries {v, measured, src}: measured means read on that card, anything else is an estimate and says so.",
   "gpus": [
     {
@@ -1052,6 +1052,90 @@
         "dspark_sha256": "6ba6ac1b331c540691a209e7fc97dec2a24e295acb1e755c84c7d24a4373927a",
         "dspark_n_max": 2
       }
+    },
+    {
+      "id": "qwen4-35b-a3b-nvfp4",
+      "name": "Qwen4-35B-A3B",
+      "short": "NVFP4 · MTP · vLLM",
+      "params": "35B-A3B MoE (+20B PLE +2B MTP)",
+      "quant": "ModelOpt NVFP4 routed experts + FP8 PLE (RadixArk), BF16 attn/vision/MTP, on vLLM",
+      "engine": "vllm",
+      "repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+      "branch": "main",
+      "revision": "7d83fac3c8f038eebf69d6373e332853fb5001a7",
+      "dir": "/content/models/qwen4-35b-a3b-nvfp4",
+      "served_id": "qwen4-35b-a3b-nvfp4",
+      "bytes": 46896620086,
+      "native_ctx": 1048576,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 25,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; RadixArk NVFP4 matches BF16 on AIME 2025 (88.33% vs 88.33%) and GSM8K (98.5% vs 99.0%)"
+        }
+      },
+      "vllm": {
+        "pkg": "vllm>=0.35.0rc1.dev273",
+        "extra_index_url": "https://wheels.vllm.ai/nightly",
+        "prerelease": true,
+        "tensor_parallel_size": 1,
+        "max_model_len": 1048576,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "nvfp4",
+        "max_num_seqs": 4,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen4",
+        "reasoning_parser": "qwen4",
+        "trust_remote_code": true,
+        "extra_args": "--disable-flashinfer-autotune --attention-config.indexer_kv_dtype fp8 --engram-config '{\"cpu_offload\":false}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
+      }
+    },
+    {
+      "id": "qwen4-35b-a3b-fp8",
+      "name": "Qwen4-35B-A3B",
+      "short": "FP8 · MTP · vLLM",
+      "params": "35B-A3B MoE (+20B PLE +2B MTP)",
+      "quant": "Official FP8 (Qwen), NVFP4 KV + MTP-3 + GPU PLE, on vLLM",
+      "engine": "vllm",
+      "repo": "Qwen/Qwen4-35B-A3B-FP8",
+      "branch": "main",
+      "revision": "4d35041fcd017a5608bd83bb65388757919d029c",
+      "dir": "/content/models/qwen4-35b-a3b-fp8",
+      "served_id": "qwen4-35b-a3b-fp8",
+      "bytes": 60177895867,
+      "native_ctx": 1048576,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 25,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; official Qwen FP8 checkpoint"
+        }
+      },
+      "vllm": {
+        "pkg": "vllm>=0.35.0rc1.dev273",
+        "extra_index_url": "https://wheels.vllm.ai/nightly",
+        "prerelease": true,
+        "tensor_parallel_size": 1,
+        "max_model_len": 1048576,
+        "gpu_memory_utilization": 0.90,
+        "kv_cache_dtype": "nvfp4",
+        "max_num_seqs": 4,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen4",
+        "reasoning_parser": "qwen4",
+        "trust_remote_code": true,
+        "extra_args": "--disable-flashinfer-autotune --attention-config.indexer_kv_dtype fp8 --engram-config '{\"cpu_offload\":false}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
+      }
     }
   ],
   "recipes": [
@@ -1699,6 +1783,60 @@
         "vision": {"v": false, "measured": false, "src": "vision off by default on IQ1_M to preserve disk/VRAM headroom (set LLAMACPP_VISION=1 to include 0.91 GiB mmproj)"},
         "responses_api": {"v": true, "measured": false, "src": "llama-server b12897 exposes /v1/chat/completions (verified live), /v1/responses, tool calling (--jinja), and reasoning effort"},
         "eta_min": {"v": 13, "unit": "min", "measured": true, "src": "measured on live Colab G4 (2026-12-01): 536s HF Xet download (222.9 GiB split across /dev/shm + /content) + 170s cold load + tunnel ready = 12.5 min total"}
+      }
+    },
+    {
+      "id": "g4/qwen4-35b-a3b-nvfp4",
+      "gpu": "g4",
+      "model": "qwen4-35b-a3b-nvfp4",
+      "status": "unmeasured",
+      "eta_min": 10,
+      "env": {
+        "VLLM_MAX_LEN": 1048576,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "nvfp4",
+        "VLLM_MAX_SEQS": 4,
+        "VLLM_USE_RUST_FRONTEND": 1
+      },
+      "why": {
+        "en": "Fastest Qwen4-35B-A3B speed pick for RTX PRO 6000 96G: RadixArk ModelOpt NVFP4 routed experts + FP8 PLE kept 100% in VRAM (--engram-config cpu_offload=false, ~47 GiB peak), native NVFP4 KV cache + FP8 QSA indexer for full 1M context, built-in MTP-3 speculative decoding, and vLLM Rust frontend. Uses prebuilt vLLM nightly wheel (>=0.35.0rc1.dev273); not yet paid-run verified on Colab G4 (use g4/qwen4-35b-a3b-fp8 for the officially published recipes.vllm.ai FP8 build).",
+        "zh": "RTX PRO 6000 96G 上最快的 Qwen4-35B-A3B 速度档：RadixArk ModelOpt NVFP4 路由专家 + FP8 PLE 全部常驻显存（约 47 GiB 峰值），原生 NVFP4 KV 缓存 + FP8 QSA 索引支持完整 1M 上下文，开启内置 MTP-3 投机解码与 vLLM Rust 前端。使用预编译 vLLM nightly wheel，尚未在 Colab G4 上付费端到端验证。"
+      },
+      "facts": {
+        "weights": {"v": 43.68, "unit": "GiB", "measured": true, "src": "46,896,620,086 B at RadixArk/Qwen4-35B-A3B-NVFP4@7d83fac3 (11 shards: ~24.6 GiB NVFP4 experts + BF16 attn/vision/MTP + ~19.1 GiB FP8 PLE)"},
+        "vram_mib": {"v": 56000, "measured": false, "src": "estimated: 43.7 GiB total weights + GPU-resident FP8 PLE + ~7.1 GiB 1M NVFP4 KV/FP8 indexer + GDN/CUDA graphs (~46.9 GiB measured on RTX PRO 6000 at 8K in SGLang cookbook)"},
+        "decode_tps": {"v": 360.0, "measured": false, "src": "estimated for NVFP4 routed experts + GPU-resident PLE + MTP-3 on RTX PRO 6000 Blackwell 1,792 GB/s (SGLang cookbook measured 400.9 tok/s median decode with NEXTN 3/1/4 on RTX PRO 6000); not yet measured on Colab G4 via vLLM"},
+        "context": {"v": 1048576, "measured": false, "src": "full native 1M context window using Qwen4 QAT-trained NVFP4 KV cache (~5.8 GiB) + FP8 QSA indexer (~1.3 GiB)"},
+        "vision": {"v": true, "measured": false, "src": "native image + video vision encoder retained in full BF16; not yet measured on Colab G4"},
+        "responses_api": {"v": true, "measured": false, "src": "vLLM Rust frontend (vllm-rs) + vLLM serve expose /v1/chat/completions, stateless /v1/responses, qwen4 tool calling, and qwen4 reasoning_effort (xhigh/high/low/none)"},
+        "eta_min": {"v": 10, "unit": "min", "measured": false, "src": "estimated prebuilt vLLM nightly wheel + FlashInfer cubins + 43.7 GiB HF download + CUDA graph capture on Colab G4"}
+      }
+    },
+    {
+      "id": "g4/qwen4-35b-a3b-fp8",
+      "gpu": "g4",
+      "model": "qwen4-35b-a3b-fp8",
+      "status": "unmeasured",
+      "eta_min": 11,
+      "env": {
+        "VLLM_MAX_LEN": 1048576,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "nvfp4",
+        "VLLM_MAX_SEQS": 4,
+        "VLLM_USE_RUST_FRONTEND": 1
+      },
+      "why": {
+        "en": "Official Qwen/Qwen4-35B-A3B-FP8 on RTX PRO 6000 96G following recipes.vllm.ai/Qwen/Qwen4-35B-A3B?hardware=rtx_pro_6000, tuned for peak single-GPU speed: FP8 weights + 20.5 GB FP8 PLE kept in VRAM (--engram-config cpu_offload=false, ~69 GiB total), native NVFP4 KV cache + FP8 QSA indexer for 1M context, MTP-3 speculative decoding, qwen4 tool/reasoning parsers, and Rust frontend. Uses prebuilt vLLM nightly wheel (>=0.35.0rc1.dev273); not yet paid-run verified on Colab G4.",
+        "zh": "官方 Qwen/Qwen4-35B-A3B-FP8 的 RTX PRO 6000 96G 配方，遵循 recipes.vllm.ai 官方配置并针对单卡极限速度调优：FP8 权重与 20.5 GB FP8 PLE 常驻显存，原生 NVFP4 KV 缓存 + FP8 QSA 索引支持 1M 上下文，开启 MTP-3 投机解码、qwen4 工具/推理分析器及 Rust 前端。尚未在 Colab G4 上付费端到端验证。"
+      },
+      "facts": {
+        "weights": {"v": 56.05, "unit": "GiB", "measured": true, "src": "60,177,895,867 B at Qwen/Qwen4-35B-A3B-FP8@4d35041f (33 shards: ~37.0 GiB GPU backbone + ~19.1 GiB FP8 PLE n-gram table)"},
+        "vram_mib": {"v": 71000, "measured": false, "src": "estimated: 56.1 GiB FP8 weights + GPU-resident PLE + ~7.1 GiB 1M NVFP4 KV/FP8 indexer + ~6 GiB GDN/CUDA graphs inside 95.6 GiB Blackwell VRAM (drop cpu_offload=false in VLLM_EXTRA_ARGS to free ~19 GiB VRAM to 176.9 GiB host RAM)"},
+        "decode_tps": {"v": 280.0, "measured": false, "src": "estimated for official FP8 3.8B-active MoE + GPU-resident PLE + MTP-3 on RTX PRO 6000 Blackwell 1,792 GB/s (vLLM measured ~514 tok/s on B300); not yet measured on Colab G4"},
+        "context": {"v": 1048576, "measured": false, "src": "full native 1M context window using Qwen4 QAT-trained NVFP4 KV cache (~5.8 GiB) + FP8 QSA indexer (~1.3 GiB)"},
+        "vision": {"v": true, "measured": false, "src": "native image + video multimodal encoder via vLLM; not yet measured on Colab G4"},
+        "responses_api": {"v": true, "measured": false, "src": "vLLM Rust frontend (vllm-rs) + vLLM serve expose /v1/chat/completions, stateless /v1/responses, qwen4 tool calling, and qwen4 reasoning_effort (xhigh/high/low/none)"},
+        "eta_min": {"v": 11, "unit": "min", "measured": false, "src": "estimated prebuilt vLLM nightly wheel + FlashInfer cubins + 56.1 GiB HF download + CUDA graph capture on Colab G4"}
       }
     },
     {

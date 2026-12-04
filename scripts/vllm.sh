@@ -19,6 +19,8 @@ else
 fi
 VLLM_PY=$VLLM_VENV/bin/python
 VLLM_BIN=$VLLM_VENV/bin/vllm
+VLLM_EXTRA_INDEX_URL=${VLLM_EXTRA_INDEX_URL:-}
+VLLM_PRE=${VLLM_PRE:-0}
 VLLM_DTYPE=${VLLM_DTYPE:-}
 VLLM_TP_SIZE=${VLLM_TP_SIZE:-}
 VLLM_ATTENTION_BACKEND=${VLLM_ATTENTION_BACKEND:-}
@@ -37,23 +39,53 @@ vllm_fail() { say "!! vLLM: $*"; return 1; }
 
 vllm_install() {
   status "stage=runtime"
+  local spec_file="$VLLM_VENV/.colabllm-vllm-spec"
+  local want_spec="${VLLM_PKG}|${VLLM_EXTRA_INDEX_URL}|${VLLM_PRE}"
+  local have_spec=""
+  [[ -f "$spec_file" ]] && have_spec=$(cat "$spec_file" 2>/dev/null || true)
+  local need_install=1
+  local upgrading=0
   if [[ -x "$VLLM_BIN" ]] && "$VLLM_PY" -c "import vllm" 2>/dev/null; then
+    if [[ "$have_spec" == "$want_spec" ]]; then
+      need_install=0
+    elif [[ -z "$have_spec" && -z "$VLLM_EXTRA_INDEX_URL" && "$VLLM_PRE" != "1" && ( "$VLLM_PKG" == "vllm" || "$VLLM_PKG" == "vllm-tpu" ) ]]; then
+      need_install=0
+    else
+      upgrading=1
+    fi
+  fi
+  if [[ "$need_install" -eq 0 ]]; then
     say "vllm already installed: $("$VLLM_PY" -c 'import vllm; print(vllm.__version__)' 2>/dev/null)"
   else
-    say "creating $VLLM_VENV and installing $VLLM_PKG (device=${VLLM_DEVICE:-cuda})"
+    if [[ "$upgrading" -eq 1 ]]; then
+      say "updating $VLLM_VENV to $VLLM_PKG (device=${VLLM_DEVICE:-cuda}, pre=${VLLM_PRE})"
+    else
+      say "creating $VLLM_VENV and installing $VLLM_PKG (device=${VLLM_DEVICE:-cuda}, pre=${VLLM_PRE})"
+    fi
     local t0
     t0=$(date +%s)
     local extra_pkgs=("huggingface-hub")
     [[ "$VLLM_DEVICE" != "tpu" ]] && extra_pkgs+=("ninja")
     if command -v uv >/dev/null 2>&1; then
       [[ -x "$VLLM_PY" ]] || uv venv "$VLLM_VENV" || { vllm_fail "uv venv failed"; return 1; }
-      uv pip install --python "$VLLM_PY" "$VLLM_PKG" "${extra_pkgs[@]}" || { vllm_fail "uv pip install failed"; return 1; }
+      local uv_args=(pip install --python "$VLLM_PY")
+      [[ "$upgrading" -eq 1 ]] && uv_args+=(--upgrade)
+      if [[ -n "$VLLM_EXTRA_INDEX_URL" ]]; then
+        uv_args+=(--extra-index-url "$VLLM_EXTRA_INDEX_URL" --index-strategy unsafe-best-match)
+      fi
+      [[ "$VLLM_PRE" == "1" ]] && uv_args+=(--prerelease=allow)
+      uv "${uv_args[@]}" "$VLLM_PKG" "${extra_pkgs[@]}" || { vllm_fail "uv pip install failed"; return 1; }
     else
       [[ -x "$VLLM_PY" ]] || python3 -m venv "$VLLM_VENV" || { vllm_fail "venv creation failed"; return 1; }
       "$VLLM_PY" -m pip install --no-cache-dir --upgrade pip || true
-      "$VLLM_PY" -m pip install --no-cache-dir "$VLLM_PKG" "${extra_pkgs[@]}" || { vllm_fail "pip install failed"; return 1; }
+      local pip_args=(-m pip install --no-cache-dir)
+      [[ "$upgrading" -eq 1 ]] && pip_args+=(--upgrade)
+      [[ -n "$VLLM_EXTRA_INDEX_URL" ]] && pip_args+=(--extra-index-url "$VLLM_EXTRA_INDEX_URL")
+      [[ "$VLLM_PRE" == "1" ]] && pip_args+=(--pre)
+      "$VLLM_PY" "${pip_args[@]}" "$VLLM_PKG" "${extra_pkgs[@]}" || { vllm_fail "pip install failed"; return 1; }
     fi
     "$VLLM_PY" -c "import vllm" || { vllm_fail "vllm still not importable after install"; return 1; }
+    printf '%s\n' "$want_spec" > "$spec_file"
     say "vllm installed in $(( $(date +%s) - t0 ))s: $("$VLLM_PY" -c 'import vllm; print(vllm.__version__)' 2>/dev/null)"
   fi
   if [[ "$VLLM_DEVICE" == "tpu" ]]; then
@@ -71,7 +103,21 @@ vllm_install() {
     fi
     # Pull precompiled FlashInfer kernels (flashinfer-cubin / flashinfer-jit-cache) so
     # Blackwell/Hopper FP4 & FP8 KV-cache kernels run natively without slow/fragile JIT builds.
-    if ! "$VLLM_PY" -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('flashinfer_cubin') else 1)" 2>/dev/null; then
+    # Also refresh when flashinfer-python version changed after a vLLM upgrade.
+    if ! "$VLLM_PY" - <<'PY' 2>/dev/null
+import importlib.metadata, importlib.util, sys
+if not importlib.util.find_spec("flashinfer_cubin"):
+    sys.exit(1)
+try:
+    fi_ver = importlib.metadata.version("flashinfer-python")
+    cb_ver = importlib.metadata.version("flashinfer-cubin")
+    if fi_ver != cb_ver:
+        sys.exit(1)
+except importlib.metadata.PackageNotFoundError:
+    pass
+sys.exit(0)
+PY
+    then
       local kt0
       kt0=$(date +%s)
       say "downloading precompiled FlashInfer kernels (vllm download-kernels)"
@@ -174,7 +220,8 @@ if extra:
     argv += shlex.split(extra)
 # Remove colabllm's wrapper-only VLLM_* config vars so vLLM doesn't emit unknown-env warnings.
 for k in (
-    "VLLM_PKG", "VLLM_DEVICE", "VLLM_DTYPE", "VLLM_TP_SIZE", "VLLM_ATTENTION_BACKEND",
+    "VLLM_VENV", "VLLM_PKG", "VLLM_EXTRA_INDEX_URL", "VLLM_PRE",
+    "VLLM_DEVICE", "VLLM_DTYPE", "VLLM_TP_SIZE", "VLLM_ATTENTION_BACKEND",
     "VLLM_MAX_LEN", "VLLM_GPU_UTIL", "VLLM_KV_DTYPE", "VLLM_MAX_SEQS",
     "VLLM_MAX_BATCHED_TOKENS", "VLLM_PREFIX_CACHE", "VLLM_TOOL_PARSER",
     "VLLM_REASONING_PARSER", "VLLM_TRUST_REMOTE_CODE", "VLLM_EXTRA_ARGS",

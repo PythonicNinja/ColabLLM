@@ -42,6 +42,7 @@ stop_active_servers() {
     'api_serve[r].py'
     'serve/serve[r].py --engine strata'
     'vllm serv[e]'
+    'vllm-r[s]'
     'project-may[a]'
     'llama-serve[r]'
     'status_prox[y].py'

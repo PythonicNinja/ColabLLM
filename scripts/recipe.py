@@ -166,6 +166,12 @@ def validate(reg: dict) -> list:
                     out.append("model %s: vllm.max_model_len must be an integer >= 4096" % m.get("id"))
                 if "gpu_memory_utilization" in v and (isinstance(v["gpu_memory_utilization"], bool) or not isinstance(v["gpu_memory_utilization"], (int, float)) or not (0.2 <= float(v["gpu_memory_utilization"]) <= 0.98)):
                     out.append("model %s: vllm.gpu_memory_utilization must be between 0.2 and 0.98" % m.get("id"))
+                if "extra_index_url" in v and not re.fullmatch(r"https://\S+", str(v.get("extra_index_url") or "")):
+                    out.append("model %s: vllm.extra_index_url must be an https:// URL" % m.get("id"))
+                if "prerelease" in v and not isinstance(v["prerelease"], bool):
+                    out.append("model %s: vllm.prerelease must be boolean" % m.get("id"))
+                if "venv" in v and not re.fullmatch(r"/[^\s]+", str(v.get("venv") or "")):
+                    out.append("model %s: vllm.venv must be an absolute path" % m.get("id"))
         if m.get("engine") == "llamacpp":
             if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
                 out.append("model %s: llamacpp model revision must be a pinned 40-character commit" % m.get("id"))
@@ -307,6 +313,12 @@ def launch_env(reg: dict, rid: str) -> dict:
         v = m.get("vllm") or {}
         if v.get("pkg"):
             env["VLLM_PKG"] = v["pkg"]
+        if v.get("extra_index_url"):
+            env["VLLM_EXTRA_INDEX_URL"] = v["extra_index_url"]
+        if v.get("prerelease"):
+            env["VLLM_PRE"] = 1
+        if v.get("venv"):
+            env["VLLM_VENV"] = v["venv"]
         if v.get("device"):
             env["VLLM_DEVICE"] = v["device"]
         elif variant == "TPU":
