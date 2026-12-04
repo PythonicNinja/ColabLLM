@@ -61,6 +61,25 @@ class Qwen4VllmRegistryTests(unittest.TestCase):
             self.assertIn('"method":"mtp"', env["VLLM_EXTRA_ARGS"])
             self.assertIn('"num_speculative_tokens":3', env["VLLM_EXTRA_ARGS"])
 
+        # Cross-GPU Qwen4 recipes (H100 vLLM RAM-offloaded PLE + A100/L4 EXL3)
+        h100_env = registry.launch_env(reg, "h100/qwen4-35b-a3b-fp8")
+        self.assertEqual(h100_env["ENGINE"], "vllm")
+        self.assertEqual(h100_env["ACCELERATOR"], "H100")
+        self.assertEqual(h100_env["VLLM_KV_DTYPE"], "nvfp4")
+        self.assertIn('"cpu_offload":true', h100_env["VLLM_EXTRA_ARGS"])
+
+        for rid, accel, ctx in (
+            ("l4/qwen4-35b-a3b-exl3-3bpw", "L4", "131072"),
+            ("a100-40g/qwen4-35b-a3b-exl3-4bpw", "A100", "524288"),
+            ("a100-80g-hm/qwen4-35b-a3b-exl3-5bpw", "A100", "1048576"),
+        ):
+            exl_env = registry.launch_env(reg, rid)
+            self.assertEqual(exl_env["ENGINE"], "exl3")
+            self.assertEqual(exl_env["ACCELERATOR"], accel)
+            self.assertEqual(exl_env["NGRAM"], "1")
+            self.assertEqual(exl_env["MTP"], "1")
+            self.assertEqual(exl_env["CACHE_SIZE"], ctx)
+
     def test_validator_rejects_bad_vllm_index_and_prerelease_fields(self) -> None:
         base = json.loads((REPO / "recipes.json").read_text(encoding="utf-8"))
 

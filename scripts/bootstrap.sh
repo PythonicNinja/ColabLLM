@@ -34,8 +34,8 @@ MODEL_REVISION=${MODEL_REVISION:-55a732e0c4c3d4614bc42b68493bb930d9b02c0a}
 MODEL_DIR=${MODEL_DIR:-/content/exl3}
 MODEL_ID=${MODEL_ID:-qwen3.8-flash-next-exl3}
 export MODEL_REPO MODEL_REVISION MODEL_DIR
-WHEEL_URL=${WHEEL_URL:-https://github.com/turboderp-org/exllamav3/releases/download/v1.5.1/exllamav3-1.5.1%2Bcu128.torch2.11.0-cp313-cp313-linux_x86_64.whl}
-SRC_TAG=${SRC_TAG:-v1.5.1}
+WHEEL_URL=${WHEEL_URL:-https://github.com/turboderp-org/exllamav3/releases/download/v1.7.0/exllamav3-1.7.0%2Bcu128.torch2.11.0-cp313-cp313-linux_x86_64.whl}
+SRC_TAG=${SRC_TAG:-v1.7.0}
 SRC_DIR=${SRC_DIR:-/content/exllamav3-src}
 
 fail() { echo "BOOTSTRAP_FAILED: $*"; echo "$*" > /content/STATUS; exit 1; }
@@ -136,14 +136,14 @@ else
 
 # ---------------------------------------------------------------- the runtime
 status "stage=runtime"
-if python -c "import exllamav3" 2>/dev/null; then
-  say "exllamav3 already importable: $(python -c 'import exllamav3,os;print(getattr(exllamav3,"__version__","?"))' 2>/dev/null)"
+if python -c "import exllamav3, sys; v=tuple(int(x) for x in getattr(exllamav3,'__version__','0').split('+')[0].split('.')[:3] if x.isdigit()); sys.exit(0 if v >= (1,7,0) else 1)" 2>/dev/null; then
+  say "exllamav3 already importable: $(python -c 'import exllamav3;print(getattr(exllamav3,"__version__","?"))' 2>/dev/null)"
 else
   case "$RUNTIME" in
     wheel)
       say "installing the prebuilt wheel (no compile)"
       t0=$(date +%s)
-      pip install --no-cache-dir "$WHEEL_URL" || fail "wheel install failed (ABI mismatch? probe python/torch/cuda and pick the matching release asset)"
+      pip install --no-cache-dir --upgrade "$WHEEL_URL" || fail "wheel install failed (ABI mismatch? probe python/torch/cuda and pick the matching release asset)"
       say "wheel installed in $(( $(date +%s) - t0 ))s"
       ;;
     source)

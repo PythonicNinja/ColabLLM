@@ -1136,6 +1136,81 @@
         "trust_remote_code": true,
         "extra_args": "--disable-flashinfer-autotune --mm-encoder-attn-backend TORCH_SDPA --attention-config.indexer_kv_dtype fp8 --engram-config '{\"cpu_offload\":false}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
       }
+    },
+    {
+      "id": "qwen4-35b-a3b-exl3-3bpw",
+      "name": "Qwen4-35B-A3B",
+      "short": "EXL3 3.17 · RAM PLE",
+      "params": "35B-A3B MoE (+20B PLE +2B MTP)",
+      "quant": "EXL3 3.17 bpw, self-calibrated (head 4, ng8 PLE in host RAM)",
+      "repo": "turboderp/Qwen4-35B-A3B-exl3",
+      "branch": "3.17bpw_h4_ng8",
+      "revision": "7caa948612f02df2c1db16aaa48a5aa359fcb9ad",
+      "dir": "/content/models/qwen4-35b-a3b-exl3-3bpw",
+      "served_id": "qwen4-35b-a3b-exl3-3bpw",
+      "bytes": 36726235153,
+      "native_ctx": 1048576,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 25,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; 3.17 bpw EXL3 quant not separately scored"
+        }
+      }
+    },
+    {
+      "id": "qwen4-35b-a3b-exl3-4bpw",
+      "name": "Qwen4-35B-A3B",
+      "short": "EXL3 4.17 · RAM PLE",
+      "params": "35B-A3B MoE (+20B PLE +2B MTP)",
+      "quant": "EXL3 4.17 bpw, self-calibrated (head 5, ng8 PLE in host RAM)",
+      "repo": "turboderp/Qwen4-35B-A3B-exl3",
+      "branch": "4.17bpw_h5_ng8",
+      "revision": "c8255d8730af5ab02f503ca81cad3c89b3f0d112",
+      "dir": "/content/models/qwen4-35b-a3b-exl3-4bpw",
+      "served_id": "qwen4-35b-a3b-exl3-4bpw",
+      "bytes": 41099281297,
+      "native_ctx": 1048576,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 25,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; 4.17 bpw EXL3 quant not separately scored"
+        }
+      }
+    },
+    {
+      "id": "qwen4-35b-a3b-exl3-5bpw",
+      "name": "Qwen4-35B-A3B",
+      "short": "EXL3 5.13 · RAM PLE",
+      "params": "35B-A3B MoE (+20B PLE +2B MTP)",
+      "quant": "EXL3 5.13 bpw, self-calibrated (head 6, ng8 PLE in host RAM)",
+      "repo": "turboderp/Qwen4-35B-A3B-exl3",
+      "branch": "5.13bpw_h6_ng8",
+      "revision": "10627f8cd448908bdc3bdf731c54cd61fef1b5ae",
+      "dir": "/content/models/qwen4-35b-a3b-exl3-5bpw",
+      "served_id": "qwen4-35b-a3b-exl3-5bpw",
+      "bytes": 45291101375,
+      "native_ctx": 1048576,
+      "vision": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 25,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; 5.13 bpw EXL3 quant not separately scored"
+        }
+      }
     }
   ],
   "recipes": [
@@ -1248,6 +1323,36 @@
         "context": {"v": 65536, "measured": false, "src": "capped to 65K for 24 GB VRAM headroom; model native is 262,144"},
         "vision": {"v": true, "measured": false, "src": "Gemma 4 native vision via vLLM; not measured on Colab L4"},
         "eta_min": {"v": 10, "measured": false, "src": "estimated vLLM venv install + 16 GiB HF download on L4"}
+      }
+    },
+    {
+      "id": "l4/qwen4-35b-a3b-exl3-3bpw",
+      "gpu": "l4",
+      "model": "qwen4-35b-a3b-exl3-3bpw",
+      "status": "unmeasured",
+      "eta_min": 8,
+      "env": {
+        "CACHE_SIZE": 131072,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 8,
+        "RECURRENT_CACHE_GB": 8,
+        "NDT": 4,
+        "GCS": 4096,
+        "VISION": 1,
+        "CONCURRENCY": 1
+      },
+      "why": {
+        "en": "Qwen4-35B-A3B on 24 GB L4 via ExLlamaV3 v1.7.0: 3.17 bpw GPU weights take only 14.8 GiB VRAM while the 19.4 GiB 8-bit PLE n-gram table stays in host RAM (-ngr), leaving headroom for 131K Q4 KV cache, MTP-4, and vision.",
+        "zh": "在 24 GB L4 上通过 ExLlamaV3 v1.7.0 运行 Qwen4-35B-A3B：3.17 bpw 显存权重仅 14.8 GiB，19.4 GiB 的 8-bit PLE 表卸载到主机内存（-ngr），留足空间给 131K Q4 KV、MTP-4 和视觉。"
+      },
+      "facts": {
+        "weights": {"v": 34.20, "unit": "GiB", "measured": true, "src": "36,726,235,153 B at turboderp/Qwen4-35B-A3B-exl3@3.17bpw_h4_ng8 (14.83 GiB GPU weights + 19.37 GiB host-RAM ngram_embedding.safetensors)"},
+        "vram_mib": {"v": 19500, "measured": false, "src": "estimated: 14.8 GiB 3.17 bpw weights + Q4 KV at 131K + GDN/MTP activations inside 22.5 GiB L4 VRAM"},
+        "decode_tps": {"v": 75.0, "measured": false, "src": "bandwidth-scaled estimate for ~3.8B active 3.17 bpw MoE + MTP-4 on L4 300 GB/s; not yet measured on Colab L4"},
+        "context": {"v": 131072, "measured": false, "src": "131K Q4 KV budget on 24 GB L4 (model native is 1,048,576)"},
+        "vision": {"v": true, "measured": false, "src": "vision encoder tensors included in shards; not yet measured on Colab L4"},
+        "host_ram": {"v": "ngr 19.4 + ccs 8 + rcs 8 GiB", "measured": false, "src": "19.37 GiB ng8 PLE table + KV/GDN host caches inside 53 GiB L4 host RAM"},
+        "eta_min": {"v": 8, "measured": false, "src": "estimated ExLlamaV3 v1.7.0 wheel + 34.2 GiB HF download on L4"}
       }
     },
     {
@@ -1482,6 +1587,36 @@
       }
     },
     {
+      "id": "a100-40g/qwen4-35b-a3b-exl3-4bpw",
+      "gpu": "a100-40g",
+      "model": "qwen4-35b-a3b-exl3-4bpw",
+      "status": "unmeasured",
+      "eta_min": 8,
+      "env": {
+        "CACHE_SIZE": 524288,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 16,
+        "RECURRENT_CACHE_GB": 16,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "CONCURRENCY": 1
+      },
+      "why": {
+        "en": "Sweet-spot Qwen4-35B-A3B recipe for A100-40G via ExLlamaV3 v1.7.0: 4.17 bpw GPU weights use only 18.9 GiB VRAM while the 19.4 GiB ng8 PLE table offloads cleanly to 83 GiB host RAM (-ngr), leaving ~18 GiB VRAM for 524K Q4 KV cache, MTP-4, and vision.",
+        "zh": "A100-40G 上的 Qwen4-35B-A3B 甜点配方（ExLlamaV3 v1.7.0）：4.17 bpw 显存权重仅 18.9 GiB，19.4 GiB ng8 PLE 表卸载至 83 GiB 主机内存（-ngr），支持 524K Q4 KV、MTP-4 和视觉。"
+      },
+      "facts": {
+        "weights": {"v": 38.28, "unit": "GiB", "measured": true, "src": "41,099,281,297 B at turboderp/Qwen4-35B-A3B-exl3@4.17bpw_h5_ng8 (18.90 GiB GPU weights + 19.37 GiB host-RAM ngram_embedding.safetensors)"},
+        "vram_mib": {"v": 27000, "measured": false, "src": "estimated: 18.9 GiB 4.17 bpw weights + ~5 GiB Q4 KV at 524K + GDN/MTP activations inside 39 GiB A100-40G VRAM"},
+        "decode_tps": {"v": 160.0, "measured": false, "src": "bandwidth-scaled estimate for ~3.8B active 4.17 bpw MoE + MTP-4 on A100-40G 1,555 GB/s HBM2e; not yet measured on Colab A100"},
+        "context": {"v": 524288, "measured": false, "src": "524K Q4 KV budget on A100-40G (model native is 1,048,576)"},
+        "vision": {"v": true, "measured": false, "src": "vision encoder tensors included in shards; not yet measured on Colab A100"},
+        "host_ram": {"v": "ngr 19.4 + ccs 16 + rcs 16 GiB", "measured": false, "src": "19.37 GiB ng8 PLE table + KV/GDN host caches inside 83 GiB A100-40G host RAM"},
+        "eta_min": {"v": 8, "measured": false, "src": "estimated ExLlamaV3 v1.7.0 wheel + 38.3 GiB HF download on A100-40G"}
+      }
+    },
+    {
       "id": "a100-80g-hm/nemotron35-lightning-bf16",
       "gpu": "a100-80g-hm",
       "model": "nemotron35-lightning-bf16",
@@ -1527,6 +1662,37 @@
         "vision": {"v": true, "measured": false, "src": "6-bit vision tower included in shards"},
         "concurrency": {"v": 2, "measured": false, "src": "two concurrent jobs in 819K cache"},
         "eta_min": {"v": 8, "measured": false, "src": "estimated download + load on A100-80G"}
+      }
+    },
+    {
+      "id": "a100-80g-hm/qwen4-35b-a3b-exl3-5bpw",
+      "gpu": "a100-80g-hm",
+      "model": "qwen4-35b-a3b-exl3-5bpw",
+      "status": "unmeasured",
+      "eta_min": 9,
+      "env": {
+        "CACHE_SIZE": 1048576,
+        "CACHE_QUANT": 4,
+        "CPU_CACHE_GB": 32,
+        "RECURRENT_CACHE_GB": 24,
+        "NDT": 4,
+        "GCS": 8192,
+        "VISION": 1,
+        "CONCURRENCY": 2
+      },
+      "why": {
+        "en": "High-precision 5.13 bpw Qwen4-35B-A3B on A100-80G High-RAM via ExLlamaV3 v1.7.0: 22.8 GiB GPU weights + 19.4 GiB host-RAM ng8 PLE (-ngr), leaving >50 GiB HBM2e for full 1M Q4 KV cache, 2 concurrent slots, MTP-4, and vision.",
+        "zh": "A100-80G 高内存上的高精度 5.13 bpw Qwen4-35B-A3B（ExLlamaV3 v1.7.0）：显存权重 22.8 GiB + 主机内存 ng8 PLE 19.4 GiB，剩余超 50 GiB 显存支持完整 1M Q4 KV、双并发、MTP-4 和视觉。"
+      },
+      "facts": {
+        "weights": {"v": 42.18, "unit": "GiB", "measured": true, "src": "45,291,101,375 B at turboderp/Qwen4-35B-A3B-exl3@5.13bpw_h6_ng8 (22.81 GiB GPU weights + 19.37 GiB host-RAM ngram_embedding.safetensors)"},
+        "vram_mib": {"v": 38000, "measured": false, "src": "estimated: 22.8 GiB 5.13 bpw weights + ~10 GiB Q4 KV at 1M + 2-slot GDN/MTP activations inside 79.3 GiB A100-80G VRAM"},
+        "decode_tps": {"v": 175.0, "measured": false, "src": "bandwidth-scaled estimate for ~3.8B active 5.13 bpw MoE + MTP-4 on A100-80G 2 TB/s HBM2e; not yet measured on Colab A100-80G"},
+        "context": {"v": 1048576, "measured": false, "src": "full native 1M Q4 KV cache on A100-80G High-RAM"},
+        "vision": {"v": true, "measured": false, "src": "vision encoder tensors included in shards; not yet measured on Colab A100-80G"},
+        "concurrency": {"v": 2, "measured": false, "src": "two concurrent jobs sharing 1M Q4 KV cache"},
+        "host_ram": {"v": "ngr 19.4 + ccs 32 + rcs 24 GiB", "measured": false, "src": "19.37 GiB ng8 PLE table + KV/GDN host caches inside 167.1 GiB host RAM"},
+        "eta_min": {"v": 9, "measured": false, "src": "estimated ExLlamaV3 v1.7.0 wheel + 42.2 GiB HF download on A100-80G"}
       }
     },
     {
@@ -1906,6 +2072,34 @@
         "context": {"v": 262144, "measured": false, "src": "full native 262K context window with native Hopper FP8"},
         "vision": {"v": true, "measured": false, "src": "Qwen3.8-27B multimodal via vLLM; not measured on Colab H100"},
         "eta_min": {"v": 12, "measured": false, "src": "estimated vLLM install + 29.2 GiB HF download on H100"}
+      }
+    },
+    {
+      "id": "h100/qwen4-35b-a3b-fp8",
+      "gpu": "h100",
+      "model": "qwen4-35b-a3b-fp8",
+      "status": "unmeasured",
+      "eta_min": 11,
+      "env": {
+        "VLLM_MAX_LEN": 1048576,
+        "VLLM_GPU_UTIL": 0.90,
+        "VLLM_KV_DTYPE": "nvfp4",
+        "VLLM_MAX_SEQS": 4,
+        "VLLM_USE_RUST_FRONTEND": 1,
+        "VLLM_EXTRA_ARGS": "--disable-flashinfer-autotune --mm-encoder-attn-backend TORCH_SDPA --attention-config.indexer_kv_dtype fp8 --engram-config '{\"cpu_offload\":true}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
+      },
+      "why": {
+        "en": "Official recipes.vllm.ai H100-80G configuration for Qwen/Qwen4-35B-A3B-FP8: offloads the 19.1 GiB FP8 PLE table to 167 GiB host RAM (only 37.0 GiB GPU weights), enables native SM90 NVFP4 QSA KV cache (~7.1 GiB for full 1M context), MTP-3 speculative decoding, and vLLM Rust frontend.",
+        "zh": "官方 recipes.vllm.ai 的 H100-80G 配置：将 19.1 GiB FP8 PLE 表卸载至 167 GiB 主机内存（显存权重仅 37.0 GiB），开启 SM90 原生 NVFP4 QSA KV 缓存（完整 1M 上下文约 7.1 GiB）、MTP-3 投机解码与 vLLM Rust 前端。"
+      },
+      "facts": {
+        "weights": {"v": 56.05, "unit": "GiB", "measured": true, "src": "60,177,895,867 B at Qwen/Qwen4-35B-A3B-FP8@4d35041f (37.0 GiB GPU weights + 19.1 GiB host-RAM FP8 PLE)"},
+        "vram_mib": {"v": 52000, "measured": false, "src": "estimated: 37.0 GiB FP8 GPU weights + ~7.1 GiB 1M NVFP4 KV/FP8 indexer + ~6 GiB GDN/CUDA graphs inside 80 GiB H100 HBM3 (PLE offloaded to 167 GiB host RAM)"},
+        "decode_tps": {"v": 340.0, "measured": false, "src": "estimated for official FP8 3.8B-active MoE + MTP-3 on H100 3.35 TB/s HBM3 (vLLM measured ~514 tok/s on B300); not yet measured on Colab H100"},
+        "context": {"v": 1048576, "measured": false, "src": "full native 1M context window using SM90-supported NVFP4 QSA KV cache (~5.8 GiB) + FP8 QSA indexer (~1.3 GiB)"},
+        "vision": {"v": true, "measured": false, "src": "native image + video multimodal encoder via vLLM TORCH_SDPA ViT backend; not yet measured on Colab H100"},
+        "responses_api": {"v": true, "measured": false, "src": "vLLM Rust frontend (vllm-rs) + vLLM serve expose /v1/chat/completions, stateless /v1/responses, qwen4 tool calling, and qwen4 reasoning_effort"},
+        "eta_min": {"v": 11, "unit": "min", "measured": false, "src": "estimated prebuilt vLLM nightly wheel + 56.1 GiB HF download + CUDA graph capture on Colab H100"}
       }
     },
     {
