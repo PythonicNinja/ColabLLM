@@ -7202,8 +7202,13 @@ function liveComputeHTML() {
       : vmCuInfo(vm.hardware || 'NONE', vmSh);
     const cuLabel = (vmRi.measured ? '' : '~') + num(vmRi.cu, 2) + ' CU/h';
     const fitIds = vm.fitting_recipes || [];
-    const fitRecs = fitIds.map((id) => recipeById(id)).filter(Boolean);
-    const chosenId = (liveChoice[ep] && fitIds.includes(liveChoice[ep])) ? liveChoice[ep] : (fitRecs[0] && fitRecs[0].id);
+    const fitRecs = fitIds
+      .map((id) => recipeById(id))
+      .filter((r) => r && isRecipeCompatibleWithVm(r, vm));
+    const orderedFit = orderLiveRecipes(fitRecs, vm);
+    const chosenId = (liveChoice[ep] && orderedFit.some((r) => r.id === liveChoice[ep]))
+      ? liveChoice[ep]
+      : (orderedFit[0] && orderedFit[0].id);
     const isTerm = terminatingEp === ep;
     h += '<div class="live-vm">'
       + '<div class="live-vm-top">'
@@ -7214,11 +7219,10 @@ function liveComputeHTML() {
       + '<span class="tag push' + (vm.ours ? ' solid' : '') + '">' + esc(t(vm.ours ? 'live.tag.ours' : 'live.tag.browser')) + '</span>'
       + '</div>'
       + (ep ? '<div class="live-vm-ep" title="' + esc(ep) + '">' + esc(ep) + '</div>' : '');
-    if (fitRecs.length && ep) {
+    if (orderedFit.length && ep) {
       h += '<label class="pick">' + ico('box', 'l')
         + '<select data-live-ep="' + esc(ep) + '" aria-label="Fitting recipe for ' + esc(hwLabel) + '">'
-        + fitRecs.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === chosenId ? ' selected' : '') + '>'
-          + esc(optionLabel(x)) + '</option>').join('')
+        + recipeOptionsHTML(orderedFit, chosenId, { vm })
         + '</select>' + ico('chevron', 'r') + '</label>'
         + '<div class="live-vm-acts">'
         + '<button type="button" class="btn primary grow" data-act="apply-live" data-ep="' + esc(ep)
@@ -7328,13 +7332,96 @@ function gpuKpisHTML(r) {
     + '</div>';
 }
 
-function optionLabel(x) {
+function recipeHwTag(x) {
+  const g = String((x && x.gpu) || '').toLowerCase();
+  if (g === 'g4') return 'G4';
+  if (g === 'h100') return 'H100';
+  if (g === 'a100-80g' || g === 'a100-80g-hm') return 'A100-80G';
+  if (g === 'a100-40g') return 'A100-40G';
+  if (g === 'l4') return 'L4';
+  if (g === 't4') return 'T4';
+  if (g === 'tpu-v6e-1') return 'TPU v6e-1';
+  if (g === 'tpu-v5e-1') return 'TPU v5e-1';
+  return (x && (x.accelerator || x.card)) || '';
+}
+
+function isRecipeNativeForVm(x, vm) {
+  if (!x || !vm) return false;
+  const hw = String(vm.hardware || '').toUpperCase();
+  const rAcc = String(x.accelerator || '').toUpperCase();
+  if (!hw || rAcc !== hw) return false;
+  if (hw === 'A100') {
+    const sh = String(vm.shape || '').toLowerCase();
+    const ep = String(vm.endpoint || '').toLowerCase();
+    const isHm = sh.includes('high') || sh.includes('hm') || ep.includes('-hm-');
+    return isHm ? x.shape === 'hm' : x.shape !== 'hm';
+  }
+  return true;
+}
+
+function isRecipeCompatibleWithVm(x, vm) {
+  if (!x || !vm) return true;
+  const hw = String(vm.hardware || '').toUpperCase();
+  const kv = String((x.env && x.env.VLLM_KV_DTYPE) || '').toLowerCase();
+  // vLLM QSA NVFP4 KV cache is unsupported on G4 (SM 12.0)
+  if (hw === 'G4' && kv === 'nvfp4') return false;
+  return true;
+}
+
+function orderLiveRecipes(recs, vm) {
+  const buckets = [[], [], [], []];
+  for (const x of recs) {
+    const nat = isRecipeNativeForVm(x, vm);
+    const ver = Boolean(x.verified);
+    buckets[(nat ? 0 : 2) + (ver ? 0 : 1)].push(x);
+  }
+  return buckets[0].concat(buckets[1], buckets[2], buckets[3]);
+}
+
+function optionLabel(x, opts) {
   const parts = [x.model, x.short || x.quant || ''].filter(Boolean);
   const intel = fact(x, 'intelligence');
   const dec = fact(x, 'decode_tps');
   if (intel && intel.v != null) parts.push('AA ' + num(intel.v, 0));
   if (dec && dec.v != null) parts.push(num(dec.v, 1) + ' t/s');
-  return parts.join(' · ');
+  const base = parts.join(' · ');
+  if (opts && opts.showHw) {
+    const tag = recipeHwTag(x);
+    return (tag ? '[' + tag + '] ' : '') + base;
+  }
+  return base;
+}
+
+function recipeOptionsHTML(recs, chosenId, opts) {
+  const vm = opts && opts.vm;
+  const showHw = Boolean(vm || (opts && opts.showHw));
+  const renderOpt = (x) => '<option value="' + esc(x.id) + '"' + (x.id === chosenId ? ' selected' : '') + '>'
+    + esc(optionLabel(x, { showHw })) + '</option>';
+  if (vm) {
+    const hw = String(vm.hardware || 'VM').toUpperCase();
+    const groups = [
+      { label: 'Native for ' + hw + ' · Verified', items: [] },
+      { label: 'Native for ' + hw + ' · Unverified', items: [] },
+      { label: 'Compatible (other hardware) · Verified', items: [] },
+      { label: 'Compatible (other hardware) · Unverified', items: [] },
+    ];
+    for (const x of recs) {
+      const nat = isRecipeNativeForVm(x, vm);
+      const ver = Boolean(x.verified);
+      groups[(nat ? 0 : 2) + (ver ? 0 : 1)].items.push(x);
+    }
+    return groups
+      .filter((g) => g.items.length)
+      .map((g) => '<optgroup label="' + esc(g.label) + '">' + g.items.map(renderOpt).join('') + '</optgroup>')
+      .join('');
+  }
+  const verified = recs.filter((x) => x.verified);
+  const unverified = recs.filter((x) => !x.verified);
+  if (verified.length && unverified.length) {
+    return '<optgroup label="Verified">' + verified.map(renderOpt).join('') + '</optgroup>'
+      + '<optgroup label="Unverified">' + unverified.map(renderOpt).join('') + '</optgroup>';
+  }
+  return recs.map(renderOpt).join('');
 }
 
 function gpuHTML(g, locked) {
@@ -7360,8 +7447,7 @@ function gpuHTML(g, locked) {
       // a short label per option (the menu stays inside the card); the whole description on hover
       + (r ? ' title="' + esc(r.model + ' · ' + (r.quant || '') + ' — ' + t('status.' + r.status, null, r.status)) + '"' : '')
       + '>'
-      + list.map((x) => '<option value="' + esc(x.id) + '"' + (r && x.id === r.id ? ' selected' : '') + '>'
-        + esc(optionLabel(x)) + '</option>').join('')
+      + recipeOptionsHTML(list, r && r.id)
       + '</select>' + ico('chevron', 'r') + '</label>';
   }
   if (r) {
@@ -10751,7 +10837,11 @@ function renderVmAcqDialog() {
   const acqCi = vmCuInfo(acc, shKey);
   const acqCu = (typeof req.cu_per_hour === 'number' && !acqCi.measured) ? req.cu_per_hour : acqCi.cu;
   const acqCuLbl = (acqCi.measured ? '' : '~') + num(acqCu, 2) + ' CU/h';
-  const fitRecs = fittingRecipesForVmAcq(req);
+  const acqVm = { hardware: acc, shape: shapeLabel, endpoint: ep };
+  const fitRecs = orderLiveRecipes(
+    fittingRecipesForVmAcq(req).filter((r) => isRecipeCompatibleWithVm(r, acqVm)),
+    acqVm,
+  );
   const chosenId = (ep && liveChoice[ep] && fitRecs.some((r) => r.id === liveChoice[ep]))
     ? liveChoice[ep]
     : (fitRecs[0] && fitRecs[0].id);
@@ -10780,8 +10870,7 @@ function renderVmAcqDialog() {
         + '<label class="va-lbl" for="vm-acq-rec-sel">' + esc(t('vm_acq.recipe_lbl')) + '</label>'
         + '<label class="pick">' + ico('box', 'l')
         + '<select id="vm-acq-rec-sel" data-va-ep="' + esc(ep) + '">'
-        + fitRecs.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === chosenId ? ' selected' : '') + '>'
-          + esc(optionLabel(x)) + '</option>').join('')
+        + recipeOptionsHTML(fitRecs, chosenId, { vm: acqVm })
         + '</select>' + ico('chevron', 'r') + '</label>'
         + '</div>'
       : '');

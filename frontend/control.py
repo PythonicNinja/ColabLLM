@@ -440,17 +440,23 @@ def _fitting_recipes(session: dict, recipes: list | None = None) -> list:
         # Blackwell-only NVFP4 checkpoints require G4 (sm_120)
         if r_acc == "G4" and "nvfp4" in (r.get("id") or "").lower() and hw != "G4":
             continue
+        # vLLM QSA NVFP4 KV cache is SM89/90/100-only (not supported on G4 sm_120)
+        r_kv = str((r.get("env") or {}).get("VLLM_KV_DTYPE") or "").lower()
+        if hw == "G4" and r_kv == "nvfp4":
+            continue
         if r_acc == hw:
             if hw == "A100":
                 if (is_hm and r.get("shape") == "hm") or (not is_hm and r.get("shape") != "hm"):
-                    exact.append(r["id"])
+                    exact.append(r)
                 elif is_hm:
-                    compatible.append(r["id"])
+                    compatible.append(r)
             else:
-                exact.append(r["id"])
+                exact.append(r)
         else:
-            compatible.append(r["id"])
-    return exact + compatible
+            compatible.append(r)
+    exact.sort(key=lambda r: not bool(r.get("verified")))
+    compatible.sort(key=lambda r: not bool(r.get("verified")))
+    return [r["id"] for r in exact] + [r["id"] for r in compatible]
 
 
 def _parse_sessions(out: str) -> list:
