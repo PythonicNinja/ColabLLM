@@ -61,6 +61,37 @@ class Qwen4VllmRegistryTests(unittest.TestCase):
             self.assertIn('"method":"mtp"', env["VLLM_EXTRA_ARGS"])
             self.assertIn('"num_speculative_tokens":3', env["VLLM_EXTRA_ARGS"])
 
+        # Uncensored BF16 Qwen4 recipes (OpenUncensored, RAM-offloaded PLE)
+        for rid, accel, max_len, kv_dtype, max_seqs in (
+            ("g4/qwen4-35b-a3b-uncensored", "G4", "1048576", "fp8", "2"),
+            ("h100/qwen4-35b-a3b-uncensored", "H100", "131072", "nvfp4", "1"),
+        ):
+            self.assertIn(rid, flat)
+            rec = flat[rid]
+            self.assertTrue(rec["uncensored"])
+            self.assertEqual(rec["served_id"], "qwen4-35b-a3b-uncensored")
+            self.assertEqual(rec["facts"]["intelligence"]["v"], 25)
+            self.assertTrue(rec["facts"]["weights"]["measured"])
+            self.assertFalse(rec["facts"]["decode_tps"]["measured"])
+
+            uenv = registry.launch_env(reg, rid)
+            self.assertEqual(uenv["ENGINE"], "vllm")
+            self.assertEqual(uenv["ACCELERATOR"], accel)
+            self.assertEqual(uenv["MODEL_REPO"], "OpenUncensored/Qwen4-35B-A3B-Uncensored")
+            self.assertEqual(uenv["MODEL_REVISION"], "0b86787a3396095bc19ab2746ac58040ee53cc01")
+            self.assertEqual(uenv["VLLM_MAX_LEN"], max_len)
+            self.assertEqual(uenv["VLLM_KV_DTYPE"], kv_dtype)
+            self.assertEqual(uenv["VLLM_MAX_SEQS"], max_seqs)
+            self.assertEqual(uenv["VLLM_TOOL_PARSER"], "qwen4")
+            self.assertEqual(uenv["VLLM_REASONING_PARSER"], "qwen4")
+            self.assertEqual(uenv["VLLM_TRUST_REMOTE_CODE"], "1")
+            self.assertEqual(uenv["VLLM_USE_RUST_FRONTEND"], "1")
+            self.assertIn("--mm-encoder-attn-backend TORCH_SDPA", uenv["VLLM_EXTRA_ARGS"])
+            self.assertIn("--attention-config.indexer_kv_dtype fp8", uenv["VLLM_EXTRA_ARGS"])
+            self.assertIn('"cpu_offload":true', uenv["VLLM_EXTRA_ARGS"])
+            self.assertIn('"method":"mtp"', uenv["VLLM_EXTRA_ARGS"])
+            self.assertIn('"num_speculative_tokens":3', uenv["VLLM_EXTRA_ARGS"])
+
         # Cross-GPU Qwen4 recipes (H100 vLLM RAM-offloaded PLE + A100/L4 EXL3)
         h100_env = registry.launch_env(reg, "h100/qwen4-35b-a3b-fp8")
         self.assertEqual(h100_env["ENGINE"], "vllm")

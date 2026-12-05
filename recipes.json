@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "about": "Which GPU runs which model, and how. scripts/recipe.py turns a recipe id into the environment scripts/up.sh launches with; the frontend lists what is here. Every number carries {v, measured, src}: measured means read on that card, anything else is an estimate and says so.",
   "gpus": [
     {
@@ -1211,6 +1211,49 @@
           "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; 5.13 bpw EXL3 quant not separately scored"
         }
       }
+    },
+    {
+      "id": "qwen4-35b-a3b-uncensored",
+      "name": "Qwen4-35B-A3B Uncensored",
+      "short": "BF16 · RAM PLE · vLLM",
+      "params": "35B-A3B MoE (+20B PLE +2B MTP, abliterated)",
+      "quant": "Full BF16 (OpenUncensored abliterated), RAM-offloaded PLE + MTP-3, on vLLM",
+      "engine": "vllm",
+      "repo": "OpenUncensored/Qwen4-35B-A3B-Uncensored",
+      "branch": "main",
+      "revision": "0b86787a3396095bc19ab2746ac58040ee53cc01",
+      "dir": "/content/models/qwen4-35b-a3b-uncensored",
+      "served_id": "qwen4-35b-a3b-uncensored",
+      "bytes": 113677022144,
+      "native_ctx": 1048576,
+      "vision": true,
+      "uncensored": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 25,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; OpenUncensored BF16 abliteration (78 residual-writer tensors, layers 8-33) matched stock on 300-question MMLU (71.3% vs 70.0%, p=0.65) and SQuAD 2.0 fabrication (8/100 vs 7/100)"
+        }
+      },
+      "vllm": {
+        "pkg": "vllm>=0.35.0rc1.dev273",
+        "extra_index_url": "https://wheels.vllm.ai/nightly",
+        "prerelease": true,
+        "tensor_parallel_size": 1,
+        "max_model_len": 1048576,
+        "gpu_memory_utilization": 0.92,
+        "kv_cache_dtype": "fp8",
+        "max_num_seqs": 2,
+        "max_num_batched_tokens": 8192,
+        "prefix_caching": true,
+        "tool_call_parser": "qwen4",
+        "reasoning_parser": "qwen4",
+        "trust_remote_code": true,
+        "extra_args": "--disable-flashinfer-autotune --mm-encoder-attn-backend TORCH_SDPA --attention-config.indexer_kv_dtype fp8 --engram-config '{\"cpu_offload\":true}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
+      }
     }
   ],
   "recipes": [
@@ -2006,6 +2049,33 @@
       }
     },
     {
+      "id": "g4/qwen4-35b-a3b-uncensored",
+      "gpu": "g4",
+      "model": "qwen4-35b-a3b-uncensored",
+      "status": "unmeasured",
+      "eta_min": 13,
+      "env": {
+        "VLLM_MAX_LEN": 1048576,
+        "VLLM_GPU_UTIL": 0.92,
+        "VLLM_KV_DTYPE": "fp8",
+        "VLLM_MAX_SEQS": 2,
+        "VLLM_USE_RUST_FRONTEND": 1
+      },
+      "why": {
+        "en": "Full BF16 OpenUncensored/Qwen4-35B-A3B-Uncensored on RTX PRO 6000 96G with zero quantization loss to the abliteration edit: 67.7 GiB BF16 GPU backbone + 38.2 GiB BF16 PLE table offloaded to 176.9 GiB host RAM (--engram-config cpu_offload=true), FP8 QSA KV cache + FP8 indexer for full 1M context (vLLM QSA NVFP4 KV is SM89/90/100-only, not SM120), MTP-3 speculative decoding, vision, qwen4 tool/reasoning parsers, and vLLM Rust frontend. Not yet paid-run verified on Colab G4.",
+        "zh": "RTX PRO 6000 96G 上的全精度 BF16 OpenUncensored/Qwen4-35B-A3B-Uncensored，完整保留去拒绝编辑不受量化削弱：67.7 GiB BF16 显存主干 + 38.2 GiB BF16 PLE 表卸载至 176.9 GiB 主机内存（--engram-config cpu_offload=true），FP8 QSA KV 缓存 + FP8 索引支持完整 1M 上下文（vLLM QSA NVFP4 KV 暂不支持 SM120），开启 MTP-3 投机解码、视觉、qwen4 工具/推理分析器及 Rust 前端。尚未在 Colab G4 上付费端到端验证。"
+      },
+      "facts": {
+        "weights": {"v": 105.87, "unit": "GiB", "measured": true, "src": "113,677,022,144 B at OpenUncensored/Qwen4-35B-A3B-Uncensored@0b86787a (recursive HF tree, 33 BF16 shards: 67.69 GiB GPU backbone + 38.15 GiB host-RAM BF16 PLE n-gram table)"},
+        "vram_mib": {"v": 86500, "measured": false, "src": "estimated: 67.7 GiB BF16 GPU weights + ~11.1 GiB 1M FP8 QSA KV/indexer + ~5.7 GiB GDN/CUDA graphs inside 95.6 GiB Blackwell VRAM (38.2 GiB BF16 PLE offloaded to 176.9 GiB host RAM)"},
+        "decode_tps": {"v": 175.0, "measured": false, "src": "bandwidth-scaled estimate for BF16 3.0B-active MoE (~7 GB/tok read) + host-RAM PLE + MTP-3 on RTX PRO 6000 1,792 GB/s GDDR7 (MTP acceptance on abliterated weights not yet measured); not yet measured on Colab G4"},
+        "context": {"v": 1048576, "measured": false, "src": "full native 1M context window using FP8 QSA KV cache (~9.8 GiB) + FP8 QSA indexer (~1.3 GiB); QSA NVFP4 KV is not yet supported on SM120 in vLLM"},
+        "vision": {"v": true, "measured": false, "src": "native image + video multimodal encoder (byte-identical to upstream Qwen4 BF16) via vLLM TORCH_SDPA ViT backend; not yet measured on Colab G4"},
+        "responses_api": {"v": true, "measured": false, "src": "vLLM Rust frontend (vllm-rs) + vLLM serve expose /v1/chat/completions, stateless /v1/responses, qwen4 tool calling, and qwen4 reasoning_effort (xhigh/high/low/none)"},
+        "eta_min": {"v": 13, "unit": "min", "measured": false, "src": "estimated prebuilt vLLM nightly wheel + FlashInfer cubins + 105.9 GiB HF download + CUDA graph capture on Colab G4"}
+      }
+    },
+    {
       "id": "h100/qwen38-fn",
       "gpu": "h100",
       "model": "qwen38-fn",
@@ -2100,6 +2170,33 @@
         "vision": {"v": true, "measured": false, "src": "native image + video multimodal encoder via vLLM TORCH_SDPA ViT backend; not yet measured on Colab H100"},
         "responses_api": {"v": true, "measured": false, "src": "vLLM Rust frontend (vllm-rs) + vLLM serve expose /v1/chat/completions, stateless /v1/responses, qwen4 tool calling, and qwen4 reasoning_effort"},
         "eta_min": {"v": 11, "unit": "min", "measured": false, "src": "estimated prebuilt vLLM nightly wheel + 56.1 GiB HF download + CUDA graph capture on Colab H100"}
+      }
+    },
+    {
+      "id": "h100/qwen4-35b-a3b-uncensored",
+      "gpu": "h100",
+      "model": "qwen4-35b-a3b-uncensored",
+      "status": "unmeasured",
+      "eta_min": 13,
+      "env": {
+        "VLLM_MAX_LEN": 131072,
+        "VLLM_GPU_UTIL": 0.94,
+        "VLLM_KV_DTYPE": "nvfp4",
+        "VLLM_MAX_SEQS": 1,
+        "VLLM_USE_RUST_FRONTEND": 1
+      },
+      "why": {
+        "en": "Full BF16 OpenUncensored/Qwen4-35B-A3B-Uncensored on H100-80G: 67.7 GiB BF16 GPU backbone + 38.2 GiB BF16 PLE offloaded to 167 GiB host RAM (--engram-config cpu_offload=true), SM90 NVFP4 QSA KV cache (~0.9 GiB at 131K ctx, max_num_seqs=1 to stay inside 80 GiB HBM3), MTP-3, vision, and vLLM Rust frontend. Use g4/qwen4-35b-a3b-uncensored (96G) if you need the full 1M context window. Not yet paid-run verified on Colab H100.",
+        "zh": "H100-80G 上的全精度 BF16 OpenUncensored/Qwen4-35B-A3B-Uncensored：67.7 GiB BF16 显存主干 + 38.2 GiB BF16 PLE 卸载至 167 GiB 主机内存（--engram-config cpu_offload=true），开启 SM90 NVFP4 QSA KV 缓存（131K 上下文约 0.9 GiB，并发设为 1 以适配 80 GiB HBM3）、MTP-3、视觉与 Rust 前端。如需完整 1M 上下文请使用 g4/qwen4-35b-a3b-uncensored（96G）。尚未在 Colab H100 上付费端到端验证。"
+      },
+      "facts": {
+        "weights": {"v": 105.87, "unit": "GiB", "measured": true, "src": "113,677,022,144 B at OpenUncensored/Qwen4-35B-A3B-Uncensored@0b86787a (recursive HF tree, 33 BF16 shards: 67.69 GiB GPU backbone + 38.15 GiB host-RAM BF16 PLE n-gram table)"},
+        "vram_mib": {"v": 75800, "measured": false, "src": "estimated: 67.7 GiB BF16 GPU weights + ~0.9 GiB 131K NVFP4 KV/FP8 indexer + ~5.5 GiB GDN/CUDA graphs inside 80 GiB H100 HBM3 (tight headroom; 38.2 GiB BF16 PLE offloaded to 167 GiB host RAM)"},
+        "decode_tps": {"v": 250.0, "measured": false, "src": "bandwidth-scaled estimate for BF16 3.0B-active MoE (~7 GB/tok read) + host-RAM PLE + MTP-3 on H100 3.35 TB/s HBM3 (MTP acceptance on abliterated weights not yet measured); not yet measured on Colab H100"},
+        "context": {"v": 131072, "measured": false, "src": "131K context cap for 80 GiB H100 VRAM headroom with 67.7 GiB BF16 weights using SM90 NVFP4 QSA KV cache (~0.73 GiB) + FP8 indexer (~0.16 GiB); native cap is 1M"},
+        "vision": {"v": true, "measured": false, "src": "native image + video multimodal encoder (byte-identical to upstream Qwen4 BF16) via vLLM TORCH_SDPA ViT backend; not yet measured on Colab H100"},
+        "responses_api": {"v": true, "measured": false, "src": "vLLM Rust frontend (vllm-rs) + vLLM serve expose /v1/chat/completions, stateless /v1/responses, qwen4 tool calling, and qwen4 reasoning_effort"},
+        "eta_min": {"v": 13, "unit": "min", "measured": false, "src": "estimated prebuilt vLLM nightly wheel + 105.9 GiB HF download + CUDA graph capture on Colab H100"}
       }
     },
     {
