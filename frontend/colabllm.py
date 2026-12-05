@@ -137,29 +137,106 @@ class Meter:
 
     def __init__(self):
         self.t0 = time.time()
+        self._p0 = time.perf_counter()
+        self._p_first = None
+        self._p_last = None
         self.ttft = None
         self.timings = None
         self.usage = None
 
-    def feed(self, line: bytes) -> None:
+    @staticmethod
+    def _synthesize_timings(usage, p0: float, p_first: float | None, p_end: float):
+        if not isinstance(usage, dict):
+            return None
+        prompt_total = usage.get("prompt_tokens", usage.get("input_tokens"))
+        pred_n = usage.get("completion_tokens", usage.get("output_tokens"))
+        if not isinstance(prompt_total, int) and not isinstance(pred_n, int):
+            return None
+        details = usage.get("prompt_tokens_details") or usage.get("input_tokens_details") or {}
+        cached = int(details.get("cached_tokens") or 0) if isinstance(details, dict) else 0
+        prompt_n = max(0, int(prompt_total or 0) - cached)
+        pred_n = max(0, int(pred_n or 0))
+        if p_first is not None:
+            prompt_ms = max(0.0, (p_first - p0) * 1000.0)
+            pred_ms = max(0.0, (p_end - p_first) * 1000.0)
+        else:
+            total_ms = max(0.0, (p_end - p0) * 1000.0)
+            prompt_ms = total_ms if pred_n == 0 else 0.0
+            pred_ms = total_ms if pred_n > 0 else 0.0
+        if pred_n > 0 and pred_ms < 0.1:
+            pred_ms = max(0.1, (p_end - p0) * 1000.0)
+        if prompt_n > 0 and prompt_ms < 0.1:
+            prompt_ms = 0.1
+        return {
+            "cache_n": cached,
+            "prompt_n": prompt_n,
+            "prompt_ms": round(prompt_ms, 1),
+            "prompt_per_second": (round(prompt_n / prompt_ms * 1000.0, 1)
+                                  if prompt_n and prompt_ms > 0 else None),
+            "predicted_n": pred_n,
+            "predicted_ms": round(pred_ms, 1),
+            "predicted_per_second": (round(pred_n / pred_ms * 1000.0, 1)
+                                     if pred_n and pred_ms > 0 else None),
+        }
+
+    def feed(self, line: bytes, augment_chat: bool = False) -> bytes:
         if not line.startswith(b"data: {"):
-            return
+            return line
         try:
             ev = json.loads(line[6:])
         except ValueError:
-            return
+            return line
+        if not isinstance(ev, dict):
+            return line
+        now_p = time.perf_counter()
         self._take(ev)
-        if self.ttft is None:
-            d = ((ev.get("choices") or [{}])[0] or {}).get("delta") or {}
-            if d.get("content") or d.get("reasoning_content") or (
-                    ev.get("type") in self.FIRST and ev.get("delta")):
-                self.ttft = time.time() - self.t0
+        c0 = ((ev.get("choices") or [{}])[0] or {}) if isinstance(ev.get("choices"), list) else {}
+        d = c0.get("delta") if isinstance(c0, dict) else None
+        has_delta = (
+            isinstance(d, dict) and bool(
+                d.get("content") or d.get("reasoning_content")
+                or d.get("reasoning") or d.get("tool_calls")
+            )
+        ) or bool(ev.get("type") in self.FIRST and ev.get("delta"))
+        if has_delta:
+            if self._p_first is None:
+                self._p_first = now_p
+                self.ttft = now_p - self._p0
+            self._p_last = now_p
+        elif isinstance(c0, dict) and c0.get("finish_reason") is not None:
+            self._p_last = self._p_last or now_p
+        usage = ev.get("usage")
+        if usage is None and isinstance(ev.get("response"), dict):
+            usage = ev["response"].get("usage")
+        if isinstance(usage, dict) and not self.timings:
+            end_p = (self._p_last if (self._p_last is not None
+                                      and (self._p_first is None or self._p_last > self._p_first))
+                     else now_p)
+            syn = self._synthesize_timings(usage, self._p0, self._p_first, end_p)
+            if syn is not None:
+                self.timings = syn
+                if augment_chat:
+                    ev["timings"] = syn
+                    eol = b"\r\n" if line.endswith(b"\r\n") else b"\n"
+                    return b"data: " + json.dumps(ev, separators=(",", ":")).encode("utf-8") + eol
+        return line
 
-    def whole(self, data: bytes) -> None:
+    def whole(self, data: bytes, augment_chat: bool = False) -> bytes:
         try:
-            self._take(json.loads(data))
+            ev = json.loads(data)
         except ValueError:
-            pass
+            return data
+        if not isinstance(ev, dict):
+            return data
+        self._take(ev)
+        if not self.timings and isinstance(ev.get("usage"), dict):
+            syn = self._synthesize_timings(ev["usage"], self._p0, None, time.perf_counter())
+            if syn is not None:
+                self.timings = syn
+                if augment_chat:
+                    ev["timings"] = syn
+                    return json.dumps(ev, separators=(",", ":")).encode("utf-8")
+        return data
 
     def _take(self, ev) -> None:
         if isinstance(ev, dict):
@@ -408,8 +485,10 @@ class Handler(BaseHTTPRequestHandler):
             req.add_header(k, v)
         if live and CONTROL.api_key():
             req.add_header("Authorization", "Bearer " + CONTROL.api_key())
+        path_only = self.path.split("?")[0]
+        is_chat = self.command == "POST" and path_only.endswith("/chat/completions")
         is_gen = (self.command == "POST"
-                  and self.path.split("?")[0].endswith(("/chat/completions", "/responses")))
+                  and path_only.endswith(("/chat/completions", "/responses")))
         meter = Meter() if is_gen else None
         task_id = None
         if is_gen:
@@ -467,31 +546,31 @@ class Handler(BaseHTTPRequestHandler):
                 last_tick = time.time()
                 if is_sse:
                     # Line by line: every SSE line goes out the moment it arrives,
-                    # and the meter reads the same bytes on the way past.
+                    # and the meter reads the same bytes on the way past (synthesizing
+                    # llama.cpp `timings` on vLLM usage chunks when upstream omits them).
                     while True:
                         if task_id and CONTROL.is_task_killing(task_id):
                             break
                         line = resp.readline()
                         if not line:
                             break
-                        self.wfile.write(line)
+                        out_line = meter.feed(line, augment_chat=is_chat) if meter else line
+                        self.wfile.write(out_line)
                         self.wfile.flush()
-                        nbytes += len(line)
-                        if line.startswith(b"data: "):
+                        nbytes += len(out_line)
+                        if out_line.startswith(b"data: "):
                             chunks += 1
                         if task_id and (chunks % 8 == 0 or time.time() - last_tick >= 0.5):
                             last_tick = time.time()
                             CONTROL.update_task(task_id, chunks=chunks, bytes_out=nbytes)
-                        if meter:
-                            meter.feed(line)
                 else:
                     data = resp.read()
+                    if meter:
+                        data = meter.whole(data, augment_chat=(is_chat and resp.status == 200))
                     nbytes = len(data)
                     self.wfile.write(data)
                     if task_id:
                         CONTROL.update_task(task_id, chunks=1, bytes_out=nbytes)
-                    if meter:
-                        meter.whole(data)
                 dt = time.time() - t0
                 CONTROL.emit("proxy", "info", "done %s %s -> %d (%.2fs, %dB%s)"
                              % (self.command, self.path, resp.status, dt, nbytes,
@@ -824,6 +903,14 @@ class Handler(BaseHTTPRequestHandler):
                     orig_model = payload.get("model")
                     if path.endswith("/chat/completions") and st["stage"] == "ready":
                         payload["model"] = st["live_model"]
+                    if path.endswith("/chat/completions") and payload.get("stream"):
+                        eng = ((st.get("server") or {}).get("engine") or "").lower()
+                        if eng == "vllm" or (st.get("stage") == "attached" and payload.get("timings_per_token")):
+                            so = payload.get("stream_options")
+                            if so is None:
+                                payload["stream_options"] = {"include_usage": True}
+                            elif isinstance(so, dict) and "include_usage" not in so:
+                                so["include_usage"] = True
                     CONTROL.note_outgoing_model(payload.get("model"))
                     CONTROL.touch()
                     if path.endswith("/chat/completions"):

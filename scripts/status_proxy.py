@@ -37,7 +37,94 @@ _MACHINE_CACHE = {"at": 0.0, "data": None}
 _ENGRAM_RATE = {"pid": None, "at": 0.0, "pos": 0, "rate_mbs": None}
 _ACTIVITY = {"requests": 0, "in_flight": 0, "last_request_at": None}
 _ACTIVE: dict[str, dict] = {}
+_LAST_TIMINGS: dict | None = None
 _REQ_SEQ = 0
+
+_FIRST_RESP_EVENTS = (
+    "response.output_text.delta",
+    "response.reasoning_text.delta",
+    "response.custom_tool_call_input.delta",
+    "response.function_call_arguments.delta",
+)
+
+
+def _synthesize_timings(
+    usage: dict | None,
+    t_start: float,
+    t_first: float | None,
+    t_end: float,
+) -> dict | None:
+    """Build llama.cpp's `timings` block from OpenAI `usage` + wall clocks."""
+    if not isinstance(usage, dict):
+        return None
+    prompt_total = usage.get("prompt_tokens", usage.get("input_tokens"))
+    pred_n = usage.get("completion_tokens", usage.get("output_tokens"))
+    if not isinstance(prompt_total, int) and not isinstance(pred_n, int):
+        return None
+    details = usage.get("prompt_tokens_details") or usage.get("input_tokens_details") or {}
+    cached = int(details.get("cached_tokens") or 0) if isinstance(details, dict) else 0
+    prompt_n = max(0, int(prompt_total or 0) - cached)
+    pred_n = max(0, int(pred_n or 0))
+    if t_first is not None:
+        prompt_ms = max(0.0, (t_first - t_start) * 1000.0)
+        pred_ms = max(0.0, (t_end - t_first) * 1000.0)
+    else:
+        total_ms = max(0.0, (t_end - t_start) * 1000.0)
+        prompt_ms = total_ms if pred_n == 0 else 0.0
+        pred_ms = total_ms if pred_n > 0 else 0.0
+    if pred_n > 0 and pred_ms < 0.1:
+        pred_ms = max(0.1, (t_end - t_start) * 1000.0)
+    if prompt_n > 0 and prompt_ms < 0.1:
+        prompt_ms = 0.1
+    return {
+        "cache_n": cached,
+        "prompt_n": prompt_n,
+        "prompt_ms": round(prompt_ms, 1),
+        "prompt_per_second": (round(prompt_n / prompt_ms * 1000.0, 1)
+                              if prompt_n and prompt_ms > 0 else None),
+        "predicted_n": pred_n,
+        "predicted_ms": round(pred_ms, 1),
+        "predicted_per_second": (round(pred_n / pred_ms * 1000.0, 1)
+                                 if pred_n and pred_ms > 0 else None),
+    }
+
+
+def _has_gen_delta(ev: dict) -> bool:
+    choices = ev.get("choices")
+    if isinstance(choices, list) and choices:
+        c0 = choices[0] or {}
+        if isinstance(c0, dict):
+            d = c0.get("delta")
+            if isinstance(d, dict) and (
+                d.get("content") or d.get("reasoning_content")
+                or d.get("reasoning") or d.get("tool_calls")
+            ):
+                return True
+    if ev.get("type") in _FIRST_RESP_EVENTS and ev.get("delta"):
+        return True
+    return False
+
+
+def _inject_include_usage(body: bytes) -> bytes:
+    """Ask vLLM streaming /v1/chat/completions to emit final `usage` unless opted out."""
+    if not body:
+        return body
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return body
+    if not isinstance(payload, dict) or not payload.get("stream"):
+        return body
+    so = payload.get("stream_options")
+    if isinstance(so, dict):
+        if "include_usage" in so:
+            return body
+        so["include_usage"] = True
+    elif so is None:
+        payload["stream_options"] = {"include_usage": True}
+    else:
+        return body
+    return json.dumps(payload).encode("utf-8")
 
 BACKEND_HOST = "127.0.0.1"
 BACKEND_PORT = 8091
@@ -343,6 +430,7 @@ def _build_status() -> dict:
     now = time.time()
     with _LOCK:
         activity = dict(_ACTIVITY)
+        last_timings = dict(_LAST_TIMINGS) if _LAST_TIMINGS else None
         active = [
             {
                 "id": item["id"],
@@ -363,6 +451,7 @@ def _build_status() -> dict:
         "concurrency": {"serving": serving, "requested": serving},
         "vision": {"enabled": vis_on, "available": vis_on, "error": None},
         "activity": activity,
+        "last_timings": last_timings,
         "active_requests": active,
         "machine": probe_machine(),
     }
@@ -488,8 +577,13 @@ class ProxyHandler(BaseHTTPRequestHandler):
             return
         body = self._read_body()
         path_only = self.path.split("?")[0]
+        is_chat = self.command == "POST" and path_only.endswith("/chat/completions")
         is_gen = (self.command == "POST"
                   and path_only.endswith(("/chat/completions", "/responses", "/completions")))
+        eng = (os.environ.get("ENGINE") or "llamacpp").strip().lower()
+        if is_chat and eng == "vllm":
+            body = _inject_include_usage(body)
+        t_start = time.perf_counter()
 
         conn = http.client.HTTPConnection(BACKEND_HOST, BACKEND_PORT, timeout=1800)
         resp_box = [None]
@@ -554,19 +648,80 @@ class ProxyHandler(BaseHTTPRequestHandler):
             headers_sent = True
 
             if is_sse:
+                t_first = None
+                t_last = None
+                saw_timings = False
                 while True:
                     line = resp.readline()
                     if not line:
                         break
-                    self.wfile.write(line)
+                    out_line = line
+                    if is_gen and line.startswith(b"data: {"):
+                        try:
+                            ev = json.loads(line[6:])
+                        except ValueError:
+                            ev = None
+                        if isinstance(ev, dict):
+                            now_p = time.perf_counter()
+                            if isinstance(ev.get("timings"), dict):
+                                saw_timings = True
+                                with _LOCK:
+                                    global _LAST_TIMINGS
+                                    _LAST_TIMINGS = dict(ev["timings"])
+                            if _has_gen_delta(ev):
+                                if t_first is None:
+                                    t_first = now_p
+                                t_last = now_p
+                            elif is_chat and isinstance(ev.get("choices"), list) and ev["choices"]:
+                                c0 = ev["choices"][0] or {}
+                                if isinstance(c0, dict) and c0.get("finish_reason") is not None:
+                                    t_last = t_last or now_p
+                            usage = ev.get("usage")
+                            if usage is None and isinstance(ev.get("response"), dict):
+                                usage = ev["response"].get("usage")
+                            if isinstance(usage, dict) and not saw_timings:
+                                end_p = t_last if (t_last is not None and (t_first is None or t_last > t_first)) else now_p
+                                syn = _synthesize_timings(usage, t_start, t_first, end_p)
+                                if syn is not None:
+                                    saw_timings = True
+                                    with _LOCK:
+                                        _LAST_TIMINGS = dict(syn)
+                                    if is_chat:
+                                        ev["timings"] = syn
+                                        eol = b"\r\n" if line.endswith(b"\r\n") else b"\n"
+                                        out_line = b"data: " + json.dumps(ev, separators=(",", ":")).encode("utf-8") + eol
+                    self.wfile.write(out_line)
                     self.wfile.flush()
             else:
-                while True:
-                    chunk = resp.read(65536)
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
+                if is_gen and "application/json" in ctype.lower() and resp.status == 200:
+                    raw_out = resp.read()
+                    try:
+                        obj = json.loads(raw_out)
+                    except ValueError:
+                        obj = None
+                    if isinstance(obj, dict):
+                        if isinstance(obj.get("timings"), dict):
+                            with _LOCK:
+                                _LAST_TIMINGS = dict(obj["timings"])
+                        else:
+                            usage = obj.get("usage")
+                            if isinstance(usage, dict):
+                                syn = _synthesize_timings(usage, t_start, None, time.perf_counter())
+                                if syn is not None:
+                                    with _LOCK:
+                                        _LAST_TIMINGS = dict(syn)
+                                    if is_chat:
+                                        obj["timings"] = syn
+                                        raw_out = json.dumps(obj, separators=(",", ":")).encode("utf-8")
+                    self.wfile.write(raw_out)
                     self.wfile.flush()
+                else:
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             # Client disconnected: immediately sever loopback socket so backend cancels the slot
             _close_conn(conn, resp_box[0])

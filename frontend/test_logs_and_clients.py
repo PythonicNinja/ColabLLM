@@ -1203,6 +1203,36 @@ class TasksSlotsAndTelemetryTests(unittest.TestCase):
         plain = colabllm.Handler._friendly_http_error(400, '{"error":"invalid model"}')
         self.assertEqual(plain, '{"error":"invalid model"}')
 
+    def test_meter_synthesizes_timings_for_vllm_and_preserves_native(self):
+        import colabllm
+        # vLLM stream: delta.reasoning -> delta.content -> usage-only final chunk (no timings)
+        m = colabllm.Meter()
+        time.sleep(0.015)
+        l1 = m.feed(b'data: {"choices":[{"delta":{"reasoning":"plan"}}]}\n', augment_chat=True)
+        self.assertNotIn(b'"timings"', l1)
+        self.assertIsNotNone(m.ttft)
+        time.sleep(0.02)
+        m.feed(b'data: {"choices":[{"delta":{"content":"done"}}]}\n', augment_chat=True)
+        l_usage = m.feed(
+            b'data: {"choices":[],"usage":{"prompt_tokens":100,"prompt_tokens_details":{"cached_tokens":25},"completion_tokens":40}}\n',
+            augment_chat=True,
+        )
+        ev = json.loads(l_usage[6:])
+        self.assertIn("timings", ev)
+        self.assertEqual(ev["timings"]["cache_n"], 25)
+        self.assertEqual(ev["timings"]["prompt_n"], 75)
+        self.assertEqual(ev["timings"]["predicted_n"], 40)
+        self.assertGreater(ev["timings"]["predicted_per_second"], 0)
+        res = m.result()
+        self.assertGreater(res["decode"], 0)
+        self.assertEqual(res["predicted_n"], 40)
+
+        # Native llama.cpp/ExLlamaV3 timings are preserved verbatim
+        m2 = colabllm.Meter()
+        native = b'data: {"choices":[],"timings":{"prompt_n":10,"prompt_ms":5.0,"predicted_n":20,"predicted_ms":100.0,"predicted_per_second":200.0}}\n'
+        self.assertEqual(m2.feed(native, augment_chat=True), native)
+        self.assertEqual(m2.result()["decode"], 200.0)
+
 
 if __name__ == "__main__":
     unittest.main()
