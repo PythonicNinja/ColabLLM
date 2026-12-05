@@ -92,6 +92,24 @@ class HardwareCatalogAndVllmTests(unittest.TestCase):
         parsed_legacy = control._parse_sessions("V5E1  running\n")
         self.assertEqual(parsed_legacy[0]["hardware"], "V5E1")
 
+        # G4 (SM 12.0) excludes H100 nvfp4-KV recipes and lists verified native recipes first
+        g4_parsed = control._parse_sessions(
+            "[colabllm] gpu-g4-s-test | Hardware: G4 | Shape: Standard | Variant: GPU\n"
+        )
+        g4_fit = g4_parsed[0]["fitting_recipes"]
+        self.assertIn("g4/qwen4-35b-a3b-uncensored", g4_fit)
+        self.assertNotIn("h100/qwen4-35b-a3b-uncensored", g4_fit)
+        self.assertNotIn("h100/qwen4-35b-a3b-fp8", g4_fit)
+        # Verified G4 recipes appear ahead of unverified G4 recipes
+        self.assertLess(g4_fit.index("g4/qwen4-35b-a3b-uncensored"), g4_fit.index("g4/qwen4-35b-a3b-fp8"))
+
+        # shell.html renders hardware-prefixed grouped <optgroup> recipe selectors
+        shell_src = (ROOT / "frontend" / "shell.html").read_text(encoding="utf-8")
+        self.assertIn("function recipeOptionsHTML(", shell_src)
+        self.assertIn("function recipeHwTag(", shell_src)
+        self.assertIn("function isRecipeCompatibleWithVm(", shell_src)
+        self.assertIn("<optgroup label=", shell_src)
+
         # select() with an explicit live endpoint marks reuses_vm=True and propagates --endpoint
         with tempfile.TemporaryDirectory() as td:
             c = control.Control(

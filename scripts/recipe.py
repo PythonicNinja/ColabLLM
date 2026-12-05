@@ -349,6 +349,7 @@ def launch_env(reg: dict, rid: str) -> dict:
             env["VLLM_TRUST_REMOTE_CODE"] = 1
         if v.get("extra_args"):
             env["VLLM_EXTRA_ARGS"] = v["extra_args"]
+        env["VISION"] = 1 if m.get("vision") else 0
     elif m.get("engine") == "llamacpp":
         lc = m.get("llamacpp") or {}
         env.update({

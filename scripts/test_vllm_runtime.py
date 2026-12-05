@@ -62,9 +62,9 @@ class Qwen4VllmRegistryTests(unittest.TestCase):
             self.assertIn('"num_speculative_tokens":3', env["VLLM_EXTRA_ARGS"])
 
         # Uncensored BF16 Qwen4 recipes (OpenUncensored, RAM-offloaded PLE)
-        for rid, accel, max_len, kv_dtype, max_seqs in (
-            ("g4/qwen4-35b-a3b-uncensored", "G4", "1048576", "fp8", "2"),
-            ("h100/qwen4-35b-a3b-uncensored", "H100", "131072", "nvfp4", "1"),
+        for rid, accel, max_len, kv_dtype, max_seqs, verified in (
+            ("g4/qwen4-35b-a3b-uncensored", "G4", "1048576", "fp8", "2", True),
+            ("h100/qwen4-35b-a3b-uncensored", "H100", "131072", "nvfp4", "1", False),
         ):
             self.assertIn(rid, flat)
             rec = flat[rid]
@@ -72,11 +72,13 @@ class Qwen4VllmRegistryTests(unittest.TestCase):
             self.assertEqual(rec["served_id"], "qwen4-35b-a3b-uncensored")
             self.assertEqual(rec["facts"]["intelligence"]["v"], 25)
             self.assertTrue(rec["facts"]["weights"]["measured"])
-            self.assertFalse(rec["facts"]["decode_tps"]["measured"])
+            self.assertEqual(rec["verified"], verified)
+            self.assertEqual(rec["facts"]["decode_tps"]["measured"], verified)
 
             uenv = registry.launch_env(reg, rid)
             self.assertEqual(uenv["ENGINE"], "vllm")
             self.assertEqual(uenv["ACCELERATOR"], accel)
+            self.assertEqual(uenv["VISION"], "1")
             self.assertEqual(uenv["MODEL_REPO"], "OpenUncensored/Qwen4-35B-A3B-Uncensored")
             self.assertEqual(uenv["MODEL_REVISION"], "0b86787a3396095bc19ab2746ac58040ee53cc01")
             self.assertEqual(uenv["VLLM_MAX_LEN"], max_len)
