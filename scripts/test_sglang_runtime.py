@@ -30,9 +30,12 @@ class SglangRuntimeTests(unittest.TestCase):
         self.assertIn(rid, flat)
         rec = flat[rid]
         self.assertEqual(rec["served_id"], "qwen4-35b-a3b-nvfp4-sglang")
+        self.assertTrue(rec["verified"])
         self.assertTrue(rec["facts"]["weights"]["measured"])
-        self.assertFalse(rec["facts"]["decode_tps"]["measured"])
-        self.assertEqual(rec["facts"]["decode_tps"]["v"], 400.9)
+        self.assertTrue(rec["facts"]["decode_tps"]["measured"])
+        self.assertEqual(rec["facts"]["decode_tps"]["v"], 226.0)
+        self.assertTrue(rec["facts"]["vram_mib"]["measured"])
+        self.assertEqual(rec["facts"]["vram_mib"]["v"], 91363)
 
         env = registry.launch_env(reg, rid)
         self.assertEqual(env["ENGINE"], "sglang")

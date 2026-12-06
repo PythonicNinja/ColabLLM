@@ -2065,7 +2065,7 @@
       "id": "g4/qwen4-35b-a3b-nvfp4-sglang",
       "gpu": "g4",
       "model": "qwen4-35b-a3b-nvfp4-sglang",
-      "status": "unmeasured",
+      "status": "verified",
       "eta_min": 12,
       "env": {
         "SGLANG_CONTEXT": 1048576,
@@ -2073,16 +2073,17 @@
         "SGLANG_CHUNKED_PREFILL": 8192
       },
       "why": {
-        "en": "Official RadixArk / SGLang Qwen4 cookbook recipe for RTX PRO 6000 96G: ModelOpt NVFP4 routed experts (Marlin SM12x) + FP8 PLE kept 100% in VRAM (--no-ple-offload-embedding), FP8 QSA indexer + FlashInfer GDN + NEXTN 3/1/4 speculative decoding (400.9 tok/s median decode measured on RTX PRO 6000 in the SGLang cookbook), full 1M context, and qwen4 tool/reasoning parsers. Installs SGLang Qwen4 PR #55182 into isolated /content/sglang-venv. Not yet paid-run verified on Colab G4.",
-        "zh": "官方 RadixArk / SGLang Qwen4 指南的 RTX PRO 6000 96G 配方：ModelOpt NVFP4 路由专家（Marlin SM12x）+ FP8 PLE 全部常驻显存（--no-ple-offload-embedding），FP8 QSA 索引 + FlashInfer GDN + NEXTN 3/1/4 投机解码（SGLang 官方在 RTX PRO 6000 实测中位解码速度 400.9 tok/s），支持完整 1M 上下文与 qwen4 工具/推理分析器。安装 SGLang PR #55182 至独立 /content/sglang-venv。尚未在 Colab G4 上付费端到端验证。"
+        "en": "Verified on Colab G4 (RTX PRO 6000 96G): RadixArk ModelOpt NVFP4 routed experts (Marlin SM12x) + GPU-resident FP8 PLE (--no-ple-offload-embedding), native SM120 FP4 KV cache (3,064,064 tokens) + FP8 QSA indexer + FlashInfer GDN + Unified Radix Cache + NEXTN 3/1/4 speculative decoding (213–263 tok/s measured across 236–31.4K ctx, 0.15–0.36s TTFT, 91,363 MiB VRAM, vision + tools + /v1/responses). Installs SGLang Qwen4 PR #55182 into isolated Python 3.12 /content/sglang-venv.",
+        "zh": "已在 Colab G4（RTX PRO 6000 96G）上实测验证：RadixArk ModelOpt NVFP4 路由专家（Marlin SM12x）+ 显存常驻 FP8 PLE（--no-ple-offload-embedding），原生 SM120 FP4 KV 缓存（3,064,064 token）+ FP8 QSA 索引 + FlashInfer GDN + Unified Radix 缓存 + NEXTN 3/1/4 投机解码（236–31.4K 上下文实测 213–263 tok/s，TTFT 0.15–0.36s，显存 91,363 MiB，支持视觉、工具调用与 /v1/responses）。安装 SGLang PR #55182 至独立 Python 3.12 /content/sglang-venv。"
       },
       "facts": {
         "weights": {"v": 43.68, "unit": "GiB", "measured": true, "src": "46,896,620,086 B at RadixArk/Qwen4-35B-A3B-NVFP4@7d83fac3 (11 shards: ~24.6 GiB NVFP4 experts + BF16 attn/vision/MTP + ~19.1 GiB FP8 PLE)"},
-        "vram_mib": {"v": 82000, "measured": false, "src": "estimated at mem_fraction_static=0.85 on 95.6 GiB RTX PRO 6000 VRAM (SGLang cookbook measured 46.89 GiB peak at 8K input with GPU-resident PLE + NEXTN 3/1/4)"},
-        "decode_tps": {"v": 400.9, "measured": false, "src": "reference benchmark from official SGLang Qwen4 cookbook on RTX PRO 6000 96G (400.91 tok/s median decode, 3.49 accept length, GPU-resident PLE, NEXTN 3/1/4); not yet paid-run measured on Colab G4"},
-        "context": {"v": 1048576, "measured": false, "src": "full native 1M context window configured (--context-length 1048576, --qsa-indexer-dtype fp8_e4m3, radix cache enabled); not yet measured on Colab G4"},
-        "vision": {"v": true, "measured": false, "src": "native image + video vision encoder retained in full BF16 via SGLang; not yet measured on Colab G4"},
-        "eta_min": {"v": 12, "unit": "min", "measured": false, "src": "estimated SGLang PR #55182 editable install (prebuilt cu13 wheels) + 43.7 GiB HF download + CUDA graph capture on Colab G4"}
+        "vram_mib": {"v": 91363, "measured": true, "src": "measured on Colab G4 (RTX PRO 6000 96G): 91,363 / 97,887 MiB at mem_fraction_static=0.85 with GPU-resident FP8 PLE + 3,064,064 native FP4 KV tokens + full NEXTN CUDA graphs (host RAM 10.5 / 176.9 GiB)"},
+        "decode_tps": {"v": 226.0, "measured": true, "src": "measured live on Colab G4 via SGLang PR #55182 + NEXTN 3/1/4 across 30+ real turns: 262.9 tok/s (958 tok @ 236 ctx), 251.0 tok/s (2,188 tok @ 2.4K ctx), 226.0 tok/s (4,377 tok @ 14.6K ctx), 213–241 tok/s at 29–31.4K ctx (0.15–0.36s TTFT)"},
+        "context": {"v": 1048576, "measured": true, "src": "measured on Colab G4: context_len=1,048,576 served with 3,064,064 native FP4 KV tokens (torch.float4_e2m1fn_x2, 16.4 GiB) + FP8 QSA indexer + Unified Radix Cache (tested live up to 31,410 prompt tokens)"},
+        "vision": {"v": true, "measured": true, "src": "measured on Colab G4: 32x32 PNG color-identification check returned 'Blue' in 0.79s via SGLang multimodal encoder"},
+        "responses_api": {"v": true, "measured": true, "src": "measured on Colab G4: SGLang answered HTTP 200 on /v1/responses alongside streaming /v1/chat/completions, qwen4 tool calling (up to 13 tools), and reasoning_content"},
+        "eta_min": {"v": 12, "unit": "min", "measured": true, "src": "measured on Colab G4: ~2.3 min HF download (135s) + Python 3.12 SGLang PR #55182 wheel install + ~6.5 min FlashInfer SM120 autotune & CUDA graph capture (~11–12 min total)"}
       }
     },
     {
