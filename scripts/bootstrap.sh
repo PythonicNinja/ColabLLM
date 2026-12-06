@@ -70,6 +70,8 @@ stop_active_servers() {
     'serve/serve[r].py --engine strata'
     'vllm serv[e]'
     'vllm-r[s]'
+    'sglang\.launch_serve[r]'
+    'sglang::'
     'project-may[a]'
     'llama-serve[r]'
     'status_prox[y].py'
@@ -128,6 +130,9 @@ elif [ "${ENGINE:-exl3}" = "strata" ]; then
 elif [ "${ENGINE:-exl3}" = "vllm" ]; then
   . /content/vllm.sh
   vllm_install || fail "vLLM install (see the lines above)"
+elif [ "${ENGINE:-exl3}" = "sglang" ]; then
+  . /content/sglang.sh
+  sglang_install || fail "SGLang install (see the lines above)"
 elif [ "${ENGINE:-exl3}" = "llamacpp" ]; then
   . /content/llamacpp.sh
   llamacpp_install || fail "llama.cpp install (see the lines above)"

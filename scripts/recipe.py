@@ -38,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REGISTRY = os.environ.get("RECIPES_FILE") or os.path.join(HERE, os.pardir, "recipes.json")
 STATUSES = ("verified", "unmeasured", "placeholder")
 # what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, vLLM, or llama.cpp
-ENGINES = ("exl3", "strata", "maya", "vllm", "llamacpp")
+ENGINES = ("exl3", "strata", "maya", "vllm", "sglang", "llamacpp")
 DEFAULT = "a100-40g/qwen38-27b"
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # What the VM keeps besides the recipe's own keys, when the caller sets them: they are
@@ -172,6 +172,27 @@ def validate(reg: dict) -> list:
                     out.append("model %s: vllm.prerelease must be boolean" % m.get("id"))
                 if "venv" in v and not re.fullmatch(r"/[^\s]+", str(v.get("venv") or "")):
                     out.append("model %s: vllm.venv must be an absolute path" % m.get("id"))
+        if m.get("engine") == "sglang":
+            if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
+                out.append("model %s: SGLang model revision must be a pinned 40-character commit" % m.get("id"))
+            sg = m.get("sglang") or {}
+            if not isinstance(sg, dict):
+                out.append("model %s: sglang config must be a JSON object" % m.get("id"))
+            else:
+                if "context" in sg and (isinstance(sg["context"], bool) or not isinstance(sg["context"], int) or sg["context"] < 4096):
+                    out.append("model %s: sglang.context must be an integer >= 4096" % m.get("id"))
+                if "mem_fraction" in sg and (isinstance(sg["mem_fraction"], bool) or not isinstance(sg["mem_fraction"], (int, float)) or not (0.2 <= float(sg["mem_fraction"]) <= 0.98)):
+                    out.append("model %s: sglang.mem_fraction must be between 0.2 and 0.98" % m.get("id"))
+                if "repo" in sg and not re.fullmatch(r"https://\S+", str(sg.get("repo") or "")):
+                    out.append("model %s: sglang.repo must be an https:// URL" % m.get("id"))
+                if "commit" in sg and not re.fullmatch(r"[0-9a-f]{40}", str(sg.get("commit") or "")):
+                    out.append("model %s: sglang.commit must be a pinned 40-character SHA" % m.get("id"))
+                if "extra_index_url" in sg and not re.fullmatch(r"https://\S+", str(sg.get("extra_index_url") or "")):
+                    out.append("model %s: sglang.extra_index_url must be an https:// URL" % m.get("id"))
+                if "prerelease" in sg and not isinstance(sg["prerelease"], bool):
+                    out.append("model %s: sglang.prerelease must be boolean" % m.get("id"))
+                if "venv" in sg and not re.fullmatch(r"/[^\s]+", str(sg.get("venv") or "")):
+                    out.append("model %s: sglang.venv must be an absolute path" % m.get("id"))
         if m.get("engine") == "llamacpp":
             if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
                 out.append("model %s: llamacpp model revision must be a pinned 40-character commit" % m.get("id"))
@@ -349,6 +370,43 @@ def launch_env(reg: dict, rid: str) -> dict:
             env["VLLM_TRUST_REMOTE_CODE"] = 1
         if v.get("extra_args"):
             env["VLLM_EXTRA_ARGS"] = v["extra_args"]
+        env["VISION"] = 1 if m.get("vision") else 0
+    elif m.get("engine") == "sglang":
+        sg = m.get("sglang") or {}
+        if sg.get("pkg"):
+            env["SGLANG_PKG"] = sg["pkg"]
+        if sg.get("extra_index_url"):
+            env["SGLANG_EXTRA_INDEX_URL"] = sg["extra_index_url"]
+        if sg.get("prerelease"):
+            env["SGLANG_PRE"] = 1
+        if sg.get("repo"):
+            env["SGLANG_REPO"] = sg["repo"]
+        if sg.get("ref"):
+            env["SGLANG_REF"] = sg["ref"]
+        if sg.get("commit"):
+            env["SGLANG_COMMIT"] = sg["commit"]
+        if sg.get("venv"):
+            env["SGLANG_VENV"] = sg["venv"]
+        if sg.get("tensor_parallel_size"):
+            env["SGLANG_TP_SIZE"] = sg["tensor_parallel_size"]
+        if sg.get("context"):
+            env["SGLANG_CONTEXT"] = sg["context"]
+        if sg.get("mem_fraction") is not None:
+            env["SGLANG_MEM_FRACTION"] = sg["mem_fraction"]
+        if sg.get("chunked_prefill_size"):
+            env["SGLANG_CHUNKED_PREFILL"] = sg["chunked_prefill_size"]
+        if sg.get("kv_cache_dtype"):
+            env["SGLANG_KV_DTYPE"] = sg["kv_cache_dtype"]
+        if sg.get("max_running_requests"):
+            env["SGLANG_MAX_RUNNING"] = sg["max_running_requests"]
+        if sg.get("tool_call_parser"):
+            env["SGLANG_TOOL_PARSER"] = sg["tool_call_parser"]
+        if sg.get("reasoning_parser"):
+            env["SGLANG_REASONING_PARSER"] = sg["reasoning_parser"]
+        if sg.get("trust_remote_code"):
+            env["SGLANG_TRUST_REMOTE_CODE"] = 1
+        if sg.get("extra_args"):
+            env["SGLANG_EXTRA_ARGS"] = sg["extra_args"]
         env["VISION"] = 1 if m.get("vision") else 0
     elif m.get("engine") == "llamacpp":
         lc = m.get("llamacpp") or {}

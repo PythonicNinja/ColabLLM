@@ -422,6 +422,10 @@ def _build_status() -> dict:
         max_ctx = _env_int("VLLM_MAX_LEN")
         serving = _env_int("VLLM_MAX_SEQS", 1)
         vis_on = os.environ.get("VISION", "0") == "1"
+    elif eng == "sglang":
+        max_ctx = _env_int("SGLANG_CONTEXT")
+        serving = _env_int("SGLANG_MAX_RUNNING", 4)
+        vis_on = os.environ.get("VISION", "0") == "1"
     else:
         max_ctx = _env_int("CACHE_SIZE")
         serving = _env_int("CONCURRENCY", 1)
@@ -581,7 +585,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
         is_gen = (self.command == "POST"
                   and path_only.endswith(("/chat/completions", "/responses", "/completions")))
         eng = (os.environ.get("ENGINE") or "llamacpp").strip().lower()
-        if is_chat and eng == "vllm":
+        if is_chat and eng in ("vllm", "sglang"):
             body = _inject_include_usage(body)
         t_start = time.perf_counter()
 
