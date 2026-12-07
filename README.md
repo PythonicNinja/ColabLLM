@@ -8,49 +8,7 @@ Run frontier open-weight LLMs (**Qwen4**, **Qwen3.8**, **Qwen3.5**, **Qwen3**, *
 
 ---
 
-## What's included
-
-1. **Main-stage Pareto frontier launcher** — whenever no VM is running, a collapsible launcher sits directly above the chat with an interactive **Intelligence (AA v5.0) vs. Cost (CU/h) vs. Decode Speed (Tokens/s)** chart and three curated quick-pick cards (*Best value*, *Peak intelligence*, *Fastest decode*). Click any point or card to open a prefilled configuration modal with editable engine flags, `pi`/`omp` snippets, and billing-confirmed start.
-2. **Multi-strategy Custom Colab VM requests & Live VMs panel** — allocate scarce Colab GPUs/TPUs without babysitting retries:
-   - **Race (Parallel, default):** probe multiple targets at once (e.g. `G4` + `A100 High-RAM` + `H100`); the first VM assigned wins and all other in-flight requests cancel automatically (with duplicate-win auto-termination so you never double-bill).
-   - **Waterfall (Priority):** try an ordered list (`#1 → #2 → #3`) each round with custom exponential or fixed backoff until one succeeds.
-   - **Live VMs Refresh, Hot-Swap / Flush & Terminate:** started a GPU/TPU directly in Colab UI or want to switch models on a running VM? Click **Refresh** to detect it, **Hot-swap** / **Apply recipe** (with live disk-space checks and optional **Flush all** cache cleanup) without spawning a second VM, or **Terminate** to stop billing immediately.
-3. **14 unified developer themes (zero flash, synced with chat)** — switch seamlessly via the grouped header **Theme Picker** or `⌘K`: **System (Auto)**, **9 Dark** (**Obsidian Dark**, **Dark Terminal**, **Everforest**, **Tokyo Night**, **Catppuccin Mocha**, **Nord**, **Dracula**, **Gruvbox Dark**, **Rosé Pine**) and **4 Light** (**Paper Light**, **Catppuccin Latte**, **Solarized Light**, **GitHub Light**), paired with **Inter** + **JetBrainsMono Nerd Font**.
-4. **8-language UI & full button tooltips** — compact globe dropdown supporting **English (`EN`)**, **Polski (`PL`)**, **Français (`FR`)**, **Norsk (`NO`)**, **Español (`ES`)**, **Deutsch (`DE`)**, **中文 (`中`)**, and **日本語 (`日`)**, with descriptive tooltips on every action button.
-5. **Keyboard-first UX (`⌘K`, `/`, `?`, `⌘J`, `⌘B`)** — fuzzy-search all **43 GPU & TPU recipes**, themes, and actions via **`⌘K` / `Ctrl+K`**, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open shortcuts & local API info with **`?`**, and stream live server logs via **`⌘J` / `Ctrl+J`**.
-6. **8 Colab GPU & TPU tiers · 43 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `sglang`, `infernix`, `llamacpp`, `strata`, and `maya` engines, plus one-click **`pi` / `omp`** config and `google-colab-cli 0.8+` OS keyring auth.
-7. **Live Telemetry, Engram RAM Cache & Tasks/Slots Control** — VM-side `status_proxy.py` streams live GPU utilization/VRAM/temp/power, dual-segment Host RAM (active + OS page cache), **Engram RAM** `O_DIRECT` warming progress (`Warming % · MB/s · ETA` → `Done · Hot in RAM`), and a **Tasks & slots** panel to kill active streams, abort orphaned VM slots in `<50ms`, erase slot KV cache, or restart the model server without reprovisioning.
-
----
-
-## Screenshots
-
-### 14 Unified Developer Themes (9 Dark · 4 Light · Auto)
-![Dark Terminal unified theme with header theme picker open](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/themes-terminal.webp?v=1.0.2)
-
-### Multi-Strategy Custom VM Request (Parallel Race & Priority Waterfall)
-![Multi-strategy custom Colab VM request modal in Everforest theme](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/vm-request-strategies.webp?v=1.0.2)
-
-### Pareto Frontier (Cost · Intelligence · Tokens/s)
-![Interactive Pareto frontier chart comparing Intelligence (AA v5), Colab Units/hour, and Tokens/s](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/pareto-frontier.webp?v=1.0.2)
-
-### Command Palette (`⌘K` / `Ctrl+K`)
-![Command palette fuzzy searching Gemma 4 recipes across GPU and TPU tiers](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/command-palette.webp?v=1.0.2)
-
-### Help & Keyboard Shortcuts (`?`)
-![Help and keyboard shortcuts dialog with quick workflow and local API endpoint](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/help-shortcuts.webp?v=1.0.2)
-
----
-
-## Requirements
-
-- **[uv](https://docs.astral.sh/uv/)** (recommended — creates an isolated `.venv` automatically via `make dev_install`) or **Python 3.12+**
-- **Google account with Colab compute units** (Colab Pro / Pro+ or pay-as-you-go units from [colab.research.google.com/signup](https://colab.research.google.com/signup))
-- macOS, Linux, or Windows (no WSL required on Windows)
-
----
-
-## Install & Quick Start
+## Quick Start
 
 ### 1. Clone, install (isolated `uv` venv), and run
 
@@ -87,6 +45,48 @@ In the right-hand **Colab** section:
 2. Click **Start**, review the estimated **CU/h** and startup time, then confirm **Start — billing begins**.
 3. Once status shows **Ready**, chat in the left pane or point your tools at `http://127.0.0.1:3020/v1`.
 4. Click **Stop** when done. (An idle timer also auto-stops unused VMs after 20 minutes by default.)
+
+---
+
+## Requirements
+
+- **[uv](https://docs.astral.sh/uv/)** (recommended — creates an isolated `.venv` automatically via `make dev_install`) or **Python 3.12+**
+- **Google account with Colab compute units** (Colab Pro / Pro+ or pay-as-you-go units from [colab.research.google.com/signup](https://colab.research.google.com/signup))
+- macOS, Linux, or Windows (no WSL required on Windows)
+
+---
+
+## What's included
+
+1. **Main-stage Pareto frontier launcher** — whenever no VM is running, a collapsible launcher sits directly above the chat with an interactive **Intelligence (AA v5.0) vs. Cost (CU/h) vs. Decode Speed (Tokens/s)** chart and three curated quick-pick cards (*Best value*, *Peak intelligence*, *Fastest decode*). Click any point or card to open a prefilled configuration modal with editable engine flags, `pi`/`omp` snippets, and billing-confirmed start.
+2. **Multi-strategy Custom Colab VM requests & Live VMs panel** — allocate scarce Colab GPUs/TPUs without babysitting retries:
+   - **Race (Parallel, default):** probe multiple targets at once (e.g. `G4` + `A100 High-RAM` + `H100`); the first VM assigned wins and all other in-flight requests cancel automatically (with duplicate-win auto-termination so you never double-bill).
+   - **Waterfall (Priority):** try an ordered list (`#1 → #2 → #3`) each round with custom exponential or fixed backoff until one succeeds.
+   - **Live VMs Refresh, Hot-Swap / Flush & Terminate:** started a GPU/TPU directly in Colab UI or want to switch models on a running VM? Click **Refresh** to detect it, **Hot-swap** / **Apply recipe** (with live disk-space checks and optional **Flush all** cache cleanup) without spawning a second VM, or **Terminate** to stop billing immediately.
+3. **14 unified developer themes (zero flash, synced with chat)** — switch seamlessly via the grouped header **Theme Picker** or `⌘K`: **System (Auto)**, **9 Dark** (**Obsidian Dark**, **Dark Terminal**, **Everforest**, **Tokyo Night**, **Catppuccin Mocha**, **Nord**, **Dracula**, **Gruvbox Dark**, **Rosé Pine**) and **4 Light** (**Paper Light**, **Catppuccin Latte**, **Solarized Light**, **GitHub Light**), paired with **Inter** + **JetBrainsMono Nerd Font**.
+4. **8-language UI & full button tooltips** — compact globe dropdown supporting **English (`EN`)**, **Polski (`PL`)**, **Français (`FR`)**, **Norsk (`NO`)**, **Español (`ES`)**, **Deutsch (`DE`)**, **中文 (`中`)**, and **日本語 (`日`)**, with descriptive tooltips on every action button.
+5. **Keyboard-first UX (`⌘K`, `/`, `?`, `⌘J`, `⌘B`)** — fuzzy-search all **43 GPU & TPU recipes**, themes, and actions via **`⌘K` / `Ctrl+K`**, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open shortcuts & local API info with **`?`**, and stream live server logs via **`⌘J` / `Ctrl+J`**.
+6. **8 Colab GPU & TPU tiers · 43 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `sglang`, `infernix`, `llamacpp`, `strata`, and `maya` engines, plus one-click **`pi` / `omp`** config and `google-colab-cli 0.8+` OS keyring auth.
+7. **Live Telemetry, Engram RAM Cache & Tasks/Slots Control** — VM-side `status_proxy.py` streams live GPU utilization/VRAM/temp/power, dual-segment Host RAM (active + OS page cache), **Engram RAM** `O_DIRECT` warming progress (`Warming % · MB/s · ETA` → `Done · Hot in RAM`), and a **Tasks & slots** panel to kill active streams, abort orphaned VM slots in `<50ms`, erase slot KV cache, or restart the model server without reprovisioning.
+
+---
+
+## Screenshots
+
+### 14 Unified Developer Themes (9 Dark · 4 Light · Auto)
+![Dark Terminal unified theme with header theme picker open](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/themes-terminal.webp?v=1.0.2)
+
+### Multi-Strategy Custom VM Request (Parallel Race & Priority Waterfall)
+![Multi-strategy custom Colab VM request modal in Everforest theme](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/vm-request-strategies.webp?v=1.0.2)
+
+### Pareto Frontier (Cost · Intelligence · Tokens/s)
+![Interactive Pareto frontier chart comparing Intelligence (AA v5), Colab Units/hour, and Tokens/s](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/pareto-frontier.webp?v=1.0.2)
+
+### Command Palette (`⌘K` / `Ctrl+K`)
+![Command palette fuzzy searching Gemma 4 recipes across GPU and TPU tiers](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/command-palette.webp?v=1.0.2)
+
+### Help & Keyboard Shortcuts (`?`)
+![Help and keyboard shortcuts dialog with quick workflow and local API endpoint](https://raw.githubusercontent.com/PythonicNinja/ColabLLM/assets/help-shortcuts.webp?v=1.0.2)
 
 ---
 
