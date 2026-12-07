@@ -7338,7 +7338,10 @@ function isRecipeNativeForVm(x, vm) {
 function isRecipeCompatibleWithVm(x, vm) {
   if (!x || !vm) return true;
   const hw = String(vm.hardware || '').toUpperCase();
+  const eng = String((x.env && x.env.ENGINE) || '').toLowerCase();
   const kv = String((x.env && x.env.VLLM_KV_DTYPE) || '').toLowerCase();
+  // Infernix compiles for Blackwell sm_120a (G4 only)
+  if (eng === 'infernix' && hw !== 'G4') return false;
   // vLLM QSA NVFP4 KV cache is unsupported on G4 (SM 12.0)
   if (hw === 'G4' && kv === 'nvfp4') return false;
   return true;
@@ -8394,6 +8397,9 @@ function recipeEditableKeys(r) {
   }
   if (eng === 'sglang') {
     return ['SGLANG_TP_SIZE', 'SGLANG_CONTEXT', 'SGLANG_MEM_FRACTION', 'SGLANG_CHUNKED_PREFILL', 'SGLANG_KV_DTYPE', 'SGLANG_MAX_RUNNING', 'SGLANG_TOOL_PARSER', 'SGLANG_REASONING_PARSER', 'SGLANG_EXTRA_ARGS'];
+  }
+  if (eng === 'infernix') {
+    return ['INFERNIX_CONTEXT', 'INFERNIX_CONCURRENCY', 'INFERNIX_KV_DTYPE', 'INFERNIX_SPEC', 'INFERNIX_DRAFT_TOKENS', 'INFERNIX_NGRAM_RESIDENCY', 'INFERNIX_LM_HEAD_DRAFT', 'INFERNIX_VISION', 'INFERNIX_PRESERVE_THINKING', 'INFERNIX_EXTRA_ARGS'];
   }
   if (eng === 'llamacpp') {
     return ['LLAMACPP_CONTEXT', 'LLAMACPP_SLOTS', 'LLAMACPP_MAX_PREDICT', 'LLAMACPP_MOE_CACHE_MIB', 'LLAMACPP_DSPARK', 'LLAMACPP_KV_K', 'LLAMACPP_KV_V', 'LLAMACPP_REASONING_EFFORT', 'LLAMACPP_VISION', 'LLAMACPP_THREADS'];

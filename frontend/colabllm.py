@@ -905,7 +905,7 @@ class Handler(BaseHTTPRequestHandler):
                         payload["model"] = st["live_model"]
                     if path.endswith("/chat/completions") and payload.get("stream"):
                         eng = ((st.get("server") or {}).get("engine") or "").lower()
-                        if eng in ("vllm", "sglang") or (st.get("stage") == "attached" and payload.get("timings_per_token")):
+                        if eng in ("vllm", "sglang", "infernix") or (st.get("stage") == "attached" and payload.get("timings_per_token")):
                             so = payload.get("stream_options")
                             if so is None:
                                 payload["stream_options"] = {"include_usage": True}

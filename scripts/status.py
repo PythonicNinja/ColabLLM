@@ -49,8 +49,8 @@ if os.path.exists("/content/STATUS"):
 
 health = sh("curl -s -o /dev/null -w %%{http_code} -m 5 http://127.0.0.1:%s/health" % PORT).strip()
 listing = models()
-# ours (api_server.py), Strata/Maya, vLLM (GPU/TPU), or llama.cpp.
-running = bool(sh("pgrep -f 'api_server.py|serve/server.py --engine strata|vllm serve|llama-server'").strip())
+# ours (api_server.py), Strata/Maya, vLLM (GPU/TPU), SGLang, Infernix, or llama.cpp.
+running = bool(sh("pgrep -f 'api_server.py|serve/server.py --engine strata|vllm serve|sglang\\.launch_server|infernix-serve|llama-server'").strip())
 gpu = sh("command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits || true").strip()
 tunnel = sh("grep -oE 'https://[a-z0-9-]+\\.trycloudflare\\.com' /content/tunnel.log 2>/dev/null"
             " | head -1").strip()

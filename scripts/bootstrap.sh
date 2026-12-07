@@ -72,6 +72,7 @@ stop_active_servers() {
     'vllm-r[s]'
     'sglang\.launch_serve[r]'
     'sglang::'
+    'infernix-serv[e]'
     'project-may[a]'
     'llama-serve[r]'
     'status_prox[y].py'
@@ -133,6 +134,9 @@ elif [ "${ENGINE:-exl3}" = "vllm" ]; then
 elif [ "${ENGINE:-exl3}" = "sglang" ]; then
   . /content/sglang.sh
   sglang_install || fail "SGLang install (see the lines above)"
+elif [ "${ENGINE:-exl3}" = "infernix" ]; then
+  . /content/infernix.sh
+  infernix_install || fail "Infernix install (see the lines above)"
 elif [ "${ENGINE:-exl3}" = "llamacpp" ]; then
   . /content/llamacpp.sh
   llamacpp_install || fail "llama.cpp install (see the lines above)"

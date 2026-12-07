@@ -37,8 +37,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGISTRY = os.environ.get("RECIPES_FILE") or os.path.join(HERE, os.pardir, "recipes.json")
 STATUSES = ("verified", "unmeasured", "placeholder")
-# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, vLLM, or llama.cpp
-ENGINES = ("exl3", "strata", "maya", "vllm", "sglang", "llamacpp")
+# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, vLLM, SGLang, Infernix, or llama.cpp
+ENGINES = ("exl3", "strata", "maya", "vllm", "sglang", "infernix", "llamacpp")
 DEFAULT = "a100-40g/qwen38-27b"
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # What the VM keeps besides the recipe's own keys, when the caller sets them: they are
@@ -193,6 +193,32 @@ def validate(reg: dict) -> list:
                     out.append("model %s: sglang.prerelease must be boolean" % m.get("id"))
                 if "venv" in sg and not re.fullmatch(r"/[^\s]+", str(sg.get("venv") or "")):
                     out.append("model %s: sglang.venv must be an absolute path" % m.get("id"))
+        if m.get("engine") == "infernix":
+            if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
+                out.append("model %s: Infernix model revision must be a pinned 40-character commit" % m.get("id"))
+            ix = m.get("infernix") or {}
+            if not isinstance(ix, dict):
+                out.append("model %s: infernix config must be a JSON object" % m.get("id"))
+            else:
+                if not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+(?:\.git)?", str(ix.get("repo") or "")):
+                    out.append("model %s: infernix.repo missing or malformed" % m.get("id"))
+                if not re.fullmatch(r"[0-9a-f]{40}", str(ix.get("commit") or "")):
+                    out.append("model %s: infernix.commit must be a pinned 40-character SHA" % m.get("id"))
+                if not re.fullmatch(r"[\w./-]+\.infernix", str(ix.get("model_file") or "")):
+                    out.append("model %s: infernix.model_file must be a .infernix filename" % m.get("id"))
+                if ix.get("ngram_file") and not re.fullmatch(r"[\w./-]+\.ngram", str(ix.get("ngram_file") or "")):
+                    out.append("model %s: infernix.ngram_file must be a .ngram filename" % m.get("id"))
+                if "cuda_arch" in ix and not re.fullmatch(r"[0-9]{2,3}[a-z]?", str(ix.get("cuda_arch") or "")):
+                    out.append("model %s: infernix.cuda_arch malformed" % m.get("id"))
+                if "concurrency" in ix and (isinstance(ix["concurrency"], bool) or not isinstance(ix["concurrency"], int) or ix["concurrency"] <= 0):
+                    out.append("model %s: infernix.concurrency must be a positive integer" % m.get("id"))
+                if "context" in ix:
+                    ctx = ix["context"]
+                    if ctx != "auto" and (isinstance(ctx, bool) or not isinstance(ctx, int) or ctx < 4096):
+                        out.append("model %s: infernix.context must be 'auto' or an integer >= 4096" % m.get("id"))
+                for bkey in ("lm_head_draft", "preserve_thinking"):
+                    if bkey in ix and not isinstance(ix[bkey], bool):
+                        out.append("model %s: infernix.%s must be boolean" % (m.get("id"), bkey))
         if m.get("engine") == "llamacpp":
             if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
                 out.append("model %s: llamacpp model revision must be a pinned 40-character commit" % m.get("id"))
@@ -408,6 +434,27 @@ def launch_env(reg: dict, rid: str) -> dict:
         if sg.get("extra_args"):
             env["SGLANG_EXTRA_ARGS"] = sg["extra_args"]
         env["VISION"] = 1 if m.get("vision") else 0
+    elif m.get("engine") == "infernix":
+        ix = m.get("infernix") or {}
+        env.update({
+            "INFERNIX_REPO": ix["repo"],
+            "INFERNIX_COMMIT": ix["commit"],
+            "INFERNIX_CUDA_ARCH": ix.get("cuda_arch", "120a"),
+            "INFERNIX_MODEL_FILE": ix["model_file"],
+            "INFERNIX_NGRAM_FILE": ix.get("ngram_file", ""),
+            "INFERNIX_NGRAM_RESIDENCY": ix.get("ngram_residency", "ram"),
+            "INFERNIX_CONTEXT": ix.get("context", "auto"),
+            "INFERNIX_CONCURRENCY": ix.get("concurrency", 2),
+            "INFERNIX_KV_DTYPE": ix.get("kv_dtype", "int8"),
+            "INFERNIX_SPEC": ix.get("spec", "dflash2"),
+            "INFERNIX_DRAFT_TOKENS": ix.get("draft_tokens", "auto"),
+            "INFERNIX_LM_HEAD_DRAFT": 1 if ix.get("lm_head_draft", True) else 0,
+            "INFERNIX_VISION": 1 if m.get("vision") else 0,
+            "INFERNIX_PRESERVE_THINKING": 1 if ix.get("preserve_thinking", True) else 0,
+            "VISION": 1 if m.get("vision") else 0,
+        })
+        if ix.get("extra_args"):
+            env["INFERNIX_EXTRA_ARGS"] = ix["extra_args"]
     elif m.get("engine") == "llamacpp":
         lc = m.get("llamacpp") or {}
         env.update({

@@ -45,6 +45,7 @@ stop_active_servers() {
     'vllm-r[s]'
     'sglang\.launch_serve[r]'
     'sglang::'
+    'infernix-serv[e]'
     'project-may[a]'
     'llama-serve[r]'
     'status_prox[y].py'
@@ -98,7 +99,7 @@ SERVER_PID=""
 PUBLIC_PORT="$PORT"
 BACKEND_PORT="$PORT"
 USE_STATUS_PROXY=0
-if [[ "${ENGINE:-exl3}" = "vllm" || "${ENGINE:-exl3}" = "sglang" || "${ENGINE:-exl3}" = "llamacpp" ]] && [[ -f /content/status_proxy.py ]]; then
+if [[ "${ENGINE:-exl3}" = "vllm" || "${ENGINE:-exl3}" = "sglang" || "${ENGINE:-exl3}" = "infernix" || "${ENGINE:-exl3}" = "llamacpp" ]] && [[ -f /content/status_proxy.py ]]; then
   BACKEND_PORT=$((PORT + 1))
   USE_STATUS_PROXY=1
 fi
@@ -123,6 +124,11 @@ elif [ "${ENGINE:-exl3}" = "sglang" ]; then
   say "starting SGLang for ${RECIPE:-no recipe} (${MODEL_ID:-?}: ctx=${SGLANG_CONTEXT:-1048576} kv=${SGLANG_KV_DTYPE:-auto} mem=${SGLANG_MEM_FRACTION:-0.85}, backend=:$BACKEND_PORT)"
   PORT="$BACKEND_PORT" sglang_start || { status "stage=serve_failed"; exit 1; }
   PROC="$SGLANG_PROC"
+elif [ "${ENGINE:-exl3}" = "infernix" ]; then
+  . /content/infernix.sh
+  say "starting Infernix for ${RECIPE:-no recipe} (${MODEL_ID:-?}: spec=${INFERNIX_SPEC:-dflash2} kv=${INFERNIX_KV_DTYPE:-int8} ctx=${INFERNIX_CONTEXT:-auto}, backend=:$BACKEND_PORT)"
+  PORT="$BACKEND_PORT" infernix_start || { status "stage=serve_failed"; exit 1; }
+  PROC="$INFERNIX_PROC"
 elif [ "${ENGINE:-exl3}" = "llamacpp" ]; then
   . /content/llamacpp.sh
   say "starting llama.cpp for ${RECIPE:-no recipe} (${MODEL_ID:-?}: ctx=${LLAMACPP_CONTEXT:-131072} slots=${LLAMACPP_SLOTS:-2} moe_cache=${LLAMACPP_MOE_CACHE_MIB:-0}MiB dspark=${LLAMACPP_DSPARK:-0}, backend=:$BACKEND_PORT)"
@@ -145,7 +151,7 @@ server_alive() {
 # Give the launched server (and execv wrappers like vllm_start) a moment before the first check
 sleep 3
 polls=120
-[[ "${ENGINE:-exl3}" == "maya" || "${VARIANT:-GPU}" == "TPU" ]] && polls=180  # Maya warm-up or TPU XLA compile
+[[ "${ENGINE:-exl3}" == "maya" || "${ENGINE:-exl3}" == "infernix" || "${VARIANT:-GPU}" == "TPU" ]] && polls=180  # Maya/Infernix warm-up or TPU XLA compile
 [[ "${ENGINE:-exl3}" == "llamacpp" ]] && polls=240  # Large 70-120 GiB GGUF cold load + VRAM cache warm-up
 for _ in $(seq 1 "$polls"); do
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:$BACKEND_PORT/health" || true)

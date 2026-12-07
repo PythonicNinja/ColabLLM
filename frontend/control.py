@@ -437,8 +437,9 @@ def _fitting_recipes(session: dict, recipes: list | None = None) -> list:
         # T4 (sm_75 Turing) needs T4-safe FP16/AWQ recipes; Ampere+/Blackwell/Hopper quants don't run on it
         if hw == "T4" and r_acc != "T4":
             continue
-        # Blackwell-only NVFP4 checkpoints require G4 (sm_120)
-        if r_acc == "G4" and "nvfp4" in (r.get("id") or "").lower() and hw != "G4":
+        # Blackwell-only NVFP4 checkpoints and Infernix (sm_120a) require G4
+        r_eng = str((r.get("env") or {}).get("ENGINE") or "").lower()
+        if hw != "G4" and (r_eng == "infernix" or (r_acc == "G4" and "nvfp4" in (r.get("id") or "").lower())):
             continue
         # vLLM QSA NVFP4 KV cache is SM89/90/100-only (not supported on G4 sm_120)
         r_kv = str((r.get("env") or {}).get("VLLM_KV_DTYPE") or "").lower()

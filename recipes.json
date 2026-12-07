@@ -1136,6 +1136,48 @@
       }
     },
     {
+      "id": "qwen4-35b-a3b-heretic-infernix",
+      "name": "Qwen4-35B-A3B Heretic",
+      "short": "NVFP4 · Infernix",
+      "params": "35B-A3B MoE (+20B PLE +2B MTP +DFlash2, abliterated)",
+      "quant": "Heretic NVFP4 routed experts + Q8 dense + bundled RadixArk DFlash2 + untouched 27-block vision + FP8 PLE (.ngram), on Infernix (sm_120a)",
+      "engine": "infernix",
+      "repo": "yanauto/Qwen4-35B-A3B-Heretic-NVFP4-Dense8-Infernix",
+      "branch": "main",
+      "revision": "b733aca6a411043e72dc55a78a26a2608494934b",
+      "dir": "/content/models/qwen4-35b-a3b-heretic-infernix",
+      "served_id": "qwen4-35b-a3b-heretic-infernix",
+      "bytes": 44499335647,
+      "native_ctx": 1048576,
+      "vision": true,
+      "uncensored": true,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": true,
+      "facts": {
+        "intelligence": {
+          "v": 25,
+          "measured": false,
+          "src": "Artificial Analysis Intelligence Index v5.0 (Qwen4-35B-A3B = 25) on upstream base model; yanauto Heretic NVFP4+Dense8 abliterated bilingual EN+ZH weights with untouched 27-block vision encoder and bundled RadixArk DFlash2 + MTP drafter"
+        }
+      },
+      "infernix": {
+        "repo": "https://github.com/Wallawalla47/Infernix.git",
+        "commit": "ec64030886d223e953c2d341a74235d3805271d0",
+        "cuda_arch": "120a",
+        "model_file": "Qwen4-35B-A3B-Heretic-NVFP4-Dense8-Infernix.infernix",
+        "ngram_file": "Qwen4-35B-A3B-NVFP4-Infernix.ngram",
+        "ngram_residency": "ram",
+        "context": "auto",
+        "concurrency": 2,
+        "kv_dtype": "int8",
+        "spec": "dflash2",
+        "draft_tokens": "auto",
+        "lm_head_draft": true,
+        "preserve_thinking": true
+      }
+    },
+    {
       "id": "qwen4-35b-a3b-fp8",
       "name": "Qwen4-35B-A3B",
       "short": "FP8 · MTP · vLLM",
@@ -2084,6 +2126,37 @@
         "vision": {"v": true, "measured": true, "src": "measured on Colab G4: 32x32 PNG color-identification check returned 'Blue' in 0.79s via SGLang multimodal encoder"},
         "responses_api": {"v": true, "measured": true, "src": "measured on Colab G4: SGLang answered HTTP 200 on /v1/responses alongside streaming /v1/chat/completions, qwen4 tool calling (up to 13 tools), and reasoning_content"},
         "eta_min": {"v": 12, "unit": "min", "measured": true, "src": "measured on Colab G4: ~2.3 min HF download (135s) + Python 3.12 SGLang PR #55182 wheel install + ~6.5 min FlashInfer SM120 autotune & CUDA graph capture (~11–12 min total)"}
+      }
+    },
+    {
+      "id": "g4/qwen4-35b-a3b-heretic-infernix",
+      "gpu": "g4",
+      "model": "qwen4-35b-a3b-heretic-infernix",
+      "status": "verified",
+      "eta_min": 12,
+      "env": {
+        "INFERNIX_CONTEXT": "auto",
+        "INFERNIX_CONCURRENCY": 2,
+        "INFERNIX_KV_DTYPE": "int8",
+        "INFERNIX_SPEC": "dflash2",
+        "INFERNIX_DRAFT_TOKENS": "auto",
+        "INFERNIX_NGRAM_RESIDENCY": "ram",
+        "INFERNIX_LM_HEAD_DRAFT": 1,
+        "INFERNIX_VISION": 1,
+        "INFERNIX_PRESERVE_THINKING": 1
+      },
+      "why": {
+        "en": "Verified on Colab G4 (RTX PRO 6000 96G): uncensored bilingual EN+ZH Qwen4-35B-A3B Heretic (NVFP4 experts + Q8 dense + untouched 27-block vision + bundled RadixArk DFlash2 + RAM-resident FP8 PLE .ngram) on Wallawalla47/Infernix (custom C++/CUDA sm_120a Blackwell engine). Measured up to 729.4 tok/s sustained (1,141 tok @ 2.7K ctx, 711.9 tok/s @ 1,651 tok, 532.6–545.0 tok/s @ 14.8–36.3K ctx, 336.6–357.5 tok/s @ 38–58.9K ctx, 871.4 tok/s peak burst; 24.6–89.9 ms cached TTFT), 36,087 MiB VRAM with full 1,048,704-token INT8 KV cache + 142.8 GiB RAM prefix cache, 0.30s vision, and 0.23s /v1/responses.",
+        "zh": "已在 Colab G4（RTX PRO 6000 96G）上实测验证：无审查中英双语 Qwen4-35B-A3B Heretic（NVFP4 专家 + Q8 稠密层 + 无损 27 块视觉 + 内置 RadixArk DFlash2 + 内存常驻 FP8 PLE .ngram）运行于 Wallawalla47/Infernix（原生 C++/CUDA sm_120a Blackwell 引擎）。实测长输出最高 729.4 tok/s（2.7K 上下文输出 1,141 tok；1,651 tok 达 711.9 tok/s；14.8–36.3K 上下文 532.6–545.0 tok/s；38–58.9K 上下文 336.6–357.5 tok/s；短爆发峰值 871.4 tok/s；缓存 TTFT 24.6–89.9 ms），显存仅 36,087 MiB（含完整 1,048,704 token INT8 KV 缓存 + 142.8 GiB 内存前缀缓存），支持 0.30s 视觉与 0.23s /v1/responses。"
+      },
+      "facts": {
+        "weights": {"v": 41.44, "unit": "GiB", "measured": true, "src": "44,499,335,647 B at yanauto/Qwen4-35B-A3B-Heretic-NVFP4-Dense8-Infernix@b733aca6 (22.37 GiB .infernix with NVFP4 experts + Q8 dense + DFlash2 + MTP + vision, plus 19.07 GiB .ngram FP8 PLE table)"},
+        "vram_mib": {"v": 36087, "measured": true, "src": "measured on Colab G4 (RTX PRO 6000 96G): 36,087 / 97,887 MiB with all routed experts resident (20.89 GiB model) + full 1,048,704-token INT8 KV cache (10.94 GiB), plus 19.1 GiB .ngram PLE + 142.8 GiB prefix cache in 176.9 GiB host RAM"},
+        "decode_tps": {"v": 729.4, "measured": true, "src": "measured live on Colab G4 via Infernix ec640308 + DFlash2 across 35 real turns (up to 58.9K ctx): fastest sustained 729.4 tok/s (1,141 tok @ 2.7K ctx, 72.4% DFlash2 acc, 59.6 ms TTFT) and 711.9 tok/s (1,651 tok @ 244 ctx, 73.9% acc); 620.8 tok/s (1,878 tok @ 3.9K ctx); 545.0 / 532.6 / 471.3 tok/s @ 36.3K / 14.8K (8,744 out) / 23.6K (12,719 out) ctx; 336.6–357.5 tok/s @ 38–58.9K ctx; 871.4 tok/s short burst peak; prefill up to 26.9k tok/s"},
+        "context": {"v": 1048576, "measured": true, "src": "measured on Colab G4: --max-context auto allocated 1,048,704 tokens of INT8 KV capacity (10.94 GiB VRAM) + 142.8 GiB RAM prefix cache; tested live up to 58,915 prompt tokens (24.6–48.3 ms cached TTFT)"},
+        "vision": {"v": true, "measured": true, "src": "measured on Colab G4: 32x32 PNG color-identification check returned 'blue' in 0.30s via Infernix 27-block vision encoder (16 media preprocess workers)"},
+        "responses_api": {"v": true, "measured": true, "src": "measured on Colab G4: Infernix answered HTTP 200 (status=completed, stateful response id) in 0.23s on /v1/responses alongside streaming /v1/chat/completions, tool calling (up to 12 tools), and preserved thinking"},
+        "eta_min": {"v": 12, "unit": "min", "measured": true, "src": "measured on Colab G4: 11m 21s cold start (102s CUDA 13.4 toolkit + 491s Infernix Release sm_120a build + 127s 41.4 GiB HF download + 18.3s model load + 31s tunnel ready)"}
       }
     },
     {
