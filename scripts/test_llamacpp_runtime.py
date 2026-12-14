@@ -87,7 +87,10 @@ class LlamaCppRegistryTests(unittest.TestCase):
 
         ds1214 = registry.find(reg, "g4/deepseek-v41-flash-1214-iq1m")
         self.assertEqual(ds1214["status"], "unmeasured")
-        self.assertFalse(ds1214["facts"]["decode_tps"]["measured"])
+        self.assertTrue(ds1214["facts"]["decode_tps"]["measured"])
+        self.assertTrue(ds1214["facts"]["prefill_tps"]["measured"])
+        self.assertTrue(ds1214["facts"]["vram_mib"]["measured"])
+        self.assertTrue(ds1214["facts"]["weights"]["measured"])
 
     def test_validator_rejects_broken_llamacpp_entries(self) -> None:
         base = json.loads((REPO / "recipes.json").read_text(encoding="utf-8"))

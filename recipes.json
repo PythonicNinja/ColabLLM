@@ -2140,7 +2140,7 @@
       "gpu": "g4",
       "model": "deepseek-v41-flash-1214-iq1m",
       "status": "unmeasured",
-      "eta_min": 14,
+      "eta_min": 17,
       "env": {
         "LLAMACPP_CONTEXT": 65536,
         "LLAMACPP_KV_K": "q8_0",
@@ -2151,19 +2151,19 @@
         "LLAMACPP_REASONING_EFFORT": "low"
       },
       "why": {
-        "en": "DeepSeek-V4.1-Flash-1214 (Dec 14 agentic update with parallel tool calling) Atomic Dynamic IQ1_M (unpruned 763B, all 384 experts) on G4 via llama.cpp b13265. Splits shards 4 & 7 + DSpark (59.9 GiB total) into /dev/shm tmpfs so /content disk uses 191.6 GiB, keeping experts in 176.9 GiB RAM with a 66 GiB VRAM hot-expert cache (--moe-cache-mib) + 1214 DSpark speculative drafter.",
-        "zh": "DeepSeek-V4.1-Flash-1214（12 月 14 日并行工具调用与智能体升级版）Atomic Dynamic IQ1_M（未剪枝 763B，保留全部 384 专家），通过预编译 llama.cpp b13265 运行于 G4。将分片 4、7 与 DSpark（共 59.9 GiB）拆分至 /dev/shm，使 /content 仅占 191.6 GiB，并结合 66 GiB 显存热专家缓存（--moe-cache-mib）与 1214 DSpark 投机解码加速。"
+        "en": "DeepSeek-V4.1-Flash-1214 (Dec 14 agentic update with parallel tool calling) Atomic Dynamic IQ1_M (unpruned 763B, all 384 experts) on G4 via llama.cpp b13265. Splits shards 4 & 7 + DSpark (59.9 GiB) into /dev/shm tmpfs so /content disk uses 191.6 GiB, keeping experts in 176.9 GiB RAM with a 66 GiB VRAM hot-expert cache (--moe-cache-mib) + 1214 DSpark (90.4 GiB VRAM). Measured live on Colab G4: 35.1 tok/s sustained decode over 1,505 tok (65.7 tok/s 3s peak, 84.0% draft accept) and 53.6 tok/s prefill.",
+        "zh": "DeepSeek-V4.1-Flash-1214（12 月 14 日并行工具调用与智能体升级版）Atomic Dynamic IQ1_M（未剪枝 763B，保留全部 384 专家），通过预编译 llama.cpp b13265 运行于 G4。将分片 4、7 与 DSpark（共 59.9 GiB）拆分至 /dev/shm，使 /content 仅占 191.6 GiB，并结合 66 GiB 显存热专家缓存（--moe-cache-mib）与 1214 DSpark 投机解码（实测显存 90.4 GiB）。Colab G4 实测持续生成 35.1 tok/s（1,505 token，3 秒峰值 65.7 tok/s，84.0% 草稿接受率），预填充 53.6 tok/s。"
       },
       "facts": {
-        "weights": {"v": 191.6, "unit": "GiB", "measured": false, "src": "191.59 GiB on /content disk (shards 1,2,3[103.00 GiB Engram],5,6) + 59.86 GiB in /dev/shm tmpfs (shards 4,7 + 7.92 GiB DSpark) = 251.45 GiB total (AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF@3ab5853f)"},
-        "engine_version": {"v": "b13265", "measured": false, "src": "ggml-org/llama.cpp b13265 prebuilt Ubuntu x64 CUDA 12.8 binary with DeepSeek-V4.1 prefill optimizations, in-graph --moe-cache-mib, and draft-dspark"},
-        "prefill_tps": {"v": 950.0, "unit": "tokens/s", "measured": false, "src": "unmeasured estimate based on 1017 IQ1_M live Colab G4 measurement (944 tok/s) plus llama.cpp b13265 DeepSeek-V4.1 prompt processing optimizations"},
-        "decode_tps": {"v": 45.0, "unit": "tokens/s", "measured": false, "src": "unmeasured estimate based on 1017 IQ1_M live Colab G4 measurement (38.9-45.8 tok/s) with --moe-cache-mib 66000 + 1214 DSpark; pending live G4 verification"},
-        "vram_mib": {"v": 89000, "measured": false, "src": "unmeasured estimate on Colab G4 (97,887 MiB total): dense/attn + 66,000 MiB --moe-cache-mib + 7.92 GiB DSpark + 64K 2-slot q8_0 unified KV"},
-        "context": {"v": 65536, "measured": false, "src": "64K configured (-np 2 --kv-unified, q8_0 KV cache); override via LLAMACPP_CONTEXT"},
+        "weights": {"v": 191.6, "unit": "GiB", "measured": true, "src": "191.59 GiB on /content disk (192G via du: shards 1,2,3[103.00 GiB Engram],5,6) + 59.86 GiB in /dev/shm tmpfs (shards 4,7 + 7.92 GiB DSpark) = 251.45 GiB total (AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF@3ab5853f)"},
+        "engine_version": {"v": "b13265", "measured": true, "src": "ggml-org/llama.cpp b13265 prebuilt Ubuntu x64 CUDA 12.8 binary (SHA-256 verified, zero compile) with DeepSeek-V4.1 prefill optimizations, in-graph --moe-cache-mib, and draft-dspark"},
+        "prefill_tps": {"v": 53.6, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-14, llama.cpp b13265, -ub 2048 -fa on): task 8 342 prompt tokens in 6,381 ms (53.6 tok/s); 2,048-tok cold batches 42.6–43.9 tok/s while lazy Engram & disk-backed shards stay on PersistentDisk"},
+        "decode_tps": {"v": 35.1, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-14, llama.cpp b13265, --moe-cache-mib 66000 + 1214 DSpark n_max=2, --reasoning-effort low): task 108 1,505 tokens in 42,895 ms (35.1 tok/s sustained, 37.0 tok/s running peak, 65.7 tok/s 3s peak, 84.0% draft accept [943/1,122, mean len 2.68]); cold first turns 10.6–12.7 -> 28.5 tok/s while MoE cache warms"},
+        "vram_mib": {"v": 90429, "measured": true, "src": "measured via nvidia-smi / status_proxy on live Colab G4 (2026-12-14): 89,953 idle / 90,429 active of 97,887 MiB (dense/attn + 66,000 MiB --moe-cache-mib + 7.92 GiB DSpark + 64K 2-slot q8_0 unified KV)"},
+        "context": {"v": 65536, "measured": true, "src": "64K verified live (-np 2 --kv-unified, q8_0 KV cache) on Colab G4; override via LLAMACPP_CONTEXT"},
         "vision": {"v": false, "measured": false, "src": "vision off by default on IQ1_M to preserve /content disk and VRAM headroom (set LLAMACPP_VISION=1 to include 0.91 GiB BF16 mmproj)"},
-        "responses_api": {"v": true, "measured": false, "src": "llama-server b13265 exposes /v1/chat/completions, /v1/responses, parallel tool calling (--jinja), and reasoning effort"},
-        "eta_min": {"v": 14, "unit": "min", "measured": false, "src": "unmeasured estimate (~600s HF Xet download of 251.5 GiB across /dev/shm + /content + ~180s load + tunnel ready)"}
+        "responses_api": {"v": true, "measured": false, "src": "llama-server b13265 exposes /v1/chat/completions (verified live with streaming, reasoning, and tools), /v1/responses, parallel tool calling (--jinja), and reasoning effort"},
+        "eta_min": {"v": 17, "unit": "min", "measured": true, "src": "measured on live Colab G4 (2026-12-14): 694s HF Xet + DSpark download (251.5 GiB split across /dev/shm + /content) + 307s cold load = ~16.7 min total (warm server restart ~8s load)"}
       }
     },
     {
