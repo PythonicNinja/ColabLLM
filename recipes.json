@@ -1054,6 +1054,65 @@
       }
     },
     {
+      "id": "deepseek-v41-flash-1214-iq1m",
+      "name": "DeepSeek-V4.1-Flash-1214",
+      "short": "AD IQ1_M · DSpark",
+      "params": "763B MoE (384 experts, 6 active + 196B Engram)",
+      "quant": "Atomic Dynamic IQ1_M (unpruned, 7 shards) + IQ4_NL Engram + DSpark",
+      "engine": "llamacpp",
+      "repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF",
+      "branch": "main",
+      "revision": "3ab5853f99e8cded89e47990e212950cc0990fb2",
+      "dir": "/content/models/ds41-flash-1214-iq1m",
+      "served_id": "deepseek-v4.1-flash-1214-iq1m",
+      "bytes": 269998650592,
+      "native_ctx": 1048576,
+      "vision": false,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 32,
+          "measured": false,
+          "src": "Pending official Artificial Analysis Intelligence Index v5.0 for DeepSeek-V4.1-Flash-1214; temporary placeholder floor from predecessor DeepSeek-V4.1-Flash-1017 (~32). Official 1214 benchmarks jump sharply over 1017 (Terminal-Bench 4.1: 61.1 vs 39.2, SWE-sweep: 13.1 vs 4.9, OSWorld V2.1: 83.3 vs 74.9, THU-ResearchMath: 65.7 vs 42.7)."
+        }
+      },
+      "llamacpp": {
+        "tag": "b13265",
+        "bin_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13265/llama-b13265-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "bin_sha256": "10784e403f9799e063ed2147c942f7a9ce1530d7cdc1d3c31e0e6db6c298b841",
+        "cudart_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13265/cudart-llama-b13265-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "cudart_sha256": "323142f42f67f1472a274686a7ed472d4ca3e011ea76796e3444b7917635d5c6",
+        "quant": "AD-IQ1_M",
+        "shard_subdir": "AD-IQ1_M",
+        "shard_prefix": "DeepSeek-V4.1-Flash-1214-AD-IQ1_M",
+        "shard_count": 7,
+        "engram_file": "",
+        "engram_shard": "00003",
+        "mmproj_file": "mmproj-DeepSeek-V4.1-Flash-1214-BF16.gguf",
+        "shm_shards": "00004,00007",
+        "min_disk_gib": 193,
+        "min_vram_gib": 88,
+        "min_shm_gib": 62,
+        "context": 65536,
+        "slots": 2,
+        "max_predict": 16384,
+        "ubatch": 2048,
+        "kv_k": "q8_0",
+        "kv_v": "q8_0",
+        "moe_cache_mib": 66000,
+        "threads": "auto",
+        "reasoning_effort": "low",
+        "dspark": true,
+        "dspark_repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF",
+        "dspark_revision": "3ab5853f99e8cded89e47990e212950cc0990fb2",
+        "dspark_file": "DeepSeek-V4.1-Flash-1214-DSpark.gguf",
+        "dspark_sha256": "d469e2c3f121d89beeb6967e9c4e487372a7d96654bcb6c5c3e7304d2322cb6c",
+        "dspark_n_max": 2
+      }
+    },
+    {
       "id": "qwen4-35b-a3b-nvfp4",
       "name": "Qwen4-35B-A3B",
       "short": "NVFP4 · MTP · vLLM",
@@ -2074,6 +2133,37 @@
         "vision": {"v": false, "measured": false, "src": "vision off by default on IQ1_M to preserve disk/VRAM headroom (set LLAMACPP_VISION=1 to include 0.91 GiB mmproj)"},
         "responses_api": {"v": true, "measured": false, "src": "llama-server b12897 exposes /v1/chat/completions (verified live), /v1/responses, tool calling (--jinja), and reasoning effort"},
         "eta_min": {"v": 13, "unit": "min", "measured": true, "src": "measured on live Colab G4 (2026-12-01): 536s HF Xet download (222.9 GiB split across /dev/shm + /content) + 170s cold load + tunnel ready = 12.5 min total"}
+      }
+    },
+    {
+      "id": "g4/deepseek-v41-flash-1214-iq1m",
+      "gpu": "g4",
+      "model": "deepseek-v41-flash-1214-iq1m",
+      "status": "unmeasured",
+      "eta_min": 14,
+      "env": {
+        "LLAMACPP_CONTEXT": 65536,
+        "LLAMACPP_KV_K": "q8_0",
+        "LLAMACPP_KV_V": "q8_0",
+        "LLAMACPP_MOE_CACHE_MIB": 66000,
+        "LLAMACPP_DSPARK": 1,
+        "LLAMACPP_VISION": 0,
+        "LLAMACPP_REASONING_EFFORT": "low"
+      },
+      "why": {
+        "en": "DeepSeek-V4.1-Flash-1214 (Dec 14 agentic update with parallel tool calling) Atomic Dynamic IQ1_M (unpruned 763B, all 384 experts) on G4 via llama.cpp b13265. Splits shards 4 & 7 + DSpark (59.9 GiB total) into /dev/shm tmpfs so /content disk uses 191.6 GiB, keeping experts in 176.9 GiB RAM with a 66 GiB VRAM hot-expert cache (--moe-cache-mib) + 1214 DSpark speculative drafter.",
+        "zh": "DeepSeek-V4.1-Flash-1214（12 月 14 日并行工具调用与智能体升级版）Atomic Dynamic IQ1_M（未剪枝 763B，保留全部 384 专家），通过预编译 llama.cpp b13265 运行于 G4。将分片 4、7 与 DSpark（共 59.9 GiB）拆分至 /dev/shm，使 /content 仅占 191.6 GiB，并结合 66 GiB 显存热专家缓存（--moe-cache-mib）与 1214 DSpark 投机解码加速。"
+      },
+      "facts": {
+        "weights": {"v": 191.6, "unit": "GiB", "measured": false, "src": "191.59 GiB on /content disk (shards 1,2,3[103.00 GiB Engram],5,6) + 59.86 GiB in /dev/shm tmpfs (shards 4,7 + 7.92 GiB DSpark) = 251.45 GiB total (AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF@3ab5853f)"},
+        "engine_version": {"v": "b13265", "measured": false, "src": "ggml-org/llama.cpp b13265 prebuilt Ubuntu x64 CUDA 12.8 binary with DeepSeek-V4.1 prefill optimizations, in-graph --moe-cache-mib, and draft-dspark"},
+        "prefill_tps": {"v": 950.0, "unit": "tokens/s", "measured": false, "src": "unmeasured estimate based on 1017 IQ1_M live Colab G4 measurement (944 tok/s) plus llama.cpp b13265 DeepSeek-V4.1 prompt processing optimizations"},
+        "decode_tps": {"v": 45.0, "unit": "tokens/s", "measured": false, "src": "unmeasured estimate based on 1017 IQ1_M live Colab G4 measurement (38.9-45.8 tok/s) with --moe-cache-mib 66000 + 1214 DSpark; pending live G4 verification"},
+        "vram_mib": {"v": 89000, "measured": false, "src": "unmeasured estimate on Colab G4 (97,887 MiB total): dense/attn + 66,000 MiB --moe-cache-mib + 7.92 GiB DSpark + 64K 2-slot q8_0 unified KV"},
+        "context": {"v": 65536, "measured": false, "src": "64K configured (-np 2 --kv-unified, q8_0 KV cache); override via LLAMACPP_CONTEXT"},
+        "vision": {"v": false, "measured": false, "src": "vision off by default on IQ1_M to preserve /content disk and VRAM headroom (set LLAMACPP_VISION=1 to include 0.91 GiB BF16 mmproj)"},
+        "responses_api": {"v": true, "measured": false, "src": "llama-server b13265 exposes /v1/chat/completions, /v1/responses, parallel tool calling (--jinja), and reasoning effort"},
+        "eta_min": {"v": 14, "unit": "min", "measured": false, "src": "unmeasured estimate (~600s HF Xet download of 251.5 GiB across /dev/shm + /content + ~180s load + tunnel ready)"}
       }
     },
     {
