@@ -69,6 +69,26 @@ class LlamaCppRegistryTests(unittest.TestCase):
         self.assertTrue(iq1m["facts"]["vram_mib"]["measured"])
         self.assertTrue(iq1m["facts"]["weights"]["measured"])
 
+        ds1214_env = registry.launch_env(reg, "g4/deepseek-v41-flash-1214-iq1m")
+        self.assertEqual(ds1214_env["ENGINE"], "llamacpp")
+        self.assertEqual(ds1214_env["ACCELERATOR"], "G4")
+        self.assertEqual(ds1214_env["LLAMACPP_TAG"], "b13265")
+        self.assertEqual(ds1214_env["LLAMACPP_SHARD_SUBDIR"], "AD-IQ1_M")
+        self.assertEqual(ds1214_env["LLAMACPP_SHARD_COUNT"], "7")
+        self.assertEqual(ds1214_env["LLAMACPP_ENGRAM_FILE"], "")
+        self.assertEqual(ds1214_env["LLAMACPP_ENGRAM_SHARD"], "00003")
+        self.assertEqual(ds1214_env["LLAMACPP_SHM_SHARDS"], "00004,00007")
+        self.assertEqual(ds1214_env["LLAMACPP_MIN_SHM_GIB"], "62")
+        self.assertEqual(ds1214_env["LLAMACPP_MOE_CACHE_MIB"], "66000")
+        self.assertEqual(ds1214_env["LLAMACPP_DSPARK"], "1")
+        self.assertEqual(ds1214_env["LLAMACPP_VISION"], "0")
+        self.assertEqual(ds1214_env["LLAMACPP_CONTEXT"], "65536")
+        self.assertEqual(ds1214_env["LLAMACPP_REASONING_EFFORT"], "low")
+
+        ds1214 = registry.find(reg, "g4/deepseek-v41-flash-1214-iq1m")
+        self.assertEqual(ds1214["status"], "unmeasured")
+        self.assertFalse(ds1214["facts"]["decode_tps"]["measured"])
+
     def test_validator_rejects_broken_llamacpp_entries(self) -> None:
         base = json.loads((REPO / "recipes.json").read_text(encoding="utf-8"))
         # Unpinned revision
@@ -292,6 +312,53 @@ class LlamaCppRuntimeTests(unittest.TestCase):
             self.assertTrue(eng_link.is_symlink())
             self.assertEqual(os.readlink(eng_link), "../DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf")
             self.assertTrue((m2 / "mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf").is_file())
+
+            # Case 3: Inline-Engram subdir layout (AtomicChat / Unsloth style: no separate engram_file)
+            m3 = tmp_p / "inline_engram"
+            r3 = self.bash(
+                "say() { echo \"$*\"; }; status() { :; }; source ./llamacpp.sh; llamacpp_weights; "
+                "echo \"ENGRAM_PATH=$(llamacpp_engram_path)\"",
+                env={
+                    "PYTHONPATH": str(stub_pkg),
+                    "MODEL_REPO": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+                    "MODEL_REVISION": "62aec8c02a010000000000000000000000000000",
+                    "MODEL_DIR": str(m3),
+                    "LLAMACPP_SHM_ROOT": str(shm_root),
+                    "LLAMACPP_QUANT": "UD-IQ1_S",
+                    "LLAMACPP_SHARD_SUBDIR": "UD-IQ1_S",
+                    "LLAMACPP_SHARD_PREFIX": "DeepSeek-V4.1-Flash-1214-UD-IQ1_S",
+                    "LLAMACPP_SHARD_COUNT": "5",
+                    "LLAMACPP_ENGRAM_FILE": "",
+                    "LLAMACPP_ENGRAM_SHARD": "00005",
+                    "LLAMACPP_SHM_SHARDS": "00002,00003",
+                    "LLAMACPP_DSPARK": "0",
+                    "LLAMACPP_VISION": "0",
+                },
+            )
+            self.assertEqual(r3.returncode, 0, r3.stderr + r3.stdout)
+            eng_inline = m3 / "UD-IQ1_S" / "DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00005-of-00005.gguf"
+            self.assertTrue(eng_inline.is_file() and not eng_inline.is_symlink())
+            self.assertTrue((m3 / "UD-IQ1_S" / "DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00002-of-00005.gguf").is_symlink())
+            self.assertIn(f"ENGRAM_PATH={eng_inline}", r3.stdout)
+            self.assertFalse((shm_root / "inline_engram" / ".xet-cache").exists())
+
+            # Verify octal-looking shard indices (00008/00009) resolve safely in base-10
+            r4 = self.bash(
+                "source ./llamacpp.sh; llamacpp_engram_path",
+                env={
+                    "MODEL_DIR": str(m3),
+                    "LLAMACPP_SHARD_SUBDIR": "AD-IQ1_M",
+                    "LLAMACPP_SHARD_PREFIX": "ds41-1214",
+                    "LLAMACPP_SHARD_COUNT": "00010",
+                    "LLAMACPP_ENGRAM_FILE": "",
+                    "LLAMACPP_ENGRAM_SHARD": "00008",
+                },
+            )
+            self.assertEqual(r4.returncode, 0, r4.stderr + r4.stdout)
+            self.assertEqual(
+                r4.stdout.strip(),
+                str(m3 / "AD-IQ1_M" / "ds41-1214-00008-of-00010.gguf"),
+            )
 
     def test_stop_active_servers_escalates_to_sigkill_in_bootstrap_and_serve(self) -> None:
         # Both bootstrap.sh (flush) and serve.sh (restart) must escalate SIGTERM -> SIGKILL

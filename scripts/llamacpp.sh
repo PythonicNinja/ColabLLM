@@ -204,11 +204,16 @@ llamacpp_weights() {
 
   say "downloading $want -> $MODEL_DIR"
   local t0; t0=$(date +%s)
-  HF_XET_HIGH_PERFORMANCE=1 HF_HUB_DISABLE_XET=${HF_HUB_DISABLE_XET:-0} \
+  local -a dl_env=(HF_XET_HIGH_PERFORMANCE=1 "HF_HUB_DISABLE_XET=${HF_HUB_DISABLE_XET:-0}")
+  if [[ -n "$LLAMACPP_SHM_SHARDS" && -z "${HF_XET_CACHE:-}" ]]; then
+    mkdir -p "$shm_dir/.xet-cache"
+    dl_env+=("HF_XET_CACHE=$shm_dir/.xet-cache")
+  fi
+  env "${dl_env[@]}" \
   python3 - "$MODEL_REPO" "$MODEL_REVISION" "$MODEL_DIR" "$LLAMACPP_SHARD_SUBDIR" \
     "$LLAMACPP_SHARD_PREFIX" "$LLAMACPP_SHARD_COUNT" "$LLAMACPP_ENGRAM_FILE" \
     "$LLAMACPP_ENGRAM_SHARD" "$LLAMACPP_SHM_SHARDS" "$shm_dir" \
-    "$LLAMACPP_VISION" "$LLAMACPP_MMPROJ_FILE" <<'PY' || { llamacpp_fail "GGUF weight download failed"; return 1; }
+    "$LLAMACPP_VISION" "$LLAMACPP_MMPROJ_FILE" <<'PY' || { rm -rf "$shm_dir/.xet-cache"; llamacpp_fail "GGUF weight download failed"; return 1; }
 import os, pathlib, sys
 from huggingface_hub import snapshot_download
 
@@ -229,7 +234,7 @@ disk_patterns = []
 shm_patterns = []
 for i in range(1, count + 1):
     idx_s = f"{i:05d}"
-    if idx_s == engram_idx:
+    if engram_file and idx_s == engram_idx:
         continue
     rel = rel_shard(idx_s)
     if idx_s in shm_set:
@@ -284,17 +289,27 @@ for i in range(1, count + 1):
     if not p.exists():
         sys.exit(f"missing expected shard: {p}")
 PY
+  # Reclaim HF/Xet download scratch immediately to preserve Colab's disk & /dev/shm headroom
+  rm -rf "$shm_dir/.xet-cache" "$shm_dir/.cache" "$MODEL_DIR/.cache" 2>/dev/null || true
 
-  # Optional DSpark speculative drafter (pinned SHA-256)
+  # Optional DSpark speculative drafter (pinned SHA-256). When /dev/shm split is active,
+  # store DSpark in tmpfs and symlink under $MODEL_DIR/dspark to save ~7-8 GiB on /content.
   if [[ "$LLAMACPP_DSPARK" = "1" && -n "$LLAMACPP_DSPARK_REPO" && -n "$LLAMACPP_DSPARK_FILE" ]]; then
     local df_dir="$MODEL_DIR/dspark"
-    local df_path="$df_dir/$(basename "$LLAMACPP_DSPARK_FILE")"
+    local df_name; df_name=$(basename "$LLAMACPP_DSPARK_FILE")
+    local df_path="$df_dir/$df_name"
+    local df_store="$df_path"
     mkdir -p "$df_dir"
-    if [[ -n "$LLAMACPP_DSPARK_SHA256" ]] && echo "$LLAMACPP_DSPARK_SHA256  $df_path" | sha256sum -c --status - 2>/dev/null; then
+    if [[ -n "$LLAMACPP_SHM_SHARDS" ]]; then
+      mkdir -p "$shm_dir/dspark"
+      df_store="$shm_dir/dspark/$df_name"
+    fi
+    if [[ -n "$LLAMACPP_DSPARK_SHA256" ]] && echo "$LLAMACPP_DSPARK_SHA256  $df_store" | sha256sum -c --status - 2>/dev/null; then
+      [[ "$df_store" != "$df_path" ]] && ln -sfn "$df_store" "$df_path"
       say "DSpark drafter verified (${LLAMACPP_DSPARK_SHA256:0:16})"
     else
       say "downloading DSpark drafter $LLAMACPP_DSPARK_REPO@$LLAMACPP_DSPARK_REVISION:$LLAMACPP_DSPARK_FILE"
-      local tmp_df="${df_path}.part"
+      local tmp_df="${df_store}.part"
       curl -fsSL -o "$tmp_df" \
         "https://huggingface.co/${LLAMACPP_DSPARK_REPO}/resolve/${LLAMACPP_DSPARK_REVISION}/${LLAMACPP_DSPARK_FILE}" \
         || { rm -f "$tmp_df"; llamacpp_fail "DSpark download failed"; return 1; }
@@ -302,7 +317,8 @@ PY
         echo "$LLAMACPP_DSPARK_SHA256  $tmp_df" | sha256sum -c --status - \
           || { rm -f "$tmp_df"; llamacpp_fail "DSpark SHA-256 mismatch"; return 1; }
       fi
-      mv -f "$tmp_df" "$df_path"
+      mv -f "$tmp_df" "$df_store"
+      [[ "$df_store" != "$df_path" ]] && ln -sfn "$df_store" "$df_path"
       say "DSpark drafter ready: $df_path"
     fi
   fi
@@ -424,13 +440,34 @@ os.execv(srv, argv)
 PY
 }
 
+# Resolve the Engram file path for either layout:
+#   - External Engram file (ISTA-DASLab): LLAMACPP_ENGRAM_FILE under MODEL_DIR
+#   - Inline Engram shard (AtomicChat / Unsloth): LLAMACPP_ENGRAM_SHARD with empty LLAMACPP_ENGRAM_FILE
+llamacpp_engram_path() {
+  if [[ -n "${LLAMACPP_ENGRAM_FILE:-}" ]]; then
+    echo "$MODEL_DIR/$LLAMACPP_ENGRAM_FILE"
+  elif [[ "${LLAMACPP_ENGRAM_SHARD:-}" =~ ^[0-9]+$ && "${LLAMACPP_SHARD_COUNT:-6}" =~ ^[0-9]+$ && -n "${LLAMACPP_SHARD_PREFIX:-}" ]]; then
+    local shard_dir="$MODEL_DIR"
+    [[ -n "${LLAMACPP_SHARD_SUBDIR:-}" ]] && shard_dir="$MODEL_DIR/$LLAMACPP_SHARD_SUBDIR"
+    local idx_s count_s
+    idx_s=$(printf '%05d' "$((10#${LLAMACPP_ENGRAM_SHARD}))")
+    count_s=$(printf '%05d' "$((10#${LLAMACPP_SHARD_COUNT:-6}))")
+    echo "$shard_dir/${LLAMACPP_SHARD_PREFIX}-${idx_s}-of-${count_s}.gguf"
+  fi
+}
+
 # Pre-warm a lazily-mmapped Engram lookup file (e.g. 103 GiB IQ4_NL) into Linux page cache
 # in the background when host RAM has comfortable headroom (size + 12 GiB free). Avoids
 # cold PersistentDisk random IOPS (~25-30 ms/tok) without blocking /health or risking OOM.
 llamacpp_warm() {
-  [[ -n "${LLAMACPP_ENGRAM_FILE:-}" ]] || return 0
-  local eng="$MODEL_DIR/$LLAMACPP_ENGRAM_FILE"
-  [[ -f "$eng" ]] || return 0
+  local eng
+  eng=$(llamacpp_engram_path)
+  [[ -n "$eng" && -f "$eng" ]] || return 0
+  if [[ -L "$eng" ]]; then
+    case "$(readlink "$eng" 2>/dev/null || true)" in
+      "$LLAMACPP_SHM_ROOT"/*|/dev/shm/*) return 0 ;;
+    esac
+  fi
   pkill -f 'llamacpp_war[m]_bg' 2>/dev/null || true
   pkill -f 'dd if=/content/model[s]/' 2>/dev/null || true
   setsid nohup bash -c '
