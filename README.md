@@ -65,8 +65,8 @@ In the right-hand **Colab** section:
    - **Live VMs Refresh, Hot-Swap / Flush & Terminate:** started a GPU/TPU directly in Colab UI or want to switch models on a running VM? Click **Refresh** to detect it, **Hot-swap** / **Apply recipe** (with live disk-space checks and optional **Flush all** cache cleanup) without spawning a second VM, or **Terminate** to stop billing immediately.
 3. **14 unified developer themes (zero flash, synced with chat)** — switch seamlessly via the grouped header **Theme Picker** or `⌘K`: **System (Auto)**, **9 Dark** (**Obsidian Dark**, **Dark Terminal**, **Everforest**, **Tokyo Night**, **Catppuccin Mocha**, **Nord**, **Dracula**, **Gruvbox Dark**, **Rosé Pine**) and **4 Light** (**Paper Light**, **Catppuccin Latte**, **Solarized Light**, **GitHub Light**), paired with **Inter** + **JetBrainsMono Nerd Font**.
 4. **8-language UI & full button tooltips** — compact globe dropdown supporting **English (`EN`)**, **Polski (`PL`)**, **Français (`FR`)**, **Norsk (`NO`)**, **Español (`ES`)**, **Deutsch (`DE`)**, **中文 (`中`)**, and **日本語 (`日`)**, with descriptive tooltips on every action button.
-5. **Keyboard-first UX (`⌘K`, `/`, `?`, `⌘J`, `⌘B`)** — fuzzy-search all **44 GPU & TPU recipes**, themes, and actions via **`⌘K` / `Ctrl+K`**, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open shortcuts & local API info with **`?`**, and stream live server logs via **`⌘J` / `Ctrl+J`**.
-6. **8 Colab GPU & TPU tiers · 44 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `sglang`, `infernix`, `llamacpp`, `strata`, and `maya` engines, plus one-click **`pi` / `omp`** config and `google-colab-cli 0.8+` OS keyring auth.
+5. **Keyboard-first UX (`⌘K`, `/`, `?`, `⌘J`, `⌘B`)** — fuzzy-search all **46 GPU & TPU recipes**, themes, and actions via **`⌘K` / `Ctrl+K`**, filter hardware cards (`All · GPUs · TPUs`) via **`/`**, open shortcuts & local API info with **`?`**, and stream live server logs via **`⌘J` / `Ctrl+J`**.
+6. **8 Colab GPU & TPU tiers · 46 pinned recipes (12/2026)** — supports **T4-16G**, **L4-24G**, **A100-40G**, **A100-80G High-RAM**, **G4 · RTX PRO 6000 Blackwell 96G**, **H100-80G**, **TPU v5e-1 (16G HBM)**, and **TPU v6e-1 Trillium (32G HBM)** across `exl3`, `vllm`, `vllm-tpu`, `sglang`, `infernix`, `ninfer`, `llamacpp`, `strata`, and `maya` engines, plus one-click **`pi` / `omp`** config and `google-colab-cli 0.8+` OS keyring auth.
 7. **Live Telemetry, Engram RAM Cache & Tasks/Slots Control** — VM-side `status_proxy.py` streams live GPU utilization/VRAM/temp/power, dual-segment Host RAM (active + OS page cache), **Engram RAM** `O_DIRECT` warming progress (`Warming % · MB/s · ETA` → `Done · Hot in RAM`), and a **Tasks & slots** panel to kill active streams, abort orphaned VM slots in `<50ms`, erase slot KV cache, or restart the model server without reprovisioning.
 
 ---
@@ -94,7 +94,7 @@ In the right-hand **Colab** section:
 
 | Shortcut | Action |
 |---|---|
-| `⌘K` / `Ctrl+K` | Open **Command Palette** (fuzzy-search all 44 recipes, switch themes & Pareto views, request VMs, configure clients, stop VM) |
+| `⌘K` / `Ctrl+K` | Open **Command Palette** (fuzzy-search all 46 recipes, switch themes & Pareto views, request VMs, configure clients, stop VM) |
 | `/` | Focus **Hardware & Recipe filter** (`All · GPUs · TPUs` cards) |
 | `?` | Open **Help & Keyboard Shortcuts** dialog |
 | `⌘J` / `Ctrl+J` | Toggle **Live Server Logs** console (SSE stream) |
@@ -105,7 +105,7 @@ In the right-hand **Colab** section:
 
 ## Supported Hardware & Recipes
 
-Run `python3 scripts/recipe.py list` for the full list of 44 pinned recipes:
+Run `python3 scripts/recipe.py list` for the full list of 46 pinned recipes:
 
 | Accelerator | Type | Memory | Est. CU/h | Engines | Example models |
 |---|---|---:|---:|---|---|
@@ -115,18 +115,19 @@ Run `python3 scripts/recipe.py list` for the full list of 44 pinned recipes:
 | **TPU v6e-1 (Trillium)** | TPU | 32 GB HBM | ~4.05 | `vllm-tpu` | Gemma 4 26B A4B (FP8), Qwen3-14B (FP8), Gemma 4 E4B (BF16), Qwen3.5-9B (BF16) |
 | **A100-40G** | GPU | 40 GB VRAM | 8.16* | `exl3`, `vllm`, `strata` | Qwen4-35B-A3B (EXL3 4.17 + RAM PLE), Qwen3.8-27B (4/6-bit), Qwen3.8-Flash-Next (Strata), Gemma 4 31B & 26B A4B |
 | **A100-80G High-RAM** | GPU | 80 GB VRAM | 10.99* | `exl3`, `vllm`, `maya` | Qwen4-35B-A3B (EXL3 5.13 · 1M ctx), Qwen3.8-Flash-Next (500K ctx), Nemotron 3.5 Lightning (BF16), GLM-5.3-Flash (Maya-L) |
-| **G4 · RTX PRO 6000** | GPU | 96 GB VRAM | 11.20* | `exl3`, `vllm`, `sglang`, `infernix`, `llamacpp` | Qwen4-35B-A3B (Heretic NVFP4 + DFlash2 Infernix, NVFP4 vLLM & SGLang NEXTN, FP8 & Uncensored BF16 · 1M ctx), DeepSeek-V4.1-Flash-1214 763B (AD IQ1_M + DSpark), DeepSeek-V4.1-Flash Coder (GSQ-RCO + DSpark), DeepSeek-V4.1-Flash 763B (IQ1_M + DSpark), Qwen3.8-Flash-Next, Nemotron 3.5 Super VL (NVFP4), Qwen3.8-27B (6-bit) |
+| **G4 · RTX PRO 6000** | GPU | 96 GB VRAM | 11.20* | `exl3`, `vllm`, `sglang`, `infernix`, `ninfer`, `llamacpp` | Qwen4-35B-A3B (Heretic NVFP4 + DFlash2 Infernix, NVFP4 vLLM & SGLang NEXTN, FP8 & Uncensored BF16 · 1M ctx), DeepSeek-V4.1-Flash-1214 763B (NInfer v3, GSQ IQ1_M & AD IQ1_M + DSpark), DeepSeek-V4.1-Flash Coder (GSQ-RCO + DSpark), DeepSeek-V4.1-Flash 763B (IQ1_M + DSpark), Qwen3.8-Flash-Next, Nemotron 3.5 Super VL (NVFP4), Qwen3.8-27B (6-bit) |
 | **H100-80G** | GPU | 80 GB VRAM | ~18.00 | `exl3`, `vllm` | Qwen4-35B-A3B (FP8 & Uncensored BF16 + RAM PLE · NVFP4 KV), Qwen3.8-Flash-Next, Nemotron 3.5 Lightning (BF16), Qwen3.8-27B (FP8) |
 
 *\*Measured via Colab `/tun/m/ccu-info`; other rates are Colab published/reported estimates.*
 
-### Live Measured G4 (`llama.cpp` + DSpark) Highlights
+### Live Measured G4 (`llama.cpp` & `NInfer` + DSpark) Highlights
 
 | Recipe | Engine / Layout | Context | VRAM | Prefill | Decode |
 |---|---|---:|---:|---:|---:|
-| **`g4/deepseek-v41-flash-coder`** | `b12897` · 192/384 pruned 100% VRAM + `103 GiB` `O_DIRECT` RAM-warmed Engram + vision (`-np 2 --kv-unified`) | 131K | 86.6 GiB | **844 tok/s** | **104.8 tok/s** sustained (138 tok/s peak) |
-| **`g4/deepseek-v41-flash-iq1m`** | `b12897` · Full 763B unpruned (`72.7 GiB` `/dev/shm` split + `70 GiB` `--moe-cache-mib` + lazy Engram, `-np 2`) | 64K | 90.7 GiB | **944 tok/s** | **45.8 tok/s** (86.1 tok/s 3s peak) |
-| **`g4/deepseek-v41-flash-1214-iq1m`** | `b13265` · Dec 14 763B unpruned (`59.9 GiB` `/dev/shm` split + `66 GiB` `--moe-cache-mib` + 1214 DSpark, `-np 2`) | 64K | 90.4 GiB | **53.6 tok/s** | **35.1 tok/s** sustained (65.7 tok/s 3s peak) |
+| **`g4/deepseek-v41-flash-coder`** | `llama.cpp b12897` · 192/384 pruned 100% VRAM + `103 GiB` `O_DIRECT` RAM-warmed Engram + vision (`-np 2 --kv-unified`) | 131K | 86.6 GiB | **844 tok/s** | **104.8 tok/s** sustained (138 tok/s peak) |
+| **`g4/deepseek-v41-flash-iq1m`** | `llama.cpp b12897` · Full 763B unpruned (`72.7 GiB` `/dev/shm` split + `70 GiB` `--moe-cache-mib` + lazy Engram, `-np 2`) | 64K | 90.7 GiB | **944 tok/s** | **45.8 tok/s** (86.1 tok/s 3s peak) |
+| **`g4/deepseek-v41-flash-1214-ninfer`** | `NInfer 2026-12-14.9` · Dec 14 763B (`109.2 GiB` pinned host experts + `72.8 GiB` auto GDDR7 cache + `io_uring` Engram + DSpark `draft=3`) | 131K | 96.7 GiB | **331.2 tok/s** (616 tok/s peak) | **46.8 tok/s** sustained (**112.6 tok/s** 5s peak) |
+| **`g4/deepseek-v41-flash-1214-iq1m`** | `llama.cpp b13265` · Dec 14 763B unpruned (`59.9 GiB` `/dev/shm` split + `66 GiB` `--moe-cache-mib` + 1214 DSpark, `-np 2`) | 64K | 90.4 GiB | **53.6 tok/s** | **35.1 tok/s** sustained (65.7 tok/s 3s peak) |
 
 ---
 

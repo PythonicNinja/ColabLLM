@@ -51,7 +51,7 @@ import recipe as registry  # noqa: E402
 # what serve.sh launches on the VM, and what it reads its state with; api_server.py
 # above all -- the kit once shipped without it, and a fresh clone waited 50 paid
 # minutes for a /health that nothing could answer
-KIT = ("api_server.py", "bootstrap.sh", "serve.sh", "strata.sh", "maya.sh", "vllm.sh", "sglang.sh", "infernix.sh", "llamacpp.sh", "status_proxy.py", "status.py", "probe_gpu.py")
+KIT = ("api_server.py", "bootstrap.sh", "serve.sh", "strata.sh", "maya.sh", "vllm.sh", "sglang.sh", "infernix.sh", "ninfer.sh", "llamacpp.sh", "status_proxy.py", "status.py", "probe_gpu.py")
 
 # Runs on the VM. A re-attached box still has the last run's STATUS and endpoint.json:
 # they go first, so nothing can take the old service for the new one. serve.sh is
@@ -280,6 +280,12 @@ def cmd_up(a) -> int:
                E.get("INFERNIX_SPEC") or "off", E.get("INFERNIX_KV_DTYPE") or "int8",
                E.get("INFERNIX_CONTEXT") or "auto", E.get("INFERNIX_NGRAM_RESIDENCY") or "ram",
                E.get("INFERNIX_VISION") or "0"))
+    elif E.get("ENGINE") == "ninfer":
+        say("  NInfer @ %s: model=%s spec=%s draft=%s ctx=%s experts=%s ngram=%s shm=%s"
+            % ((E.get("NINFER_COMMIT") or "?")[:12], E.get("NINFER_MODEL_FILE") or "?",
+               E.get("NINFER_SPEC") or "none", E.get("NINFER_DRAFT_TOKENS") or "3",
+               E.get("NINFER_CONTEXT") or "131072", E.get("NINFER_EXPERT_RESIDENCY") or "host",
+               E.get("NINFER_NGRAM_RESIDENCY") or "disk", E.get("NINFER_SHM_FILES") or "none"))
     else:
         say("  cache=%s cq=%s ccs=%sGB rcs=%sGB ndt=%s gcs=%s vision=%s yarn=%s"
             % (E.get("CACHE_SIZE") or "?", E.get("CACHE_QUANT") or "?", E.get("CPU_CACHE_GB") or "0",

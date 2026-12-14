@@ -1113,6 +1113,111 @@
       }
     },
     {
+      "id": "deepseek-v41-flash-1214-gsq-iq1m",
+      "name": "DeepSeek-V4.1-Flash-1214",
+      "short": "GSQ IQ1_M · DSpark",
+      "params": "763B MoE (384 experts, 6 active + 196B Engram)",
+      "quant": "GSQ-RCO IQ1_M (112.6 GiB unpruned backbone) + IQ4_NL Engram + DSpark",
+      "engine": "llamacpp",
+      "repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF",
+      "branch": "main",
+      "revision": "22535644a6d95bb92375ec23bee81d73c23f25ee",
+      "dir": "/content/models/ds41-flash-1214-gsq-iq1m",
+      "served_id": "deepseek-v4.1-flash-1214-gsq-iq1m",
+      "bytes": 239980049664,
+      "native_ctx": 1048576,
+      "vision": false,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 32,
+          "measured": false,
+          "src": "Pending official Artificial Analysis Intelligence Index v5.0 for DeepSeek-V4.1-Flash-1214; temporary placeholder floor from predecessor DeepSeek-V4.1-Flash-1017 (~32). Original 1214 GSQ-RCO IQ1_M weights (81.96% multilingual text top-1 vs MXFP4 ref, KL 0.308)."
+        }
+      },
+      "llamacpp": {
+        "tag": "b13265",
+        "bin_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13265/llama-b13265-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "bin_sha256": "10784e403f9799e063ed2147c942f7a9ce1530d7cdc1d3c31e0e6db6c298b841",
+        "cudart_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13265/cudart-llama-b13265-bin-ubuntu-cuda-12.8-x64.tar.gz",
+        "cudart_sha256": "323142f42f67f1472a274686a7ed472d4ca3e011ea76796e3444b7917635d5c6",
+        "quant": "IQ1_M",
+        "shard_subdir": "IQ1_M",
+        "shard_prefix": "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M",
+        "shard_count": 7,
+        "engram_file": "",
+        "engram_shard": "00003",
+        "mmproj_file": "mmproj-DeepSeek-V4.1-Flash-1214-BF16.gguf",
+        "shm_shards": "00004,00005,00007",
+        "min_disk_gib": 146,
+        "min_vram_gib": 88,
+        "min_shm_gib": 83,
+        "context": 65536,
+        "slots": 2,
+        "max_predict": 16384,
+        "ubatch": 2048,
+        "kv_k": "q8_0",
+        "kv_v": "q8_0",
+        "moe_cache_mib": 70000,
+        "threads": "auto",
+        "reasoning_effort": "low",
+        "dspark": true,
+        "dspark_repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF",
+        "dspark_revision": "22535644a6d95bb92375ec23bee81d73c23f25ee",
+        "dspark_file": "DeepSeek-V4.1-Flash-1214-DSpark.gguf",
+        "dspark_sha256": "d469e2c3f121d89beeb6967e9c4e487372a7d96654bcb6c5c3e7304d2322cb6c",
+        "dspark_n_max": 2
+      }
+    },
+    {
+      "id": "deepseek-v41-flash-1214-ninfer",
+      "name": "DeepSeek-V4.1-Flash-1214",
+      "short": "NInfer IQ1_M · DSpark",
+      "params": "763B MoE (384 experts, 6 active + 196B Engram)",
+      "quant": "GSQ-RCO IQ1_M (NInfer v3, 120.7 GiB text+DSpark + 103.0 GiB IQ4_NL Engram)",
+      "engine": "ninfer",
+      "repo": "yusufefeerg/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-IQ1_M-DSpark-NInfer-v3",
+      "branch": "main",
+      "revision": "9ab90b3df2b6e12627fffc4cbe31c4fa8cfd6f51",
+      "dir": "/content/models/ds41-flash-1214-ninfer",
+      "served_id": "deepseek-v4.1-flash-1214-ninfer",
+      "bytes": 240206678304,
+      "native_ctx": 1048576,
+      "vision": false,
+      "mtp": true,
+      "ngram": true,
+      "recurrent": false,
+      "facts": {
+        "intelligence": {
+          "v": 32,
+          "measured": false,
+          "src": "Pending official Artificial Analysis Intelligence Index v5.0 for DeepSeek-V4.1-Flash-1214; temporary placeholder floor from predecessor DeepSeek-V4.1-Flash-1017 (~32). NInfer v3 conversion of GSQ-RCO IQ1_M + 1214 DSpark."
+        }
+      },
+      "ninfer": {
+        "repo": "https://github.com/iamwavecut/ninfer-all.git",
+        "commit": "20429e24832b5b18ae7d681b6c1d23b990010120",
+        "tag": "2026-12-14.9",
+        "bin_url": "https://github.com/iamwavecut/ninfer-all/releases/download/2026-12-14.9/ninfer-linux-x64-cuda13.4-sm75-80-86-89-120a-20429e24832b.tar.zst.001",
+        "bin_sha256": "e4ecc7d43321ed1519a86b540cddcd7b3d61e2b4e1e404a1631d79035971ab2e",
+        "cuda_arch": "120a",
+        "model_file": "text.ninfer",
+        "ngram_file": "engram.ninfer",
+        "shm_files": "text.ninfer.part-0003",
+        "expert_residency": "host",
+        "ngram_residency": "disk",
+        "context": 131072,
+        "concurrency": 2,
+        "spec": "dspark",
+        "draft_tokens": 3,
+        "min_disk_gib": 196,
+        "min_vram_gib": 88,
+        "min_shm_gib": 32
+      }
+    },
+    {
       "id": "qwen4-35b-a3b-nvfp4",
       "name": "Qwen4-35B-A3B",
       "short": "NVFP4 · MTP · vLLM",
@@ -2164,6 +2269,68 @@
         "vision": {"v": false, "measured": false, "src": "vision off by default on IQ1_M to preserve /content disk and VRAM headroom (set LLAMACPP_VISION=1 to include 0.91 GiB BF16 mmproj)"},
         "responses_api": {"v": true, "measured": false, "src": "llama-server b13265 exposes /v1/chat/completions (verified live with streaming, reasoning, and tools), /v1/responses, parallel tool calling (--jinja), and reasoning effort"},
         "eta_min": {"v": 17, "unit": "min", "measured": true, "src": "measured on live Colab G4 (2026-12-14): 694s HF Xet + DSpark download (251.5 GiB split across /dev/shm + /content) + 307s cold load = ~16.7 min total (warm server restart ~8s load)"}
+      }
+    },
+    {
+      "id": "g4/deepseek-v41-flash-1214-gsq-iq1m",
+      "gpu": "g4",
+      "model": "deepseek-v41-flash-1214-gsq-iq1m",
+      "status": "unmeasured",
+      "eta_min": 13,
+      "env": {
+        "LLAMACPP_CONTEXT": 65536,
+        "LLAMACPP_KV_K": "q8_0",
+        "LLAMACPP_KV_V": "q8_0",
+        "LLAMACPP_MOE_CACHE_MIB": 70000,
+        "LLAMACPP_DSPARK": 1,
+        "LLAMACPP_VISION": 0,
+        "LLAMACPP_REASONING_EFFORT": "low"
+      },
+      "why": {
+        "en": "Fastest unpruned DeepSeek-V4.1-Flash-1214 on G4: compact 112.6 GiB GSQ-RCO IQ1_M backbone (original 1214 weights, 28 GiB smaller than AD-IQ1_M) via llama.cpp b13265. Splits shards 4, 5, 7 (82.3 GiB) into /dev/shm so only 30.3 GiB of backbone sits on /content (zero overlayfs RAM thrashing, 141.2 GiB total disk incl. 103 GiB Engram + DSpark), with a 70 GiB VRAM hot-expert cache (--moe-cache-mib) + 1214 DSpark.",
+        "zh": "G4 上最快的未剪枝 DeepSeek-V4.1-Flash-1214：紧凑的 112.6 GiB GSQ-RCO IQ1_M 骨干（原生 1214 权重，比 AD-IQ1_M 小 28 GiB），通过 llama.cpp b13265 运行。将分片 4、5、7（82.3 GiB）放入 /dev/shm，仅 30.3 GiB 骨干位于 /content（消除 overlayfs 内存抖动，总磁盘仅 141.2 GiB），搭配 70 GiB 显存热专家缓存（--moe-cache-mib）与 1214 DSpark 加速。"
+      },
+      "facts": {
+        "weights": {"v": 141.2, "unit": "GiB", "measured": false, "src": "141.23 GiB on /content disk (shards 1,2,3[103.00 GiB Engram],6 + 7.92 GiB DSpark) + 82.27 GiB in /dev/shm tmpfs (shards 4,5,7) = 223.50 GiB total (AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF@22535644, original 1214 weights)"},
+        "engine_version": {"v": "b13265", "measured": false, "src": "ggml-org/llama.cpp b13265 prebuilt Ubuntu x64 CUDA 12.8 binary with DeepSeek-V4.1 prefill optimizations, in-graph --moe-cache-mib, and draft-dspark"},
+        "prefill_tps": {"v": 900.0, "unit": "tokens/s", "measured": false, "src": "unmeasured estimate based on 1017 GSQ-RCO IQ1_M live Colab G4 measurement (944 tok/s) with matching 112.6 GiB backbone and zero overlayfs RAM thrashing; pending live G4 verification"},
+        "decode_tps": {"v": 46.0, "unit": "tokens/s", "measured": false, "src": "unmeasured estimate based on 1017 GSQ-RCO IQ1_M live Colab G4 measurement (45.8 tok/s, 86.1 tok/s 3s peak) with --moe-cache-mib 70000 + 1214 DSpark; pending live G4 verification"},
+        "vram_mib": {"v": 91000, "measured": false, "src": "unmeasured estimate on Colab G4 (97,887 MiB total): dense/attn + 70,000 MiB --moe-cache-mib + 7.92 GiB DSpark + 64K 2-slot q8_0 unified KV"},
+        "context": {"v": 65536, "measured": false, "src": "64K configured (-np 2 --kv-unified, q8_0 KV cache); override via LLAMACPP_CONTEXT"},
+        "vision": {"v": false, "measured": false, "src": "vision off by default to preserve VRAM headroom for --moe-cache-mib 70000 (set LLAMACPP_VISION=1 to include 0.91 GiB BF16 mmproj)"},
+        "responses_api": {"v": true, "measured": false, "src": "llama-server b13265 exposes /v1/chat/completions, /v1/responses, parallel tool calling (--jinja), and reasoning effort"},
+        "eta_min": {"v": 13, "unit": "min", "measured": false, "src": "unmeasured estimate (~540s HF Xet download of 223.5 GiB across /dev/shm + /content + ~180s load + tunnel ready)"}
+      }
+    },
+    {
+      "id": "g4/deepseek-v41-flash-1214-ninfer",
+      "gpu": "g4",
+      "model": "deepseek-v41-flash-1214-ninfer",
+      "status": "unmeasured",
+      "eta_min": 16,
+      "env": {
+        "NINFER_CONTEXT": 131072,
+        "NINFER_CONCURRENCY": 2,
+        "NINFER_EXPERT_RESIDENCY": "host",
+        "NINFER_NGRAM_RESIDENCY": "disk",
+        "NINFER_SPEC": "dspark",
+        "NINFER_DRAFT_TOKENS": 3,
+        "NINFER_VISION": 0
+      },
+      "why": {
+        "en": "High-speed DeepSeek-V4.1-Flash-1214 (GSQ-RCO IQ1_M + 1214 DSpark, unpruned 763B) on G4 via prebuilt NInfer v3 (2026-12-14.9, zero compile, 35s install). Pins 109.2 GiB of experts in host RAM with a 72.8 GiB automatic GDDR7 expert cache (10,226 slots), 131K FP8/FP4 latent KV cache (279 MiB max), 8 GiB prefix cache, and disk Engram (io_uring). Measured live on Colab G4 across 13 real turns (up to 15.5K ctx): 46.8 tok/s sustained decode over 2,007 tok (112.6 tok/s 5s peak, 86.7% DSpark accept), 39.5 tok/s over 1,276 tok @ 4.3K ctx (125 ms TTFT), 331.2 tok/s prefill (616.2 tok/s 5s peak), 96.7 GiB VRAM.",
+        "zh": "基于预编译 NInfer v3（2026-12-14.9，免编译 35 秒安装）在 G4 上高速运行未剪枝 763B DeepSeek-V4.1-Flash-1214（GSQ-RCO IQ1_M + 1214 DSpark）。在主机锁页内存中常驻 109.2 GiB 专家，配合 72.8 GiB 自动 GDDR7 专家缓存（10,226 槽）、131K FP8/FP4 潜空间 KV 缓存（最大 279 MiB）、8 GiB 前缀缓存与磁盘 Engram（io_uring）。Colab G4 13 轮实测（最高 15.5K 上下文）：持续解码 46.8 tok/s（2,007 token，5 秒峰值 112.6 tok/s，DSpark 接受率 86.7%），4.3K 上下文 1,276 token 持续 39.5 tok/s（125 ms TTFT），预填充 331.2 tok/s（5 秒峰值 616.2 tok/s），显存 96.7 GiB。"
+      },
+      "facts": {
+        "weights": {"v": 193.9, "unit": "GiB", "measured": true, "src": "193.91 GiB on /content disk (194G via du, 39.2 GiB free of 235.7 GiB: text.ninfer + parts 1,2,4 + 103.00 GiB engram.ninfer parts) + 29.80 GiB text.ninfer.part-0003 in /dev/shm tmpfs = 223.71 GiB total (yusufefeerg/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-IQ1_M-DSpark-NInfer-v3@9ab90b3d)"},
+        "engine_version": {"v": "2026-12-14.9", "measured": true, "src": "iamwavecut/ninfer-all 2026-12-14.9+20429e2 prebuilt CUDA 13.4 sm_120a Linux x64 binary (SHA-256 verified, ran natively on Colab Ubuntu 24.04 glibc 2.39 in 35s with zero compile)"},
+        "prefill_tps": {"v": 331.2, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-14, NInfer 2026-12-14.9): req#7 331.2 tok/s @ 15.1K ctx (99.1% shared prefix, 616.2 tok/s 5s peak over 3,081 tok); 2.33k tok/s on req#4; cold PersistentDisk Engram first-pass 56–84 tok/s; 86–245 ms TTFT on 99.1–99.9% cached turns"},
+        "decode_tps": {"v": 46.8, "unit": "tokens/s", "measured": true, "src": "measured on live Colab G4 (2026-12-14, NInfer 2026-12-14.9, 72,752 MiB auto GPU expert cache + DSpark draft=3): req#1 46.8 tok/s sustained over 2,007 tok (112.6 tok/s 5s peak [563 tok], 86.7% DSpark accept [704/812]); req#13 39.5 tok/s over 1,276 tok @ 4.3K ctx (51.0 tok/s 5s peak, 125 ms TTFT); 26.0–32.6 tok/s across 4K–15.5K ctx turns (86.6 tok/s 5s peak on req#5)"},
+        "vram_mib": {"v": 96861, "measured": true, "src": "measured via nvidia-smi / status_proxy on live Colab G4 (2026-12-14): 96,671–96,861 / 97,887 MiB (14.0 GiB dense/DSpark + 7,223 MiB 2 layer banks + 72,752 MiB auto GDDR7 expert cache [10,226 slots] + 279 MiB max 131K latent KV + 1,332 MiB workspace); host RAM 152.0 / 176.9 GiB (109.2 GiB pinned experts + 29.8 GiB /dev/shm + 8.0 GiB prefix cache)"},
+        "context": {"v": 131072, "measured": true, "src": "131K verified live (--max-context 131072 --max-concurrency 2, up to 15.5K prompt tokens tested with 99.1–99.9% prefix cache reuse); override via NINFER_CONTEXT"},
+        "vision": {"v": false, "measured": false, "src": "text-only NInfer v3 artifact (yusufefeerg text+dspark+engram build)"},
+        "responses_api": {"v": true, "measured": false, "src": "ninfer-serve exposes OpenAI /v1/chat/completions (verified live across 13 turns with streaming, reasoning_content, and 2–12 tools), stateful /v1/responses, and Anthropic /v1/messages"},
+        "eta_min": {"v": 16, "unit": "min", "measured": true, "src": "measured on live Colab G4 (2026-12-14): 35s prebuilt NInfer install + 630s HF Xet download (223.7 GiB across /dev/shm + /content) + 213.5s weight load & CUDA graphs + 40s tunnel = 15m 40s total"}
       }
     },
     {

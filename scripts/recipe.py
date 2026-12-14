@@ -37,8 +37,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REGISTRY = os.environ.get("RECIPES_FILE") or os.path.join(HERE, os.pardir, "recipes.json")
 STATUSES = ("verified", "unmeasured", "placeholder")
-# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, vLLM, SGLang, Infernix, or llama.cpp
-ENGINES = ("exl3", "strata", "maya", "vllm", "sglang", "infernix", "llamacpp")
+# what serves the model on the box: our ExLlamaV3 API, Strata, Project Maya, vLLM, SGLang, Infernix, NInfer, or llama.cpp
+ENGINES = ("exl3", "strata", "maya", "vllm", "sglang", "infernix", "ninfer", "llamacpp")
 DEFAULT = "a100-40g/qwen38-27b"
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # What the VM keeps besides the recipe's own keys, when the caller sets them: they are
@@ -219,6 +219,39 @@ def validate(reg: dict) -> list:
                 for bkey in ("lm_head_draft", "preserve_thinking"):
                     if bkey in ix and not isinstance(ix[bkey], bool):
                         out.append("model %s: infernix.%s must be boolean" % (m.get("id"), bkey))
+        if m.get("engine") == "ninfer":
+            if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
+                out.append("model %s: NInfer model revision must be a pinned 40-character commit" % m.get("id"))
+            nf = m.get("ninfer") or {}
+            if not isinstance(nf, dict):
+                out.append("model %s: ninfer config must be a JSON object" % m.get("id"))
+            else:
+                if not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+(?:\.git)?", str(nf.get("repo") or "")):
+                    out.append("model %s: ninfer.repo missing or malformed" % m.get("id"))
+                if not re.fullmatch(r"[0-9a-f]{40}", str(nf.get("commit") or "")):
+                    out.append("model %s: ninfer.commit must be a pinned 40-character SHA" % m.get("id"))
+                if nf.get("bin_url") or nf.get("bin_sha256"):
+                    if not re.fullmatch(r"https://\S+", str(nf.get("bin_url") or "")):
+                        out.append("model %s: ninfer.bin_url malformed" % m.get("id"))
+                    if not re.fullmatch(r"[0-9a-f]{64}", str(nf.get("bin_sha256") or "")):
+                        out.append("model %s: ninfer.bin_sha256 malformed" % m.get("id"))
+                if not re.fullmatch(r"[\w./-]+\.ninfer", str(nf.get("model_file") or "")):
+                    out.append("model %s: ninfer.model_file must be a .ninfer filename" % m.get("id"))
+                if nf.get("ngram_file") and not re.fullmatch(r"[\w./-]+\.ninfer", str(nf.get("ngram_file") or "")):
+                    out.append("model %s: ninfer.ngram_file must be a .ninfer filename" % m.get("id"))
+                if "cuda_arch" in nf and not re.fullmatch(r"[0-9]{2,3}[a-z]?", str(nf.get("cuda_arch") or "")):
+                    out.append("model %s: ninfer.cuda_arch malformed" % m.get("id"))
+                for ikey in ("concurrency", "min_disk_gib", "min_vram_gib"):
+                    if ikey in nf and (isinstance(nf[ikey], bool) or not isinstance(nf[ikey], int) or nf[ikey] <= 0):
+                        out.append("model %s: ninfer.%s must be a positive integer" % (m.get("id"), ikey))
+                if "min_shm_gib" in nf and (isinstance(nf["min_shm_gib"], bool) or not isinstance(nf["min_shm_gib"], int) or nf["min_shm_gib"] < 0):
+                    out.append("model %s: ninfer.min_shm_gib must be a non-negative integer" % m.get("id"))
+                if "context" in nf:
+                    ctx = nf["context"]
+                    native_ctx = m.get("native_ctx")
+                    if (isinstance(ctx, bool) or not isinstance(ctx, int) or ctx < 4096
+                            or (isinstance(native_ctx, int) and native_ctx > 0 and ctx > native_ctx)):
+                        out.append("model %s: ninfer.context must be an integer from 4096 through native_ctx" % m.get("id"))
         if m.get("engine") == "llamacpp":
             if not re.fullmatch(r"[0-9a-f]{40}", str(m.get("revision", ""))):
                 out.append("model %s: llamacpp model revision must be a pinned 40-character commit" % m.get("id"))
@@ -455,6 +488,33 @@ def launch_env(reg: dict, rid: str) -> dict:
         })
         if ix.get("extra_args"):
             env["INFERNIX_EXTRA_ARGS"] = ix["extra_args"]
+    elif m.get("engine") == "ninfer":
+        nf = m.get("ninfer") or {}
+        env.update({
+            "NINFER_REPO": nf["repo"],
+            "NINFER_COMMIT": nf["commit"],
+            "NINFER_TAG": nf.get("tag", ""),
+            "NINFER_BIN_URL": nf.get("bin_url", ""),
+            "NINFER_BIN_SHA256": nf.get("bin_sha256", ""),
+            "NINFER_CUDA_ARCH": nf.get("cuda_arch", "120a"),
+            "NINFER_MODEL_FILE": nf["model_file"],
+            "NINFER_NGRAM_FILE": nf.get("ngram_file", ""),
+            "NINFER_SHM_FILES": nf.get("shm_files", ""),
+            "NINFER_EXPERT_RESIDENCY": nf.get("expert_residency", "host"),
+            "NINFER_NGRAM_RESIDENCY": nf.get("ngram_residency", "disk"),
+            "NINFER_CONTEXT": nf.get("context", 131072),
+            "NINFER_CONCURRENCY": nf.get("concurrency", 2),
+            "NINFER_SPEC": nf.get("spec", "dspark"),
+            "NINFER_DRAFT_TOKENS": nf.get("draft_tokens", 3),
+            "NINFER_DRAFT_CONFIDENCE": nf.get("draft_confidence", ""),
+            "NINFER_VISION": 1 if m.get("vision") else 0,
+            "NINFER_MIN_DISK_GIB": nf.get("min_disk_gib", 198),
+            "NINFER_MIN_VRAM_GIB": nf.get("min_vram_gib", 88),
+            "NINFER_MIN_SHM_GIB": nf.get("min_shm_gib", 0),
+            "VISION": 1 if m.get("vision") else 0,
+        })
+        if nf.get("extra_args"):
+            env["NINFER_EXTRA_ARGS"] = nf["extra_args"]
     elif m.get("engine") == "llamacpp":
         lc = m.get("llamacpp") or {}
         env.update({

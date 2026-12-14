@@ -92,6 +92,25 @@ class LlamaCppRegistryTests(unittest.TestCase):
         self.assertTrue(ds1214["facts"]["vram_mib"]["measured"])
         self.assertTrue(ds1214["facts"]["weights"]["measured"])
 
+        gsq1214_env = registry.launch_env(reg, "g4/deepseek-v41-flash-1214-gsq-iq1m")
+        self.assertEqual(gsq1214_env["ENGINE"], "llamacpp")
+        self.assertEqual(gsq1214_env["ACCELERATOR"], "G4")
+        self.assertEqual(gsq1214_env["LLAMACPP_TAG"], "b13265")
+        self.assertEqual(gsq1214_env["LLAMACPP_SHARD_SUBDIR"], "IQ1_M")
+        self.assertEqual(gsq1214_env["LLAMACPP_SHARD_COUNT"], "7")
+        self.assertEqual(gsq1214_env["LLAMACPP_ENGRAM_FILE"], "")
+        self.assertEqual(gsq1214_env["LLAMACPP_ENGRAM_SHARD"], "00003")
+        self.assertEqual(gsq1214_env["LLAMACPP_SHM_SHARDS"], "00004,00005,00007")
+        self.assertEqual(gsq1214_env["LLAMACPP_MIN_SHM_GIB"], "83")
+        self.assertEqual(gsq1214_env["LLAMACPP_MIN_DISK_GIB"], "146")
+        self.assertEqual(gsq1214_env["LLAMACPP_MOE_CACHE_MIB"], "70000")
+        self.assertEqual(gsq1214_env["LLAMACPP_DSPARK"], "1")
+        self.assertEqual(gsq1214_env["LLAMACPP_REASONING_EFFORT"], "low")
+
+        gsq1214 = registry.find(reg, "g4/deepseek-v41-flash-1214-gsq-iq1m")
+        self.assertEqual(gsq1214["status"], "unmeasured")
+        self.assertFalse(gsq1214["facts"]["decode_tps"]["measured"])
+
     def test_validator_rejects_broken_llamacpp_entries(self) -> None:
         base = json.loads((REPO / "recipes.json").read_text(encoding="utf-8"))
         # Unpinned revision

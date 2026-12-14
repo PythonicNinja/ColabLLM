@@ -46,6 +46,7 @@ stop_active_servers() {
     'sglang\.launch_serve[r]'
     'sglang::'
     'infernix-serv[e]'
+    'ninfer-serv[e]'
     'project-may[a]'
     'llama-serve[r]'
     'status_prox[y].py'
@@ -93,13 +94,21 @@ if [[ -d /dev/shm/colabllm-gguf ]]; then
     [[ -n "$_keep_shm" && "$(basename "$_e")" = "$_keep_shm" ]] || rm -rf "$_e" 2>/dev/null || true
   done
 fi
+if [[ -d /dev/shm/colabllm-ninfer ]]; then
+  _keep_nshm=""
+  [[ "${ENGINE:-exl3}" = "ninfer" && -n "${NINFER_SHM_FILES:-}" && -n "${MODEL_DIR:-}" ]] && _keep_nshm="$(basename "$MODEL_DIR")"
+  for _e in /dev/shm/colabllm-ninfer/*; do
+    [[ -e "$_e" ]] || continue
+    [[ -n "$_keep_nshm" && "$(basename "$_e")" = "$_keep_nshm" ]] || rm -rf "$_e" 2>/dev/null || true
+  done
+fi
 
 status "stage=loading"
 SERVER_PID=""
 PUBLIC_PORT="$PORT"
 BACKEND_PORT="$PORT"
 USE_STATUS_PROXY=0
-if [[ "${ENGINE:-exl3}" = "vllm" || "${ENGINE:-exl3}" = "sglang" || "${ENGINE:-exl3}" = "infernix" || "${ENGINE:-exl3}" = "llamacpp" ]] && [[ -f /content/status_proxy.py ]]; then
+if [[ "${ENGINE:-exl3}" = "vllm" || "${ENGINE:-exl3}" = "sglang" || "${ENGINE:-exl3}" = "infernix" || "${ENGINE:-exl3}" = "ninfer" || "${ENGINE:-exl3}" = "llamacpp" ]] && [[ -f /content/status_proxy.py ]]; then
   BACKEND_PORT=$((PORT + 1))
   USE_STATUS_PROXY=1
 fi
@@ -129,6 +138,11 @@ elif [ "${ENGINE:-exl3}" = "infernix" ]; then
   say "starting Infernix for ${RECIPE:-no recipe} (${MODEL_ID:-?}: spec=${INFERNIX_SPEC:-dflash2} kv=${INFERNIX_KV_DTYPE:-int8} ctx=${INFERNIX_CONTEXT:-auto}, backend=:$BACKEND_PORT)"
   PORT="$BACKEND_PORT" infernix_start || { status "stage=serve_failed"; exit 1; }
   PROC="$INFERNIX_PROC"
+elif [ "${ENGINE:-exl3}" = "ninfer" ]; then
+  . /content/ninfer.sh
+  say "starting NInfer for ${RECIPE:-no recipe} (${MODEL_ID:-?}: spec=${NINFER_SPEC:-dspark} draft=${NINFER_DRAFT_TOKENS:-3} ctx=${NINFER_CONTEXT:-131072} experts=${NINFER_EXPERT_RESIDENCY:-host} ngram=${NINFER_NGRAM_RESIDENCY:-disk}, backend=:$BACKEND_PORT)"
+  PORT="$BACKEND_PORT" ninfer_start || { status "stage=serve_failed"; exit 1; }
+  PROC="$NINFER_PROC"
 elif [ "${ENGINE:-exl3}" = "llamacpp" ]; then
   . /content/llamacpp.sh
   say "starting llama.cpp for ${RECIPE:-no recipe} (${MODEL_ID:-?}: ctx=${LLAMACPP_CONTEXT:-131072} slots=${LLAMACPP_SLOTS:-2} moe_cache=${LLAMACPP_MOE_CACHE_MIB:-0}MiB dspark=${LLAMACPP_DSPARK:-0}, backend=:$BACKEND_PORT)"
@@ -152,7 +166,7 @@ server_alive() {
 sleep 3
 polls=120
 [[ "${ENGINE:-exl3}" == "maya" || "${ENGINE:-exl3}" == "infernix" || "${VARIANT:-GPU}" == "TPU" ]] && polls=180  # Maya/Infernix warm-up or TPU XLA compile
-[[ "${ENGINE:-exl3}" == "llamacpp" ]] && polls=240  # Large 70-120 GiB GGUF cold load + VRAM cache warm-up
+[[ "${ENGINE:-exl3}" == "llamacpp" || "${ENGINE:-exl3}" == "ninfer" ]] && polls=240  # Large 70-120 GiB cold load + host-pinned expert/VRAM cache warm-up
 for _ in $(seq 1 "$polls"); do
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:$BACKEND_PORT/health" || true)
   [[ "$code" == "200" ]] && break

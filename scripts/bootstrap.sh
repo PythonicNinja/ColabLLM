@@ -73,6 +73,7 @@ stop_active_servers() {
     'sglang\.launch_serve[r]'
     'sglang::'
     'infernix-serv[e]'
+    'ninfer-serv[e]'
     'project-may[a]'
     'llama-serve[r]'
     'status_prox[y].py'
@@ -115,7 +116,7 @@ if [ "${FLUSH_MODELS:-0}" = "1" ]; then
   say "FLUSH_MODELS=1: stopping active servers and clearing cached model weights"
   status "stage=flushing"
   stop_active_servers
-  rm -rf /content/exl3 /content/models /content/strata-data /content/Maya-data/models /dev/shm/colabllm-gguf "${HF_HOME:-$HOME/.cache/huggingface}/hub"
+  rm -rf /content/exl3 /content/models /content/strata-data /content/Maya-data/models /dev/shm/colabllm-gguf /dev/shm/colabllm-ninfer "${HF_HOME:-$HOME/.cache/huggingface}/hub"
   df -h /content | tail -n 1 | sed 's/^/  disk after flush: /' || true
 fi
 
@@ -137,6 +138,9 @@ elif [ "${ENGINE:-exl3}" = "sglang" ]; then
 elif [ "${ENGINE:-exl3}" = "infernix" ]; then
   . /content/infernix.sh
   infernix_install || fail "Infernix install (see the lines above)"
+elif [ "${ENGINE:-exl3}" = "ninfer" ]; then
+  . /content/ninfer.sh
+  ninfer_install || fail "NInfer install (see the lines above)"
 elif [ "${ENGINE:-exl3}" = "llamacpp" ]; then
   . /content/llamacpp.sh
   llamacpp_install || fail "llama.cpp install (see the lines above)"

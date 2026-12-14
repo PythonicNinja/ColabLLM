@@ -63,6 +63,13 @@ llamacpp_dir_gib() {
   fi
 }
 
+llamacpp_avail_gib() {
+  python3 - "$1" <<'PY' 2>/dev/null || echo 0
+import shutil, sys
+print(shutil.disk_usage(sys.argv[1]).free // (1024 ** 3))
+PY
+}
+
 llamacpp_preflight() {
   local want="$MODEL_REPO@$MODEL_REVISION quant=$LLAMACPP_QUANT dspark=$LLAMACPP_DSPARK vision=$LLAMACPP_VISION shm=$LLAMACPP_SHM_SHARDS"
   if ! command -v nvidia-smi >/dev/null 2>&1; then
@@ -206,8 +213,14 @@ llamacpp_weights() {
   local t0; t0=$(date +%s)
   local -a dl_env=(HF_XET_HIGH_PERFORMANCE=1 "HF_HUB_DISABLE_XET=${HF_HUB_DISABLE_XET:-0}")
   if [[ -n "$LLAMACPP_SHM_SHARDS" && -z "${HF_XET_CACHE:-}" ]]; then
-    mkdir -p "$shm_dir/.xet-cache"
-    dl_env+=("HF_XET_CACHE=$shm_dir/.xet-cache")
+    local shm_avail shm_cached shm_spare
+    shm_avail=$(llamacpp_avail_gib "$shm_dir")
+    shm_cached=$(llamacpp_dir_gib "$shm_dir")
+    shm_spare=$(( shm_avail + shm_cached - LLAMACPP_MIN_SHM_GIB ))
+    if (( shm_spare >= 20 )); then
+      mkdir -p "$shm_dir/.xet-cache"
+      dl_env+=("HF_XET_CACHE=$shm_dir/.xet-cache")
+    fi
   fi
   env "${dl_env[@]}" \
   python3 - "$MODEL_REPO" "$MODEL_REVISION" "$MODEL_DIR" "$LLAMACPP_SHARD_SUBDIR" \
@@ -301,8 +314,12 @@ PY
     local df_store="$df_path"
     mkdir -p "$df_dir"
     if [[ -n "$LLAMACPP_SHM_SHARDS" ]]; then
-      mkdir -p "$shm_dir/dspark"
-      df_store="$shm_dir/dspark/$df_name"
+      local shm_avail_df
+      shm_avail_df=$(llamacpp_avail_gib "$shm_dir")
+      if (( shm_avail_df >= 12 )) || [[ -f "$shm_dir/dspark/$df_name" ]]; then
+        mkdir -p "$shm_dir/dspark"
+        df_store="$shm_dir/dspark/$df_name"
+      fi
     fi
     if [[ -n "$LLAMACPP_DSPARK_SHA256" ]] && echo "$LLAMACPP_DSPARK_SHA256  $df_store" | sha256sum -c --status - 2>/dev/null; then
       [[ "$df_store" != "$df_path" ]] && ln -sfn "$df_store" "$df_path"

@@ -96,7 +96,7 @@ def _colabllm_heartbeat():
 
     # the model server, from inside the VM: no tunnel in the way
     # ours (api_server.py), Strata/Maya, vLLM (GPU/TPU), or llama.cpp
-    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata|vllm serve|llama-server'"))}
+    server = {"proc": bool(sh("pgrep -f '/content/api_server.py|serve/server.py --engine strata|vllm serve|sglang\\.launch_server|infernix-serve|ninfer-serve|llama-server'"))}
     code, _, ms = http("http://127.0.0.1:%d/health" % port)
     server.update(health=code, ms=ms)
     key = read("/content/api-key.txt")
